@@ -39,11 +39,40 @@ npm run db:deploy
 
 The `preview` and `production` GitHub environments each need a `DATABASE_URL` secret. The DB Migration workflows run `prisma migrate deploy` against them on push to `dev` and `main`.
 
-## Branches
+## Deployment
 
 - `dev`: default branch. All feature PRs target it.
 - `main`: production. Updated by promoting `dev`.
 
 Both are protected. PRs must pass `lint`, `prettier`, `tsc` and `build`.
+
+VaultX is hosted on Vercel through its Git integration.
+
+| Environment | Branch      | URL                                     | Vercel env scope       |
+| ----------- | ----------- | --------------------------------------- | ---------------------- |
+| Production  | `main`      | Vercel project production domain        | Production             |
+| Dev         | `dev`       | `vaultx-dev.vercel.app` (branch domain) | Preview, branch `dev`  |
+| PR previews | PR branches | per-deploy `*.vercel.app`               | Preview (all branches) |
+
+There is no `vercel.json`: Vercel's Next.js defaults are enough.
+
+### Vercel setup (operator, one-time)
+
+1. Import `b-at-neu/vaultx` in Vercel. Use the Next.js framework preset, the default build and output settings, and Node.js 24.x (matches `.nvmrc` and `engines`).
+2. Settings → Git → set Production Branch to `main`.
+3. Settings → Domains → add `vaultx-dev.vercel.app` (or a custom domain) and assign it to Git branch `dev`.
+4. Environment variables: add production values on **Production**. Add `dev` values on **Preview**, scoped to branch `dev`. Once #3 lands, this includes `DATABASE_URL` (production database vs. dev/preview database). PR previews share the Preview-wide values.
+
+## Releasing
+
+Promote `dev` to `main` to release:
+
+1. Make sure `dev` is green (CI) and the `dev` deployment works on the dev domain.
+2. Open a PR `dev` → `main` titled `Release YYYY-MM-DD`, listing the merged PRs (`gh pr create --base main --head dev`).
+3. Required checks are `lint`, `prettier`, `tsc` and `build`. The Approval Check does not gate release PRs, since it is scoped to `dev`.
+4. Merge with a **merge commit**, not squash, so `main` and `dev` share history and the next release diff stays clean.
+5. On merge, Vercel deploys Production from `main`. Once #3 lands, `DB Migration (prod)` (`.github/workflows/db-migration-prod.yml`) applies pending migrations to the production database in parallel.
+6. **Migrations must be backwards-compatible** (add first, remove in a later release). The deploy and the migration run at the same time, so the old code can briefly run against the new schema, and the new code against the old one.
+7. Rollback: Vercel → Deployments → promote the previous production deployment ("Instant Rollback"). Migrations are not rolled back automatically.
 
 See [CLAUDE.md](CLAUDE.md) for commit, branch and PR conventions.
