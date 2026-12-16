@@ -50,7 +50,7 @@ VaultX is hosted on Vercel through its Git integration.
 
 | Environment | Branch      | URL                                     | Vercel env scope       |
 | ----------- | ----------- | --------------------------------------- | ---------------------- |
-| Production  | `main`      | Vercel project production domain        | Production             |
+| Production  | `main`      | `vaultx.benediktwinkler.dev`            | Production             |
 | Dev         | `dev`       | `vaultx-dev.vercel.app` (branch domain) | Preview, branch `dev`  |
 | PR previews | PR branches | per-deploy `*.vercel.app`               | Preview (all branches) |
 
@@ -60,7 +60,7 @@ There is no `vercel.json`: Vercel's Next.js defaults are enough.
 
 1. Import `b-at-neu/vaultx` in Vercel. Use the Next.js framework preset, the default build and output settings, and Node.js 24.x (matches `.nvmrc` and `engines`).
 2. Settings → Git → set Production Branch to `main`.
-3. Settings → Domains → add `vaultx-dev.vercel.app` (or a custom domain) and assign it to Git branch `dev`.
+3. Settings → Domains → add `vaultx.benediktwinkler.dev` and assign it to the Production environment (branch `main`). Add `vaultx-dev.vercel.app` (or a custom domain) and assign it to Git branch `dev`.
 4. Environment variables: add production values on **Production**. Add `dev` values on **Preview**, scoped to branch `dev`. Once #3 lands, this includes `DATABASE_URL` (production database vs. dev/preview database). PR previews share the Preview-wide values.
 
 ## Releasing
