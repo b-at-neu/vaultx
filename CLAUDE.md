@@ -1,4 +1,4 @@
-# Claude Instructions for vaultx
+# Claude Instructions for VaultX
 
 ## Commit & Branch Naming Conventions
 

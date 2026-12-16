@@ -1,12 +1,9 @@
-## Summary
+## Description
 
 <!-- What changed and why -->
 
 Closes #
 
-## Checklist
+## Screenshots
 
-- [ ] `npm run eslint:check`
-- [ ] `npm run prettier:check`
-- [ ] `npm run tsc:check`
-- [ ] `npm run build`
+<!-- Before/after screenshots for UI changes, or remove this section -->

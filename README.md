@@ -1,4 +1,4 @@
-# vaultx
+# VaultX
 
 Personal finance manager. Built with Next.js (App Router), TypeScript, Tailwind CSS and npm.
 
