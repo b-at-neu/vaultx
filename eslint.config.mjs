@@ -4,7 +4,7 @@ import typescriptConfig from 'eslint-config-next/typescript';
 const eslintConfig = [
   ...coreWebVitalsConfig,
   ...typescriptConfig,
-  { ignores: ['.next/*', '.claude/*'] },
+  { ignores: ['.next/*', '.claude/*', 'prisma/generated/*'] },
 ];
 
 export default eslintConfig;
