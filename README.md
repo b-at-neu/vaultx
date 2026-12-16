@@ -19,12 +19,18 @@ npm run dev
 | `npm run eslint:check` / `eslint:fix`     | Lint                           |
 | `npm run prettier:check` / `prettier:fix` | Format                         |
 | `npm run tsc:check`                       | Type check                     |
+| `npm run test` / `test:watch`             | Unit tests (Vitest)            |
+| `npm run e2e`                             | End-to-end tests (Playwright)  |
 | `npm run db:up` / `db:down`               | Start / stop local Postgres    |
 | `npm run db:generate`                     | Generate the Prisma client     |
 | `npm run db:migrate`                      | Create and apply dev migration |
 | `npm run db:deploy`                       | Apply pending migrations       |
 | `npm run db:reset`                        | Reset the local database       |
 | `npm run db:studio`                       | Open Prisma Studio             |
+
+## Testing
+
+Run `npx playwright install chromium` once before the first local `npm run e2e`.
 
 ## Database
 
@@ -44,7 +50,7 @@ The `preview` and `production` GitHub environments each need a `DATABASE_URL` se
 - `dev`: default branch. All feature PRs target it.
 - `main`: production. Updated by promoting `dev`.
 
-Both are protected. PRs must pass `lint`, `prettier`, `tsc` and `build`.
+Both are protected. PRs must pass `lint`, `prettier`, `tsc`, `build`, `test` and `e2e`.
 
 VaultX is hosted on Vercel through its Git integration.
 
