@@ -12,13 +12,32 @@ npm run dev
 
 ## Scripts
 
-| Script                                    | Purpose                      |
-| ----------------------------------------- | ---------------------------- |
-| `npm run dev`                             | Start dev server (Turbopack) |
-| `npm run build`                           | Production build             |
-| `npm run eslint:check` / `eslint:fix`     | Lint                         |
-| `npm run prettier:check` / `prettier:fix` | Format                       |
-| `npm run tsc:check`                       | Type check                   |
+| Script                                    | Purpose                        |
+| ----------------------------------------- | ------------------------------ |
+| `npm run dev`                             | Start dev server (Turbopack)   |
+| `npm run build`                           | Production build               |
+| `npm run eslint:check` / `eslint:fix`     | Lint                           |
+| `npm run prettier:check` / `prettier:fix` | Format                         |
+| `npm run tsc:check`                       | Type check                     |
+| `npm run db:up` / `db:down`               | Start / stop local Postgres    |
+| `npm run db:generate`                     | Generate the Prisma client     |
+| `npm run db:migrate`                      | Create and apply dev migration |
+| `npm run db:deploy`                       | Apply pending migrations       |
+| `npm run db:reset`                        | Reset the local database       |
+| `npm run db:studio`                       | Open Prisma Studio             |
+
+## Database
+
+Requires Docker.
+
+```bash
+cp .env.example .env
+npm run db:up
+npm run db:generate
+npm run db:deploy
+```
+
+The `preview` and `production` GitHub environments each need a `DATABASE_URL` secret. The DB Migration workflows run `prisma migrate deploy` against them on push to `dev` and `main`.
 
 ## Branches
 

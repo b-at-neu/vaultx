@@ -1,0 +1,1 @@
+-- Baseline migration: no application models yet.
