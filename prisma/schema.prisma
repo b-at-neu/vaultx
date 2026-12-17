@@ -1,8 +1,434 @@
 generator client {
-  provider = "prisma-client"
-  output   = "./generated"
+  provider        = "prisma-client"
+  output          = "./generated"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum TransactionType {
+  EXPENSE
+  REFUND
+  INCOME
+  TRANSFER
+  ADJUSTMENT
+  SETTLEMENT
+}
+
+enum CardType {
+  CREDIT
+  DEBIT
+}
+
+enum RecurrenceUnit {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
+
+enum BudgetPeriod {
+  WEEK
+  MONTH
+  YEAR
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  createdById String?
+  createdBy   User?   @relation("UserCreatedBy", fields: [createdById], references: [id])
+  updatedById String?
+  updatedBy   User?   @relation("UserUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?   @relation("UserDeletedBy", fields: [deletedById], references: [id])
+
+  usersCreated User[] @relation("UserCreatedBy")
+  usersUpdated User[] @relation("UserUpdatedBy")
+  usersDeleted User[] @relation("UserDeletedBy")
+
+  sessions     Session[]
+  authAccounts AuthAccount[]
+
+  ownedPersons   Person[] @relation("PersonOwner")
+  linkedPersons  Person[] @relation("PersonLinkedUser")
+  personsCreated Person[] @relation("PersonCreatedBy")
+  personsUpdated Person[] @relation("PersonUpdatedBy")
+  personsDeleted Person[] @relation("PersonDeletedBy")
+
+  categories        Category[] @relation("CategoryOwner")
+  categoriesCreated Category[] @relation("CategoryCreatedBy")
+  categoriesUpdated Category[] @relation("CategoryUpdatedBy")
+  categoriesDeleted Category[] @relation("CategoryDeletedBy")
+
+  vendors        Vendor[] @relation("VendorOwner")
+  vendorsCreated Vendor[] @relation("VendorCreatedBy")
+  vendorsUpdated Vendor[] @relation("VendorUpdatedBy")
+  vendorsDeleted Vendor[] @relation("VendorDeletedBy")
+
+  accounts        Account[] @relation("AccountOwner")
+  accountsCreated Account[] @relation("AccountCreatedBy")
+  accountsUpdated Account[] @relation("AccountUpdatedBy")
+  accountsDeleted Account[] @relation("AccountDeletedBy")
+
+  cards        Card[] @relation("CardOwner")
+  cardsCreated Card[] @relation("CardCreatedBy")
+  cardsUpdated Card[] @relation("CardUpdatedBy")
+  cardsDeleted Card[] @relation("CardDeletedBy")
+
+  transactions        Transaction[] @relation("TransactionOwner")
+  transactionsCreated Transaction[] @relation("TransactionCreatedBy")
+  transactionsUpdated Transaction[] @relation("TransactionUpdatedBy")
+  transactionsDeleted Transaction[] @relation("TransactionDeletedBy")
+
+  transactionSplitsCreated TransactionSplit[] @relation("TransactionSplitCreatedBy")
+  transactionSplitsUpdated TransactionSplit[] @relation("TransactionSplitUpdatedBy")
+  transactionSplitsDeleted TransactionSplit[] @relation("TransactionSplitDeletedBy")
+
+  recurringPayments        RecurringPayment[] @relation("RecurringPaymentOwner")
+  recurringPaymentsCreated RecurringPayment[] @relation("RecurringPaymentCreatedBy")
+  recurringPaymentsUpdated RecurringPayment[] @relation("RecurringPaymentUpdatedBy")
+  recurringPaymentsDeleted RecurringPayment[] @relation("RecurringPaymentDeletedBy")
+
+  budgets        Budget[] @relation("BudgetOwner")
+  budgetsCreated Budget[] @relation("BudgetCreatedBy")
+  budgetsUpdated Budget[] @relation("BudgetUpdatedBy")
+  budgetsDeleted Budget[] @relation("BudgetDeletedBy")
+
+  budgetHistoriesCreated BudgetHistory[] @relation("BudgetHistoryCreatedBy")
+  budgetHistoriesUpdated BudgetHistory[] @relation("BudgetHistoryUpdatedBy")
+  budgetHistoriesDeleted BudgetHistory[] @relation("BudgetHistoryDeletedBy")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Person {
+  id           String    @id @default(cuid())
+  userId       String
+  name         String
+  email        String?
+  linkedUserId String?
+  unlinkedAt   DateTime? @db.Date
+
+  user       User  @relation("PersonOwner", fields: [userId], references: [id])
+  linkedUser User? @relation("PersonLinkedUser", fields: [linkedUserId], references: [id])
+
+  paidTransactions Transaction[]      @relation("TransactionPaidBy")
+  splits           TransactionSplit[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("PersonCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("PersonUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("PersonDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+  @@index([linkedUserId])
+  @@index([email])
+}
+
+model Category {
+  id          String  @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+
+  user User @relation("CategoryOwner", fields: [userId], references: [id])
+
+  splits  TransactionSplit[]
+  budgets Budget[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("CategoryCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("CategoryUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("CategoryDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+}
+
+model Vendor {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  matchPatterns String[]
+
+  user User @relation("VendorOwner", fields: [userId], references: [id])
+
+  transactions Transaction[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("VendorCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("VendorUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("VendorDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+}
+
+model Account {
+  id       String @id @default(cuid())
+  userId   String
+  name     String
+  currency String
+
+  user User @relation("AccountOwner", fields: [userId], references: [id])
+
+  cards             Card[]
+  transactions      Transaction[] @relation("TransactionAccount")
+  incomingTransfers Transaction[] @relation("TransactionToAccount")
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("AccountCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("AccountUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("AccountDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+}
+
+model Card {
+  id        String   @id @default(cuid())
+  userId    String
+  type      CardType
+  name      String
+  currency  String
+  accountId String?
+
+  user    User     @relation("CardOwner", fields: [userId], references: [id])
+  account Account? @relation(fields: [accountId], references: [id])
+
+  transactions Transaction[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("CardCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("CardUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("CardDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+  @@index([accountId])
+}
+
+model Transaction {
+  id                 String          @id @default(cuid())
+  userId             String
+  type               TransactionType
+  description        String
+  amount             Int
+  currency           String
+  merchantAmount     Int?
+  merchantCurrency   String?
+  transactionDate    DateTime        @db.Date
+  paidById           String
+  vendorId           String?
+  cardId             String?
+  accountId          String?
+  toAccountId        String?
+  toAmount           Int?
+  recurringPaymentId String?
+  notes              String?
+  metadata           Json?
+
+  user             User               @relation("TransactionOwner", fields: [userId], references: [id])
+  paidBy           Person             @relation("TransactionPaidBy", fields: [paidById], references: [id])
+  vendor           Vendor?            @relation(fields: [vendorId], references: [id])
+  card             Card?              @relation(fields: [cardId], references: [id])
+  account          Account?           @relation("TransactionAccount", fields: [accountId], references: [id])
+  toAccount        Account?           @relation("TransactionToAccount", fields: [toAccountId], references: [id])
+  recurringPayment RecurringPayment?  @relation(fields: [recurringPaymentId], references: [id])
+  splits           TransactionSplit[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("TransactionCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("TransactionUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("TransactionDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+  @@index([transactionDate])
+  @@index([paidById])
+  @@index([vendorId])
+  @@index([cardId])
+  @@index([accountId])
+  @@index([toAccountId])
+  @@index([recurringPaymentId])
+  @@index([userId, transactionDate])
+}
+
+model TransactionSplit {
+  id            String  @id @default(cuid())
+  transactionId String
+  personId      String
+  amount        Int
+  description   String?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  person      Person      @relation(fields: [personId], references: [id])
+  categories  Category[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("TransactionSplitCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("TransactionSplitUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("TransactionSplitDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([transactionId])
+  @@index([personId])
+}
+
+model RecurringPayment {
+  id          String         @id @default(cuid())
+  userId      String
+  interval    Int
+  unit        RecurrenceUnit
+  startDate   DateTime       @db.Date
+  endDate     DateTime?      @db.Date
+  nextDueDate DateTime       @db.Date
+  active      Boolean        @default(true)
+
+  user User @relation("RecurringPaymentOwner", fields: [userId], references: [id])
+
+  transactions Transaction[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("RecurringPaymentCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("RecurringPaymentUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("RecurringPaymentDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+  @@index([nextDueDate])
+}
+
+model Budget {
+  id         String       @id @default(cuid())
+  userId     String
+  name       String
+  categoryId String?
+  period     BudgetPeriod
+  currency   String
+  amount     Int
+
+  user     User      @relation("BudgetOwner", fields: [userId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  history BudgetHistory[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("BudgetCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("BudgetUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("BudgetDeletedBy", fields: [deletedById], references: [id])
+
+  @@index([userId])
+  @@index([categoryId])
+}
+
+model BudgetHistory {
+  id         String   @id @default(cuid())
+  budgetId   String
+  cycleStart DateTime @db.Date
+  amount     Int
+
+  budget Budget @relation(fields: [budgetId], references: [id])
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String
+  createdBy   User      @relation("BudgetHistoryCreatedBy", fields: [createdById], references: [id])
+  updatedById String
+  updatedBy   User      @relation("BudgetHistoryUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("BudgetHistoryDeletedBy", fields: [deletedById], references: [id])
+
+  @@unique([budgetId, cycleStart], where: raw("\"deletedAt\" IS NULL"))
 }
