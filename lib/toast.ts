@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 
-import type { ActionResult } from '@/lib/actions/types';
+import { type ActionResult, isActionError } from '@/lib/actions/types';
 
 const ACTION_DURATION_MS = 8000;
 
@@ -13,9 +13,9 @@ interface ToastResultOptions {
 export function toastResult<T>(
   result: ActionResult<T>,
   options: ToastResultOptions = {},
-): result is Extract<ActionResult<T>, { ok: true }> {
-  if (result.ok) {
-    const message = result.message ?? options.success ?? 'Saved';
+): result is Exclude<ActionResult<T>, { error: string }> {
+  if (!isActionError(result)) {
+    const message = options.success ?? 'Saved';
     if (options.onUndo)
       toast.success(message, {
         action: { label: 'Undo', onClick: options.onUndo },
