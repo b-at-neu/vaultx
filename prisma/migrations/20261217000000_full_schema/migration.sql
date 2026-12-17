@@ -10,9 +10,6 @@ CREATE TYPE "CardType" AS ENUM ('CREDIT', 'DEBIT');
 -- CreateEnum
 CREATE TYPE "RecurrenceUnit" AS ENUM ('DAY', 'WEEK', 'MONTH', 'YEAR');
 
--- CreateEnum
-CREATE TYPE "BudgetPeriod" AS ENUM ('WEEK', 'MONTH', 'YEAR');
-
 -- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
@@ -35,11 +32,11 @@ CREATE TABLE "Session" (
     "id" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
     "token" TEXT NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
     "ipAddress" TEXT,
     "userAgent" TEXT,
     "userId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
 );
@@ -232,7 +229,7 @@ CREATE TABLE "Budget" (
     "userId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "categoryId" TEXT,
-    "period" "BudgetPeriod" NOT NULL,
+    "period" "RecurrenceUnit" NOT NULL,
     "currency" TEXT NOT NULL,
     "amount" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -352,9 +349,6 @@ CREATE INDEX "Budget_userId_idx" ON "Budget"("userId");
 
 -- CreateIndex
 CREATE INDEX "Budget_categoryId_idx" ON "Budget"("categoryId");
-
--- CreateIndex
-CREATE UNIQUE INDEX "BudgetHistory_budgetId_cycleStart_key" ON "BudgetHistory"("budgetId", "cycleStart") WHERE ("deletedAt" IS NULL);
 
 -- CreateIndex
 CREATE INDEX "_CategoryToTransactionSplit_B_index" ON "_CategoryToTransactionSplit"("B");

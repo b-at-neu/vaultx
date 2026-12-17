@@ -1,7 +1,6 @@
 generator client {
-  provider        = "prisma-client"
-  output          = "./generated"
-  previewFeatures = ["partialIndexes"]
+  provider = "prisma-client"
+  output   = "./generated"
 }
 
 datasource db {
@@ -29,28 +28,12 @@ enum RecurrenceUnit {
   YEAR
 }
 
-enum BudgetPeriod {
-  WEEK
-  MONTH
-  YEAR
-}
-
 model User {
-  id            String    @id @default(cuid())
+  id            String  @id @default(uuid(7))
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String  @unique
+  emailVerified Boolean @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  deletedAt     DateTime?
-
-  createdById String?
-  createdBy   User?   @relation("UserCreatedBy", fields: [createdById], references: [id])
-  updatedById String?
-  updatedBy   User?   @relation("UserUpdatedBy", fields: [updatedById], references: [id])
-  deletedById String?
-  deletedBy   User?   @relation("UserDeletedBy", fields: [deletedById], references: [id])
 
   usersCreated User[] @relation("UserCreatedBy")
   usersUpdated User[] @relation("UserUpdatedBy")
@@ -107,18 +90,29 @@ model User {
   budgetHistoriesCreated BudgetHistory[] @relation("BudgetHistoryCreatedBy")
   budgetHistoriesUpdated BudgetHistory[] @relation("BudgetHistoryUpdatedBy")
   budgetHistoriesDeleted BudgetHistory[] @relation("BudgetHistoryDeletedBy")
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById String?
+  createdBy   User?     @relation("UserCreatedBy", fields: [createdById], references: [id])
+  updatedById String?
+  updatedBy   User?     @relation("UserUpdatedBy", fields: [updatedById], references: [id])
+  deletedById String?
+  deletedBy   User?     @relation("UserDeletedBy", fields: [deletedById], references: [id])
 }
 
 model Session {
   id        String   @id
   expiresAt DateTime
   token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
@@ -136,8 +130,9 @@ model AuthAccount {
   refreshTokenExpiresAt DateTime?
   scope                 String?
   password              String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }
@@ -147,14 +142,15 @@ model Verification {
   identifier String
   value      String
   expiresAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([identifier])
 }
 
 model Person {
-  id           String    @id @default(cuid())
+  id           String    @id @default(uuid(7))
   userId       String
   name         String
   email        String?
@@ -183,7 +179,7 @@ model Person {
 }
 
 model Category {
-  id          String  @id @default(cuid())
+  id          String  @id @default(uuid(7))
   userId      String
   name        String
   description String?
@@ -207,7 +203,7 @@ model Category {
 }
 
 model Vendor {
-  id            String   @id @default(cuid())
+  id            String   @id @default(uuid(7))
   userId        String
   name          String
   matchPatterns String[]
@@ -230,7 +226,7 @@ model Vendor {
 }
 
 model Account {
-  id       String @id @default(cuid())
+  id       String @id @default(uuid(7))
   userId   String
   name     String
   currency String
@@ -255,7 +251,7 @@ model Account {
 }
 
 model Card {
-  id        String   @id @default(cuid())
+  id        String   @id @default(uuid(7))
   userId    String
   type      CardType
   name      String
@@ -282,7 +278,7 @@ model Card {
 }
 
 model Transaction {
-  id                 String          @id @default(cuid())
+  id                 String          @id @default(uuid(7))
   userId             String
   type               TransactionType
   description        String
@@ -332,7 +328,7 @@ model Transaction {
 }
 
 model TransactionSplit {
-  id            String  @id @default(cuid())
+  id            String  @id @default(uuid(7))
   transactionId String
   personId      String
   amount        Int
@@ -357,7 +353,7 @@ model TransactionSplit {
 }
 
 model RecurringPayment {
-  id          String         @id @default(cuid())
+  id          String         @id @default(uuid(7))
   userId      String
   interval    Int
   unit        RecurrenceUnit
@@ -385,11 +381,11 @@ model RecurringPayment {
 }
 
 model Budget {
-  id         String       @id @default(cuid())
+  id         String         @id @default(uuid(7))
   userId     String
   name       String
   categoryId String?
-  period     BudgetPeriod
+  period     RecurrenceUnit
   currency   String
   amount     Int
 
@@ -413,7 +409,7 @@ model Budget {
 }
 
 model BudgetHistory {
-  id         String   @id @default(cuid())
+  id         String   @id @default(uuid(7))
   budgetId   String
   cycleStart DateTime @db.Date
   amount     Int
@@ -429,6 +425,4 @@ model BudgetHistory {
   updatedBy   User      @relation("BudgetHistoryUpdatedBy", fields: [updatedById], references: [id])
   deletedById String?
   deletedBy   User?     @relation("BudgetHistoryDeletedBy", fields: [deletedById], references: [id])
-
-  @@unique([budgetId, cycleStart], where: raw("\"deletedAt\" IS NULL"))
 }
