@@ -3,12 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import {
-  DEFAULT_CURRENCY,
-  Money,
-  minorUnitsToDecimalString,
-  toMinorUnits,
-} from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, toMinorUnits } from '@/lib/money';
 
 describe('money', () => {
   it('has a well-formed currency table', () => {
@@ -42,19 +37,16 @@ describe('money', () => {
     [-123456, 'USD', '-$1,234.56'],
     [1500, 'JPY', '¥1,500'],
     [1234, 'KWD', '1.234'],
-  ])('round-trips and renders %i %s', (amount, code, shown) => {
-    expect(toMinorUnits(minorUnitsToDecimalString(amount, code), code)).toBe(
-      amount,
-    );
+  ])('renders %i %s', (amount, code, shown) => {
     expect(
       renderToStaticMarkup(<Money amount={amount} currency={code} />),
     ).toContain(shown);
   });
 
   it('rejects non-integer amounts and unknown currencies', () => {
-    expect(() => minorUnitsToDecimalString(1.5, DEFAULT_CURRENCY)).toThrow(
-      RangeError,
-    );
+    expect(() =>
+      renderToStaticMarkup(<Money amount={1.5} currency="USD" />),
+    ).toThrow(RangeError);
     expect(() => toMinorUnits('1', 'XXY')).toThrow(RangeError);
   });
 });

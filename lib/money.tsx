@@ -3,39 +3,16 @@ import currencies from '@/lib/currencies.json';
 /** Currency used when none is specified. */
 export const DEFAULT_CURRENCY = 'USD';
 
-const DEFAULT_LOCALE = 'en-US';
-
-/** Lazily filled on first render of each locale/currency/sign combination. */
-const formatters = new Map<string, Intl.NumberFormat>();
-
-/** Digits come from the pinned ISO 4217 JSON, never from Intl, because stored minor-unit amounts depend on them. */
 const digitsFor = (currency: string) =>
   currencies.find(({ code }) => code === currency)?.digits;
 
 /**
- * Converts an integer amount in minor units to a plain decimal string, e.g. `1999` USD becomes `"19.99"`.
- * Throws a `RangeError` for a non-integer amount or an unknown currency.
- */
-export function minorUnitsToDecimalString(
-  amount: number,
-  currency: string,
-): string {
-  if (!Number.isSafeInteger(amount))
-    throw new RangeError(`Invalid minor-unit amount: ${amount}`);
-  const digits = digitsFor(currency);
-  if (digits === undefined)
-    throw new RangeError(`Unsupported currency: ${currency}`);
-  const sign = amount < 0 ? '-' : '';
-  const padded = Math.abs(amount)
-    .toString()
-    .padStart(digits + 1, '0');
-  if (digits === 0) return sign + padded;
-  return `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
-}
-
-/**
  * Parses user input such as `"1,234.50"` into an integer amount in minor units, ready for math and storage.
- * Returns `null` for malformed input or more fraction digits than the currency allows; throws a `RangeError` for an unknown currency.
+ *
+ * @param input - Amount as typed by the user; thousands separators and a leading `-` are allowed.
+ * @param currency - ISO 4217 code that decides how many fraction digits are allowed.
+ * @returns The amount in minor units, or `null` for malformed input or more fraction digits than the currency allows.
+ * @throws RangeError if the currency is unknown.
  */
 export function toMinorUnits(input: string, currency: string): number | null {
   const digits = digitsFor(currency);
@@ -53,32 +30,49 @@ export function toMinorUnits(input: string, currency: string): number | null {
   return sign && amount !== 0 ? -amount : amount;
 }
 
-/** Displays an amount given in minor units, e.g. `<Money amount={1999} currency="USD" />` renders `$19.99`. */
+/**
+ * Displays an amount given in minor units inline, e.g. `<Money amount={1999} currency="USD" />` renders `$19.99`.
+ *
+ * @param amount - Integer amount in minor units (e.g. cents).
+ * @param currency - ISO 4217 code; unknown codes throw a `RangeError`.
+ * @param locale - BCP 47 locale used for formatting; defaults to `en-US`.
+ * @param showSign - Also show `+` for positive amounts; negative amounts always show `-`.
+ * @returns A `<span>` containing the formatted amount.
+ * @throws RangeError if the amount is not a safe integer or the currency is unknown.
+ */
 export function Money({
   amount,
   currency,
-  locale = DEFAULT_LOCALE,
-  signDisplay,
+  locale = 'en-US',
+  showSign = false,
 }: {
   amount: number;
   currency: string;
   locale?: string;
-  signDisplay?: Intl.NumberFormatOptions['signDisplay'];
+  showSign?: boolean;
 }) {
-  const decimal = minorUnitsToDecimalString(amount, currency);
-  const key = `${locale}|${currency}|${signDisplay ?? ''}`;
-  let formatter = formatters.get(key);
-  if (!formatter) {
-    const digits = decimal.split('.')[1]?.length ?? 0;
-    formatter = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      signDisplay,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
-    formatters.set(key, formatter);
-  }
+  if (!Number.isSafeInteger(amount))
+    throw new RangeError(`Invalid minor-unit amount: ${amount}`);
+  const digits = digitsFor(currency);
+  if (digits === undefined)
+    throw new RangeError(`Unsupported currency: ${currency}`);
+
+  const sign = amount < 0 ? '-' : '';
+  const padded = Math.abs(amount)
+    .toString()
+    .padStart(digits + 1, '0');
+  const decimal =
+    digits === 0
+      ? sign + padded
+      : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
+
+  const formatter = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    signDisplay: showSign ? 'exceptZero' : 'auto',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
   return (
     <span className="tabular-nums">
       {formatter.format(decimal as `${number}`)}
