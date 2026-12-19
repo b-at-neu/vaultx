@@ -1,10 +1,6 @@
 import { cn } from '@/lib/utils';
 
-interface LogoProps {
-  className?: string;
-}
-
-export function Logo({ className }: LogoProps) {
+export function Logo({ className }: { className?: string }) {
   return (
     <span
       className={cn(
