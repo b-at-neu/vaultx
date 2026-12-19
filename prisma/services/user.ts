@@ -2,9 +2,7 @@ import { db } from '@/lib/db';
 
 /**
  * Creates the user's self-Person (linked to the user, no email) after sign-up.
- * Idempotent: does nothing when the self-Person already exists. Prisma's
- * `upsert` is not usable here because `Person` has no unique key on
- * (userId, linkedUserId), so this is a find followed by a create.
+ * Idempotent: does nothing when the self-Person already exists.
  *
  * @param user - The newly created user.
  * @param user.id - The user's id, used as owner, link target and audit user.
