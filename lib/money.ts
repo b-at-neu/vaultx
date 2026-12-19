@@ -28,7 +28,10 @@ export function isSupportedCurrency(code: string): code is CurrencyCode {
 }
 
 export function getMinorUnitDigits(currency: CurrencyCode): number {
-  return DIGITS_BY_CODE.get(currency) as number;
+  const digits = DIGITS_BY_CODE.get(currency);
+  if (digits === undefined)
+    throw new RangeError(`Unsupported currency: ${currency}`);
+  return digits;
 }
 
 export function getCurrencyName(
