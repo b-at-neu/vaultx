@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VaultX">
   <rect width="512" height="512" rx="96" fill="#2c606d" />
-  <g transform="translate(91 118.5) scale(1.1)" fill="#edf6f8">
+  <g transform="translate(81 118.5) scale(1.1)" fill="#edf6f8">
     <path d="M0 0h56l122 250h-56zM244 0h56l-122 250h-56zM122 0h56l122 250h-56z" />
   </g>
 </svg>
