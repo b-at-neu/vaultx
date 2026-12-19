@@ -14,7 +14,7 @@ const digitsFor = (currency: string) =>
  * @returns The amount in minor units, or `null` for malformed input or more fraction digits than the currency allows.
  * @throws RangeError if the currency is unknown.
  */
-export function toMinorUnits(input: string, currency: string): number | null {
+export function parseCurrency(input: string, currency: string): number | null {
   const digits = digitsFor(currency);
   if (digits === undefined)
     throw new RangeError(`Unsupported currency: ${currency}`);

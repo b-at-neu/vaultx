@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, toMinorUnits } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, parseCurrency } from '@/lib/money';
 
 describe('money', () => {
   it('has a well-formed currency table', () => {
@@ -30,7 +30,7 @@ describe('money', () => {
     ['1.234', 'USD', null],
     ['1.5', 'JPY', null],
   ])('parses %j as %s', (input, code, expected) => {
-    expect(toMinorUnits(input, code)).toBe(expected);
+    expect(parseCurrency(input, code)).toBe(expected);
   });
 
   it.each([
@@ -47,6 +47,6 @@ describe('money', () => {
     expect(() =>
       renderToStaticMarkup(<Money amount={1.5} currency="USD" />),
     ).toThrow(RangeError);
-    expect(() => toMinorUnits('1', 'XXY')).toThrow(RangeError);
+    expect(() => parseCurrency('1', 'XXY')).toThrow(RangeError);
   });
 });
