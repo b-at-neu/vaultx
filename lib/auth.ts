@@ -5,7 +5,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 
-import { bootstrapNewUser } from '@/prisma/services/user-bootstrap';
+import { bootstrapNewUser } from '@/prisma/services/user';
 
 import { db } from '@/lib/db';
 
@@ -26,7 +26,7 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
-          await db.$transaction((tx) => bootstrapNewUser(tx, user));
+          await bootstrapNewUser(user);
         },
       },
     },
