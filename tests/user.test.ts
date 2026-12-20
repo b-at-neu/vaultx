@@ -1,43 +1,65 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { bootstrapNewUser } from '@/prisma/services/user';
+import { revokeSession, updateEmail, updateName } from '@/prisma/services/user';
 
-const { findFirst, create } = vi.hoisted(() => ({
-  findFirst: vi.fn(),
-  create: vi.fn(),
+const m = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  userUpdate: vi.fn(),
+  personUpdateMany: vi.fn(),
+  transaction: vi.fn(),
+  changeEmail: vi.fn(),
+  findUnique: vi.fn(),
+  deleteMany: vi.fn(),
 }));
 
-vi.mock('@/lib/db', () => ({ db: { person: { findFirst, create } } }));
+vi.mock('@/prisma/data/session', () => ({ requireSession: m.requireSession }));
+vi.mock('@/lib/auth', () => ({
+  auth: { api: { changeEmail: m.changeEmail } },
+}));
+vi.mock('@/lib/db', () => ({
+  db: {
+    user: { findUnique: m.findUnique, update: m.userUpdate },
+    person: { updateMany: m.personUpdateMany },
+    session: { deleteMany: m.deleteMany },
+    $transaction: m.transaction,
+  },
+}));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 
-describe('bootstrapNewUser', () => {
+describe('profile actions', () => {
   beforeEach(() => {
-    findFirst.mockReset();
-    create.mockReset().mockResolvedValue({});
-  });
-
-  it('creates the self-Person for a fresh user', async () => {
-    findFirst.mockResolvedValue(null);
-
-    await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
-
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(create).toHaveBeenCalledWith({
-      data: {
-        userId: 'user-1',
-        linkedUserId: 'user-1',
-        createdById: 'user-1',
-        updatedById: 'user-1',
-        name: 'Ada',
-        email: null,
-      },
+    vi.clearAllMocks();
+    m.requireSession.mockResolvedValue({
+      user: { id: 'u1', name: 'Ada', email: 'ada@x.com' },
+      session: { id: 's1' },
     });
   });
 
-  it('does nothing when the self-Person already exists', async () => {
-    findFirst.mockResolvedValue({ id: 'person-1' });
+  it('rejects a blank name without writing', async () => {
+    expect(await updateName('  ')).toEqual({ error: 'Enter your name.' });
+    expect(m.transaction).not.toHaveBeenCalled();
+  });
 
-    await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
+  it('refuses a taken email without calling changeEmail', async () => {
+    m.findUnique.mockResolvedValue({ id: 'u2' });
+    expect(await updateEmail('b@x.com')).toEqual({
+      error: 'That email is already in use.',
+    });
+    expect(m.changeEmail).not.toHaveBeenCalled();
+  });
 
-    expect(create).not.toHaveBeenCalled();
+  it('refuses to revoke the current session', async () => {
+    expect(await revokeSession('s1')).toEqual({
+      error: 'Use Sign out to end this session.',
+    });
+    expect(m.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('scopes revoking another session to the caller', async () => {
+    expect(await revokeSession('s2')).toBeUndefined();
+    expect(m.deleteMany).toHaveBeenCalledWith({
+      where: { id: 's2', userId: 'u1' },
+    });
   });
 });
