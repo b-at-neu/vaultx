@@ -21,12 +21,15 @@ vi.stubGlobal('fetch', async (url: string) => {
 
 it('falls back to earlier dates and reports failures', async () => {
   expect(await getRate('gbp', 'USD', '2024-03-30')).toEqual({
-    ok: true,
     rate: 1.3,
     date: '2024-03-28',
   });
-  const bad = await getRate('GBP', 'XOF', '2024-03-28');
-  expect(bad).toMatchObject({ reason: 'unsupported-currency' });
+  expect(await getRate('GBP', 'XOF', '2024-03-28')).toEqual({
+    error: 'Unsupported currency: XOF',
+  });
+  expect(await getRate('GBP', 'USD', '2024-01-02')).toMatchObject({
+    error: expect.any(String),
+  });
   const rates = await getRates('GBP', 'USD', '2024-03-31', '2024-03-31');
-  expect(rates).toEqual({ ok: true, rates: { '2024-03-31': 1.3 } });
+  expect(rates).toEqual({ rates: { '2024-03-31': 1.3 } });
 });
