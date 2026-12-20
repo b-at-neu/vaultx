@@ -20,6 +20,9 @@ export const auth = betterAuth({
     requireEmailVerification: false,
     autoSignIn: true,
   },
+  user: {
+    changeEmail: { enabled: true, updateEmailWithoutVerification: true },
+  },
   account: { modelName: 'authAccount' },
   advanced: { database: { generateId: false } },
   databaseHooks: {
