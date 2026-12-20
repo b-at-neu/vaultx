@@ -88,7 +88,6 @@ components/
 - Always put the `'use server'` directive at the top of the file
 - Include proper error handling and validation
 - Always return `ErrorType | T` (the error type or the action's success type) instead of throwing for expected failures (validation errors, not found, etc.)
-- Write the union directly in the signature — do not wrap it in a generic result alias like `ActionResult<T>`
 - Callers must narrow the result and handle the error case before using the success value
 - Write error messages inline where they are returned or thrown — do not extract them into separate constants
 - Return typed responses
