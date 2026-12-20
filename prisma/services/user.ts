@@ -30,27 +30,3 @@ export async function bootstrapNewUser(user: {
     },
   });
 }
-
-/**
- * Renames a user and their self-Person in one transaction, so "me" in splits
- * keeps the user's name.
- *
- * @param userId - The user to rename, also used as the audit user.
- * @param name - The new display name. Must already be validated.
- * @returns Resolves once both rows are updated.
- */
-export async function updateUserName(
-  userId: string,
-  name: string,
-): Promise<void> {
-  await db.$transaction([
-    db.user.update({
-      where: { id: userId },
-      data: { name, updatedById: userId },
-    }),
-    db.person.updateMany({
-      where: { userId, linkedUserId: userId, deletedAt: null },
-      data: { name, updatedById: userId },
-    }),
-  ]);
-}

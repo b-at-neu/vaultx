@@ -7,24 +7,25 @@ import {
 } from '@/prisma/services/profile-actions';
 
 const m = vi.hoisted(() => ({
-  getCurrentSession: vi.fn(),
-  updateUserName: vi.fn(),
+  requireSession: vi.fn(),
+  userUpdate: vi.fn(),
+  personUpdateMany: vi.fn(),
+  transaction: vi.fn(),
   changeEmail: vi.fn(),
   findUnique: vi.fn(),
   deleteMany: vi.fn(),
 }));
 
-vi.mock('@/prisma/data/session', () => ({
-  getCurrentSession: m.getCurrentSession,
-}));
-vi.mock('@/prisma/services/user', () => ({ updateUserName: m.updateUserName }));
+vi.mock('@/prisma/data/session', () => ({ requireSession: m.requireSession }));
 vi.mock('@/lib/auth', () => ({
   auth: { api: { changeEmail: m.changeEmail } },
 }));
 vi.mock('@/lib/db', () => ({
   db: {
-    user: { findUnique: m.findUnique },
+    user: { findUnique: m.findUnique, update: m.userUpdate },
+    person: { updateMany: m.personUpdateMany },
     session: { deleteMany: m.deleteMany },
+    $transaction: m.transaction,
   },
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -33,22 +34,15 @@ vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 describe('profile actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    m.getCurrentSession.mockResolvedValue({
+    m.requireSession.mockResolvedValue({
       user: { id: 'u1', name: 'Ada', email: 'ada@x.com' },
       session: { id: 's1' },
     });
   });
 
-  it('returns the expired error without a session', async () => {
-    m.getCurrentSession.mockResolvedValue(null);
-    expect(await updateName('Bo')).toEqual({
-      error: 'Your session has expired. Sign in again.',
-    });
-  });
-
   it('rejects a blank name without writing', async () => {
     expect(await updateName('  ')).toEqual({ error: 'Enter your name.' });
-    expect(m.updateUserName).not.toHaveBeenCalled();
+    expect(m.transaction).not.toHaveBeenCalled();
   });
 
   it('refuses a taken email without calling changeEmail', async () => {

@@ -35,9 +35,20 @@ export const getCurrentUser = cache(
  * @returns The signed-in user. Never returns null, since it redirects instead.
  */
 export async function requireUser() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/sign-in');
-  return user;
+  return (await requireSession()).user;
+}
+
+/**
+ * Returns the current session and user, or redirects to /sign-in when there is
+ * none. Takes no parameters; the session is read from the request headers.
+ *
+ * @returns The current session and its user. Never returns null, since it
+ * redirects instead.
+ */
+export async function requireSession() {
+  const current = await getCurrentSession();
+  if (!current) redirect('/sign-in');
+  return current;
 }
 
 /**
@@ -45,14 +56,14 @@ export async function requireUser() {
  * session first, then most recently active. Never selects the session token.
  * Redirects to /sign-in when there is no session.
  *
- * @returns One entry per session, with `isCurrent` marking this request's own.
+ * @returns One entry per session, with `isCurrent` marking this request's own
+ * and `updatedAt` as its last activity.
  */
 export async function listMySessions() {
-  const user = await requireUser();
-  const current = await getCurrentSession();
+  const current = await requireSession();
 
-  const rows = await db.session.findMany({
-    where: { userId: user.id, expiresAt: { gt: new Date() } },
+  const sessions = await db.session.findMany({
+    where: { userId: current.user.id, expiresAt: { gt: new Date() } },
     select: {
       id: true,
       userAgent: true,
@@ -62,18 +73,14 @@ export async function listMySessions() {
     },
   });
 
-  return rows
-    .map((row) => ({
-      id: row.id,
-      userAgent: row.userAgent,
-      ipAddress: row.ipAddress,
-      createdAt: row.createdAt,
-      lastActiveAt: row.updatedAt,
-      isCurrent: row.id === current?.session.id,
+  return sessions
+    .map((session) => ({
+      ...session,
+      isCurrent: session.id === current.session.id,
     }))
     .sort(
       (a, b) =>
         Number(b.isCurrent) - Number(a.isCurrent) ||
-        b.lastActiveAt.getTime() - a.lastActiveAt.getTime(),
+        b.updatedAt.getTime() - a.updatedAt.getTime(),
     );
 }

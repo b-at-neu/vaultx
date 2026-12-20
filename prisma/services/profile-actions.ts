@@ -6,12 +6,11 @@ import { headers } from 'next/headers';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 
-import { getCurrentSession } from '@/prisma/data/session';
-import { updateUserName } from '@/prisma/services/user';
+import { requireSession } from '@/prisma/data/session';
 
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
-import type { ErrorType } from '@/lib/types';
+import type { ErrorType } from '@/lib/toast';
 import { profileSchema } from '@/lib/validations';
 
 /**
@@ -21,14 +20,27 @@ import { profileSchema } from '@/lib/validations';
  * @returns An error, or nothing on success.
  */
 export async function updateName(name: string): Promise<ErrorType | void> {
-  const current = await getCurrentSession();
-  if (!current) return { error: 'Your session has expired. Sign in again.' };
+  const current = await requireSession();
 
   const result = profileSchema.shape.name.safeParse(name);
   if (!result.success) return { error: result.error.issues[0].message };
   if (result.data === current.user.name) return;
 
-  await updateUserName(current.user.id, result.data);
+  // renamed together so "me" in splits keeps the user's name
+  await db.$transaction([
+    db.user.update({
+      where: { id: current.user.id },
+      data: { name: result.data, updatedById: current.user.id },
+    }),
+    db.person.updateMany({
+      where: {
+        userId: current.user.id,
+        linkedUserId: current.user.id,
+        deletedAt: null,
+      },
+      data: { name: result.data, updatedById: current.user.id },
+    }),
+  ]);
   revalidatePath('/', 'layout');
 }
 
@@ -40,8 +52,7 @@ export async function updateName(name: string): Promise<ErrorType | void> {
  * @returns An error, or nothing on success.
  */
 export async function updateEmail(email: string): Promise<ErrorType | void> {
-  const current = await getCurrentSession();
-  if (!current) return { error: 'Your session has expired. Sign in again.' };
+  const current = await requireSession();
 
   const result = profileSchema.shape.email.safeParse(email);
   if (!result.success) return { error: result.error.issues[0].message };
@@ -82,8 +93,7 @@ export async function updateEmail(email: string): Promise<ErrorType | void> {
 export async function revokeSession(
   sessionId: string,
 ): Promise<ErrorType | void> {
-  const current = await getCurrentSession();
-  if (!current) return { error: 'Your session has expired. Sign in again.' };
+  const current = await requireSession();
 
   const parsed = z.string().min(1).safeParse(sessionId);
   if (!parsed.success) return { error: 'That device could not be found.' };
@@ -104,8 +114,7 @@ export async function revokeSession(
 export async function revokeOtherSessions(): Promise<
   { count: number } | ErrorType
 > {
-  const current = await getCurrentSession();
-  if (!current) return { error: 'Your session has expired. Sign in again.' };
+  const current = await requireSession();
 
   const { count } = await db.session.deleteMany({
     where: {
