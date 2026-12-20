@@ -12,18 +12,14 @@ import { db } from '@/lib/db';
  *
  * @returns The current session and its user, or null when there is no session.
  */
-export const getCurrentSession = cache(async () =>
-  auth.api.getSession({ headers: await headers() }),
-);
+export const getCurrentSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
 /**
  * Returns the signed-in user for the current request.
  *
  * @returns The signed-in user, or null when there is no session.
  */
-export const getCurrentUser = cache(
-  async () => (await getCurrentSession())?.user ?? null,
-);
+export const getCurrentUser = cache(async () => (await getCurrentSession())?.user ?? null);
 
 /**
  * Returns the signed-in user, or redirects to /sign-in when there is none.
@@ -57,17 +53,8 @@ export async function listMySessions() {
   return (
     await db.session.findMany({
       where: { userId: current.user.id, expiresAt: { gt: new Date() } },
-      select: {
-        id: true,
-        userAgent: true,
-        ipAddress: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: { id: true, userAgent: true, ipAddress: true, createdAt: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     })
-  ).map((session) => ({
-    ...session,
-    isCurrent: session.id === current.session.id,
-  }));
+  ).map((session) => ({ ...session, isCurrent: session.id === current.session.id }));
 }

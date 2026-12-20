@@ -11,9 +11,5 @@ export const profileSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .pipe(
-      z
-        .email('Enter a valid email address.')
-        .max(254, 'Enter a valid email address.'),
-    ),
+    .pipe(z.email('Enter a valid email address.').max(254, 'Enter a valid email address.')),
 });

@@ -13,9 +13,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/prisma/data/session', () => ({ requireSession: m.requireSession }));
-vi.mock('@/lib/auth', () => ({
-  auth: { api: { changeEmail: m.changeEmail } },
-}));
+vi.mock('@/lib/auth', () => ({ auth: { api: { changeEmail: m.changeEmail } } }));
 vi.mock('@/lib/db', () => ({
   db: {
     user: { findUnique: m.findUnique, update: m.userUpdate },
@@ -30,10 +28,7 @@ vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 describe('profile actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    m.requireSession.mockResolvedValue({
-      user: { id: 'u1', name: 'Ada', email: 'ada@x.com' },
-      session: { id: 's1' },
-    });
+    m.requireSession.mockResolvedValue({ user: { id: 'u1', name: 'Ada', email: 'ada@x.com' }, session: { id: 's1' } });
   });
 
   it('rejects a blank name without writing', async () => {
@@ -43,23 +38,17 @@ describe('profile actions', () => {
 
   it('refuses a taken email without calling changeEmail', async () => {
     m.findUnique.mockResolvedValue({ id: 'u2' });
-    expect(await updateEmail('b@x.com')).toEqual({
-      error: 'That email is already in use.',
-    });
+    expect(await updateEmail('b@x.com')).toEqual({ error: 'That email is already in use.' });
     expect(m.changeEmail).not.toHaveBeenCalled();
   });
 
   it('refuses to revoke the current session', async () => {
-    expect(await revokeSession('s1')).toEqual({
-      error: 'Use Sign out to end this session.',
-    });
+    expect(await revokeSession('s1')).toEqual({ error: 'Use Sign out to end this session.' });
     expect(m.deleteMany).not.toHaveBeenCalled();
   });
 
   it('scopes revoking another session to the caller', async () => {
     expect(await revokeSession('s2')).toBeUndefined();
-    expect(m.deleteMany).toHaveBeenCalledWith({
-      where: { id: 's2', userId: 'u1' },
-    });
+    expect(m.deleteMany).toHaveBeenCalledWith({ where: { id: 's2', userId: 'u1' } });
   });
 });

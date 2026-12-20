@@ -27,16 +27,9 @@ export async function updateName(name: string): Promise<ErrorType | void> {
   if (result.data === current.user.name) return;
 
   await db.$transaction([
-    db.user.update({
-      where: { id: current.user.id },
-      data: { name: result.data, updatedById: current.user.id },
-    }),
+    db.user.update({ where: { id: current.user.id }, data: { name: result.data, updatedById: current.user.id } }),
     db.person.updateMany({
-      where: {
-        userId: current.user.id,
-        linkedUserId: current.user.id,
-        deletedAt: null,
-      },
+      where: { userId: current.user.id, linkedUserId: current.user.id, deletedAt: null },
       data: { name: result.data, updatedById: current.user.id },
     }),
   ]);
@@ -56,22 +49,13 @@ export async function updateEmail(email: string): Promise<ErrorType | void> {
   if (!result.success) return { error: result.error.issues[0].message };
   if (result.data === current.user.email) return;
 
-  const taken = await db.user.findUnique({
-    where: { email: result.data },
-    select: { id: true },
-  });
+  const taken = await db.user.findUnique({ where: { email: result.data }, select: { id: true } });
   if (taken) return { error: 'That email is already in use.' };
 
   try {
-    await auth.api.changeEmail({
-      body: { newEmail: result.data },
-      headers: await headers(),
-    });
+    await auth.api.changeEmail({ body: { newEmail: result.data }, headers: await headers() });
   } catch (error) {
-    if (
-      error instanceof APIError &&
-      error.body?.code?.includes('ALREADY_EXISTS')
-    )
+    if (error instanceof APIError && error.body?.code?.includes('ALREADY_EXISTS'))
       return { error: 'That email is already in use.' };
     throw error;
   }
@@ -85,19 +69,14 @@ export async function updateEmail(email: string): Promise<ErrorType | void> {
  * @param sessionId - The id of the session to end.
  * @returns An error, or nothing on success.
  */
-export async function revokeSession(
-  sessionId: string,
-): Promise<ErrorType | void> {
+export async function revokeSession(sessionId: string): Promise<ErrorType | void> {
   const current = await requireSession();
 
   const parsed = z.string().min(1).safeParse(sessionId);
   if (!parsed.success) return { error: 'That device could not be found.' };
-  if (parsed.data === current.session.id)
-    return { error: 'Use Sign out to end this session.' };
+  if (parsed.data === current.session.id) return { error: 'Use Sign out to end this session.' };
 
-  await db.session.deleteMany({
-    where: { id: parsed.data, userId: current.user.id },
-  });
+  await db.session.deleteMany({ where: { id: parsed.data, userId: current.user.id } });
   revalidatePath('/', 'layout');
 }
 
@@ -106,17 +85,11 @@ export async function revokeSession(
  *
  * @returns How many other sessions were ended, or an error.
  */
-export async function revokeOtherSessions(): Promise<
-  { count: number } | ErrorType
-> {
+export async function revokeOtherSessions(): Promise<{ count: number } | ErrorType> {
   const current = await requireSession();
 
   const { count } = await db.session.deleteMany({
-    where: {
-      userId: current.user.id,
-      id: { not: current.session.id },
-      expiresAt: { gt: new Date() },
-    },
+    where: { userId: current.user.id, id: { not: current.session.id }, expiresAt: { gt: new Date() } },
   });
   revalidatePath('/', 'layout');
   return { count };

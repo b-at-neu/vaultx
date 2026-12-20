@@ -9,10 +9,7 @@ import { db } from '@/lib/db';
  * @param user.name - The user's display name, used as the Person's name.
  * @returns Resolves once the self-Person exists.
  */
-export async function bootstrapNewUser(user: {
-  id: string;
-  name: string;
-}): Promise<void> {
+export async function bootstrapNewUser(user: { id: string; name: string }): Promise<void> {
   const existing = await db.person.findFirst({
     where: { userId: user.id, linkedUserId: user.id, deletedAt: null },
     select: { id: true },

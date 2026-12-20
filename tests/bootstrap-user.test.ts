@@ -2,10 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bootstrapNewUser } from '@/lib/bootstrap-user';
 
-const { findFirst, create } = vi.hoisted(() => ({
-  findFirst: vi.fn(),
-  create: vi.fn(),
-}));
+const { findFirst, create } = vi.hoisted(() => ({ findFirst: vi.fn(), create: vi.fn() }));
 
 vi.mock('@/lib/db', () => ({ db: { person: { findFirst, create } } }));
 

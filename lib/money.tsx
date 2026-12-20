@@ -3,8 +3,7 @@ import currencies from '@/lib/currencies.json';
 /** Currency used when none is specified. */
 export const DEFAULT_CURRENCY = 'USD';
 
-const digitsFor = (currency: string) =>
-  currencies.find(({ code }) => code === currency)?.digits;
+const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
 
 /**
  * Parses user input such as `"1,234.50"` into an integer amount in minor units, ready for math and storage.
@@ -16,16 +15,13 @@ const digitsFor = (currency: string) =>
  */
 export function parseCurrency(input: string, currency: string): number | null {
   const digits = digitsFor(currency);
-  if (digits === undefined)
-    throw new RangeError(`Unsupported currency: ${currency}`);
+  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
   const match = /^(-)?(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d*))?$/.exec(input.trim());
   if (!match) return null;
   const [, sign, whole, fraction = ''] = match;
   if (!whole && !fraction) return null;
   if (fraction.length > digits) return null;
-  const amount = Number(
-    whole.replaceAll(',', '') + fraction.padEnd(digits, '0'),
-  );
+  const amount = Number(whole.replaceAll(',', '') + fraction.padEnd(digits, '0'));
   if (!Number.isSafeInteger(amount)) return null;
   return sign && amount !== 0 ? -amount : amount;
 }
@@ -51,20 +47,15 @@ export function Money({
   locale?: string;
   showSign?: boolean;
 }) {
-  if (!Number.isSafeInteger(amount))
-    throw new RangeError(`Invalid minor-unit amount: ${amount}`);
+  if (!Number.isSafeInteger(amount)) throw new RangeError(`Invalid minor-unit amount: ${amount}`);
   const digits = digitsFor(currency);
-  if (digits === undefined)
-    throw new RangeError(`Unsupported currency: ${currency}`);
+  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
 
   const sign = amount < 0 ? '-' : '';
   const padded = Math.abs(amount)
     .toString()
     .padStart(digits + 1, '0');
-  const decimal =
-    digits === 0
-      ? sign + padded
-      : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
+  const decimal = digits === 0 ? sign + padded : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
 
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
@@ -73,9 +64,5 @@ export function Money({
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return (
-    <span className="tabular-nums">
-      {formatter.format(decimal as `${number}`)}
-    </span>
-  );
+  return <span className="tabular-nums">{formatter.format(decimal as `${number}`)}</span>;
 }

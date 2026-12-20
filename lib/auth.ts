@@ -11,17 +11,9 @@ import { db } from '@/lib/db';
 export const auth = betterAuth({
   database: prismaAdapter(db, { provider: 'postgresql' }),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL:
-    process.env.BETTER_AUTH_URL ??
-    (process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`),
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: false,
-    autoSignIn: true,
-  },
-  user: {
-    changeEmail: { enabled: true, updateEmailWithoutVerification: true },
-  },
+  baseURL: process.env.BETTER_AUTH_URL ?? (process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`),
+  emailAndPassword: { enabled: true, requireEmailVerification: false, autoSignIn: true },
+  user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } },
   account: { modelName: 'authAccount' },
   advanced: { database: { generateId: false } },
   databaseHooks: {
