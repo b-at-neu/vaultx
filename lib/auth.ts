@@ -5,8 +5,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 
-import { bootstrapNewUser } from '@/prisma/services/user';
-
+import { bootstrapNewUser } from '@/lib/bootstrap-user';
 import { db } from '@/lib/db';
 
 export const auth = betterAuth({
