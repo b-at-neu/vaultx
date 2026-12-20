@@ -1,6 +1,8 @@
 import { toast } from 'sonner';
 
-import { type ActionResult, isActionError } from '@/lib/actions/types';
+export interface ErrorType {
+  error: string;
+}
 
 const ACTION_DURATION_MS = 8000;
 
@@ -10,11 +12,20 @@ interface ToastResultOptions {
   onRetry?: () => void | Promise<void>;
 }
 
+export function isErrorType<T>(result: T | ErrorType): result is ErrorType {
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'error' in result &&
+    typeof result.error === 'string'
+  );
+}
+
 export function toastResult<T>(
-  result: ActionResult<T>,
+  result: T | ErrorType,
   options: ToastResultOptions = {},
-): result is Exclude<ActionResult<T>, { error: string }> {
-  if (!isActionError(result)) {
+): result is T {
+  if (!isErrorType(result)) {
     const message = options.success ?? 'Saved';
     if (options.onUndo)
       toast.success(message, {
