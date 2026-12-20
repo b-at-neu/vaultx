@@ -84,9 +84,13 @@ components/
 
 ### Server Actions
 
-- Define server actions in separate files (e.g., `prisma/services/user-actions.ts`)
-- Always use `'use server'` directive
+- Define server actions in `prisma/services/`, organized approximately by table (e.g., `prisma/services/user.ts`)
+- Always put the `'use server'` directive at the top of the file
 - Include proper error handling and validation
+- Always return `ErrorType | T` (the error type or the action's success type) instead of throwing for expected failures (validation errors, not found, etc.)
+- Write the union directly in the signature — do not wrap it in a generic result alias like `ActionResult<T>`
+- Callers must narrow the result and handle the error case before using the success value
+- Write error messages inline where they are returned or thrown — do not extract them into separate constants
 - Return typed responses
 
 ### Data Access
@@ -103,18 +107,45 @@ app/
   ├── (routes)/           # route groups
 components/               # shared components
 lib/
-  ├── actions/           # server actions
-  ├── data/              # data queries and services
   ├── db.ts              # Prisma client
+  ├── validations.ts     # zod schemas and inferred types
   └── utils.ts           # utility functions
 prisma/
   ├── schema.prisma      # Prisma schema
-  └── services/          # server actions and data access logic
+  ├── services/          # server actions, grouped by table (e.g. user.ts)
+  └── data/              # data queries, grouped by table (e.g. user.ts)
+tests/                    # all tests, loosely mirroring the source structure
 ```
+
+### Data Queries
+
+- Define Prisma data queries in `prisma/data/`, organized approximately by table (e.g., `prisma/data/user.ts`)
+- Always put `import 'server-only'` at the top of the file so queries can never be bundled into client code
+- Queries are read-only data access; mutations belong in server actions under `prisma/services/`
+
+### Prisma Documentation
+
+- Every function in `prisma/data/` and `prisma/services/` needs a minimal JSDoc
+- One line per parameter (`@param`) and one for the return value (`@returns`), plus a short summary line
+- Keep it terse — describe what each param/return is, not how the code works
+
+### Testing
+
+- All tests live in the root-level `tests/` folder — never next to the source file
+- Mirror the source structure loosely (e.g., `prisma/services/user.ts` → `tests/prisma/services/user.test.ts`)
+- Tests should generally stay under ~30% of the production code lines (a soft limit, not a hard cap) — keep them focused on meaningful behavior, not exhaustive
+
+### Validation
+
+- **ALWAYS use [zod](https://zod.dev)** for validation (forms, server action inputs, external data)
+- **ALL schemas live in `lib/validations.ts`** — never define zod schemas inline in components, actions, or services
+- Export inferred types from the schema (`z.infer<typeof schema>`) instead of hand-writing duplicate types
+- Reuse the same schema on client and server so both sides validate identically
 
 ## Code Style Preferences
 
 - Use named exports over default exports in all cases
+- Use absolute imports (`@/...`) everywhere — never relative imports (`./`, `../`)
 - Prefer functional components with hooks
 - Use async/await over promises
 - Implement proper loading and error states
