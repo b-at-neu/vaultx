@@ -1,8 +1,6 @@
 import { toast } from 'sonner';
 
-export interface ErrorType {
-  error: string;
-}
+import { type ErrorType, isErrorType } from '@/lib/action';
 
 const ACTION_DURATION_MS = 8000;
 
@@ -10,10 +8,6 @@ interface ToastResultOptions {
   success?: string;
   onUndo?: () => void | Promise<void>;
   onRetry?: () => void | Promise<void>;
-}
-
-export function isErrorType<T>(result: T | ErrorType): result is ErrorType {
-  return typeof result === 'object' && result !== null && 'error' in result && typeof result.error === 'string';
 }
 
 export function toastResult<T>(result: T | ErrorType, options: ToastResultOptions = {}): result is T {

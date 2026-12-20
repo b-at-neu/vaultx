@@ -10,7 +10,7 @@ import { requireSession } from '@/prisma/data/session';
 
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
-import type { ErrorType } from '@/lib/toast';
+import type { ErrorType } from '@/lib/action';
 import { profileSchema } from '@/lib/validations';
 
 /**
