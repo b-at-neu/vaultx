@@ -43,7 +43,7 @@ npm run db:generate
 npm run db:deploy
 ```
 
-After copying the file, fill in `BETTER_AUTH_SECRET` (generate one with `openssl rand -base64 32`).
+After copying the file, fill in `BETTER_AUTH_SECRET` (generate one with `openssl rand -base64 32`). Set `CRON_SECRET` the same way; it authorizes the daily cron route.
 
 The `preview` and `production` GitHub environments each need a `DATABASE_URL` secret. The DB Migration workflows run `prisma migrate deploy` against them on push to `dev` and `main`.
 
@@ -62,14 +62,14 @@ VaultX is hosted on Vercel through its Git integration.
 | Dev         | `dev`       | `dev.vaultx.benediktwinkler.dev` | Preview, branch `dev`  |
 | PR previews | PR branches | per-deploy `*.vercel.app`        | Preview (all branches) |
 
-There is no `vercel.json`: Vercel's Next.js defaults are enough.
+`vercel.json` only declares the daily cron (`/api/cron/daily`, 05:00 UTC). Vercel runs crons only on Production deployments, and authenticates them with `Authorization: Bearer <CRON_SECRET>`.
 
 ### Vercel setup (operator, one-time)
 
 1. Import `b-at-neu/vaultx` in Vercel. Use the Next.js framework preset, the default build and output settings, and Node.js 24.x (matches `.nvmrc` and `engines`).
 2. Settings → Git → set Production Branch to `main`.
 3. Settings → Domains → add `vaultx.benediktwinkler.dev` and assign it to the Production environment (branch `main`). Add `dev.vaultx.benediktwinkler.dev` and assign it to Git branch `dev`.
-4. Environment variables: add production values on **Production**. Add `dev` values on **Preview**, scoped to branch `dev`. Once #3 lands, this includes `DATABASE_URL` (production database vs. dev/preview database), `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (per environment). PR previews share the Preview-wide values.
+4. Environment variables: add production values on **Production**. Add `dev` values on **Preview**, scoped to branch `dev`. Once #3 lands, this includes `DATABASE_URL` (production database vs. dev/preview database), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `CRON_SECRET` (per environment). PR previews share the Preview-wide values.
 
 ## Releasing
 
