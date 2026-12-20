@@ -87,9 +87,16 @@ components/
 - Define server actions in `prisma/services/`, organized approximately by table (e.g., `prisma/services/user.ts`)
 - Always put the `'use server'` directive at the top of the file
 - Include proper error handling and validation
-- Always return `ErrorType | T` (the error type or the action's success type) instead of throwing for expected failures (validation errors, not found, etc.)
-- Callers must narrow the result and handle the error case before using the success value
-- Write error messages inline where they are returned or thrown — do not extract them into separate constants
+- Always return `ErrorType | T` (the error type or the action's success type)
+- `ErrorType` (`{ error: string }`) is only for expected errors a user can cause and see (validation failures, not found, duplicate name)
+- Unexpected failures are not returned as `ErrorType`; they surface a general "Something went wrong" error state
+- Handle session expiry once, globally, by redirecting to sign-in
+- Handle only errors that can actually occur at that point
+- Callers narrow the result and handle the error case before using the success value
+- Write error messages inline where they are returned
+- Pass each function the exact data shape it needs (e.g. `{ name, email }`), not `FormData`
+- Re-validate every parameter with the zod schema inside the action, since client validation can be bypassed
+- Use the same mechanism for similar operations (e.g. all session revocation through either Better Auth or Prisma)
 - Return typed responses
 
 ### Data Access
@@ -97,7 +104,17 @@ components/
 - All database operations go through Prisma
 - Create service/repository files for complex queries
 - Keep Prisma calls in server components or server actions only
-- Never expose database calls to client components
+- Keep database calls on the server
+- Import the shared `prisma` client directly instead of passing clients or transactions as parameters
+- Use Prisma built-ins (`upsert`, `orderBy`, `select`) to do the work in the query
+- Chain `.map()` inline on the query (`return db.session.findMany(...).map(...)`)
+
+### Prisma Schema
+
+- Use UUID v7 for all ids
+- Put `createdAt`, `updatedAt` and `deletedAt` in one trailing block at the bottom of every model
+- Use one shared enum for concepts that are the same (e.g. a single recurrence unit for budget periods)
+- Use plain `@unique` / `@@unique` constraints and enforce conditional uniqueness in application code
 
 ### File Organization
 
@@ -113,7 +130,7 @@ prisma/
   ├── schema.prisma      # Prisma schema
   ├── services/          # server actions, grouped by table (e.g. user.ts)
   └── data/              # data queries, grouped by table (e.g. user.ts)
-tests/                    # all tests, loosely mirroring the source structure
+tests/                    # all tests (see Testing for the structure)
 ```
 
 ### Data Queries
@@ -130,27 +147,59 @@ tests/                    # all tests, loosely mirroring the source structure
 
 ### Testing
 
-- All tests live in the root-level `tests/` folder — never next to the source file
-- Mirror the source structure loosely (e.g., `prisma/services/user.ts` → `tests/prisma/services/user.test.ts`)
-- Tests should generally stay under ~30% of the production code lines (a soft limit, not a hard cap) — keep them focused on meaningful behavior, not exhaustive
+- All tests live in the root-level `tests/` folder, separate from the source files
+- Mirror the top-level source folders, one subfolder each, with the source file's name plus `.test.ts(x)`
+- Playwright end-to-end specs live in `tests/e2e/` and use `.spec.ts`
+
+```
+tests/
+  ├── app/               # page and route tests            (app/page.tsx → tests/app/page.test.tsx)
+  ├── components/        # component tests                 (components/layouts/user-menu.tsx → tests/components/layouts/user-menu.test.tsx)
+  ├── lib/               # utilities, validations, toasts  (lib/money.tsx → tests/lib/money.test.tsx)
+  ├── prisma/
+  │   ├── data/          # query tests                     (prisma/data/user.ts → tests/prisma/data/user.test.ts)
+  │   └── services/      # server action tests             (prisma/services/user.ts → tests/prisma/services/user.test.ts)
+  └── e2e/               # Playwright specs                (tests/e2e/home.spec.ts)
+```
+
+- Tests should generally stay under ~30% of the production code lines (a soft limit, not a hard cap) — focus on meaningful behavior, not exhaustive coverage
 
 ### Validation
 
 - **ALWAYS use [zod](https://zod.dev)** for validation (forms, server action inputs, external data)
-- **ALL schemas live in `lib/validations.ts`** — never define zod schemas inline in components, actions, or services
+- **ALL schemas live in `lib/validations.ts`**, and components, actions and services import them from there
 - Export inferred types from the schema (`z.infer<typeof schema>`) instead of hand-writing duplicate types
 - Reuse the same schema on client and server so both sides validate identically
 
 ## Code Style Preferences
 
 - Use named exports over default exports in all cases
-- Use absolute imports (`@/...`) everywhere — never relative imports (`./`, `../`)
+- Use absolute imports (`@/...`) everywhere
 - Prefer functional components with hooks
 - Use async/await over promises
 - Implement proper loading and error states
 - Use Tailwind classes, avoid custom CSS unless absolutely necessary
+- Set theme-dependent styling with Tailwind classes (e.g. `dark:`) instead of passing theme props
 - Follow shadcn/ui patterns for component composition
-- For single line loops or conditionals, do not use curly braces
+- Write `if` statements and loops with a single statement on one line without curly braces, and keep `try`/`catch` bodies to the minimum
+- Write Prisma queries as inline as possible, with short argument objects on a single line
+
+### Keep Code Minimal
+
+- Define props types, constants and result types inline where they are used; extract them only when several files share them
+- Inline single-use values and functions at the call site
+- Export only what other files need (e.g. for money: how to display a value and the value to do math on)
+- Name things descriptively (`sessions`, not `rows`; `minorUnitsToDecimalString`, not `fromMinorUnits`) and name files after the table or domain they cover
+- Extract a component or file only when it is reused, and consolidate a feature into as few files as possible
+- Combine near-duplicate constants, enums and types into one
+- Reuse existing types, functions and library built-ins before writing new ones
+- Add a comment only when the logic is not obvious from the code; JSDoc on exported functions covers the rest
+
+### Scope and Process
+
+- Keep each PR to the scope of its ticket (no unrelated lockfile, whitespace or config changes)
+- Start the app locally and confirm it boots before opening a PR
+- Keep the PR description in sync with the final code
 
 ## Best Practices
 
