@@ -20,8 +20,6 @@ describe('toastResult', () => {
 
   it('falls back when the error is empty', () => {
     toastResult({ error: '' });
-    expect(toast.error).toHaveBeenLastCalledWith(
-      'Something went wrong. Please try again.',
-    );
+    expect(toast.error).toHaveBeenLastCalledWith('Something went wrong. Please try again.');
   });
 });

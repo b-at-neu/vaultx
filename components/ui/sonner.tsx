@@ -2,13 +2,7 @@
 
 import { useTheme } from 'next-themes';
 
-import {
-  CircleCheck,
-  Info,
-  Loader2,
-  OctagonX,
-  TriangleAlert,
-} from 'lucide-react';
+import { CircleCheck, Info, Loader2, OctagonX, TriangleAlert } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 export function Toaster(props: ToasterProps) {

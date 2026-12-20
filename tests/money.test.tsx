@@ -13,10 +13,7 @@ describe('money', () => {
     for (const { code, digits } of currencies) {
       expect(code).toMatch(/^[A-Z]{3}$/);
       expect(Number.isInteger(digits) && digits >= 0 && digits <= 4).toBe(true);
-      expect(
-        () =>
-          new Intl.NumberFormat('en-US', { style: 'currency', currency: code }),
-      ).not.toThrow();
+      expect(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: code })).not.toThrow();
     }
   });
 
@@ -38,15 +35,11 @@ describe('money', () => {
     [1500, 'JPY', '¥1,500'],
     [1234, 'KWD', '1.234'],
   ])('renders %i %s', (amount, code, shown) => {
-    expect(
-      renderToStaticMarkup(<Money amount={amount} currency={code} />),
-    ).toContain(shown);
+    expect(renderToStaticMarkup(<Money amount={amount} currency={code} />)).toContain(shown);
   });
 
   it('rejects non-integer amounts and unknown currencies', () => {
-    expect(() =>
-      renderToStaticMarkup(<Money amount={1.5} currency="USD" />),
-    ).toThrow(RangeError);
+    expect(() => renderToStaticMarkup(<Money amount={1.5} currency="USD" />)).toThrow(RangeError);
     expect(() => parseCurrency('1', 'XXY')).toThrow(RangeError);
   });
 });
