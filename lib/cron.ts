@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
  * @param request - The incoming request
  * @returns True only when `CRON_SECRET` is set and the header matches it
  */
-export function isAuthorizedCronRequest(request: Request): boolean {
+export function checkCronAuthorization(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     console.error('CRON_SECRET is not configured');
