@@ -8,9 +8,9 @@ import { z } from 'zod';
 
 import { requireSession } from '@/prisma/data/session';
 
+import type { ErrorType } from '@/lib/action';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
-import type { ErrorType } from '@/lib/action';
 import { profileSchema } from '@/lib/validations';
 
 /**

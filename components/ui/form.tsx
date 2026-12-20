@@ -1,8 +1,6 @@
 'use client';
 
 import * as React from 'react';
-
-import { Label as LabelPrimitive, Slot } from 'radix-ui';
 import {
   Controller,
   type ControllerProps,
@@ -13,8 +11,11 @@ import {
   useFormState,
 } from 'react-hook-form';
 
-import { Label } from '@/components/ui/label';
+import { Label as LabelPrimitive, Slot } from 'radix-ui';
+
 import { cn } from '@/lib/utils';
+
+import { Label } from '@/components/ui/label';
 
 const Form = FormProvider;
 
@@ -110,7 +111,7 @@ function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="form-description"
       id={formDescriptionId}
-      className={cn('text-sm text-muted-foreground', className)}
+      className={cn('text-muted-foreground text-sm', className)}
       {...props}
     />
   );
@@ -123,7 +124,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
   if (!body) return null;
 
   return (
-    <p data-slot="form-message" id={formMessageId} className={cn('text-sm text-destructive', className)} {...props}>
+    <p data-slot="form-message" id={formMessageId} className={cn('text-destructive text-sm', className)} {...props}>
       {body}
     </p>
   );
