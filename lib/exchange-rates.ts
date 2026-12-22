@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { type ErrorType } from '@/lib/toast';
+import { type ErrorType } from '@/lib/action';
 
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1';
 
@@ -17,16 +17,10 @@ export async function getRate(
   date: string,
 ): Promise<{ date: string; rates: Record<string, number> } | ErrorType> {
   try {
-    const res = await fetch(
-      `${FRANKFURTER_URL}/${date}?base=${from}&symbols=${to}`,
-      {
-        cache: 'force-cache',
-        next: {
-          revalidate:
-            date < new Date().toISOString().slice(0, 10) ? false : 3600,
-        },
-      },
-    );
+    const res = await fetch(`${FRANKFURTER_URL}/${date}?base=${from}&symbols=${to}`, {
+      cache: 'force-cache',
+      next: { revalidate: date < new Date().toISOString().slice(0, 10) ? false : 3600 },
+    });
     if (res.ok) return await res.json();
   } catch {}
   return { error: `Could not load the ${from} to ${to} rate for ${date}` };
@@ -47,19 +41,11 @@ export async function getRateRange(
   end: string,
 ): Promise<{ rates: Record<string, Record<string, number>> } | ErrorType> {
   try {
-    const res = await fetch(
-      `${FRANKFURTER_URL}/${start}..${end}?base=${from}&symbols=${to}`,
-      {
-        cache: 'force-cache',
-        next: {
-          revalidate:
-            end < new Date().toISOString().slice(0, 10) ? false : 3600,
-        },
-      },
-    );
+    const res = await fetch(`${FRANKFURTER_URL}/${start}..${end}?base=${from}&symbols=${to}`, {
+      cache: 'force-cache',
+      next: { revalidate: end < new Date().toISOString().slice(0, 10) ? false : 3600 },
+    });
     if (res.ok) return await res.json();
   } catch {}
-  return {
-    error: `Could not load the ${from} to ${to} rates for ${start} to ${end}`,
-  };
+  return { error: `Could not load the ${from} to ${to} rates for ${start} to ${end}` };
 }

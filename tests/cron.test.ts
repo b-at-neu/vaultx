@@ -2,9 +2,7 @@ import { GET } from '@/app/api/cron/daily/route';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const request = (authorization?: string) =>
-  new Request('http://localhost/api/cron/daily', {
-    headers: authorization ? { authorization } : {},
-  });
+  new Request('http://localhost/api/cron/daily', { headers: authorization ? { authorization } : {} });
 
 describe('GET /api/cron/daily', () => {
   beforeEach(() => {
