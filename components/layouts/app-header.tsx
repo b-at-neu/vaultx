@@ -66,8 +66,7 @@ export function AppHeader({ user }: { user: { name: string; email: string } }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href);
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
     <header className="sticky top-4 z-40 mx-auto w-full max-w-6xl px-4">
@@ -85,9 +84,7 @@ export function AppHeader({ user }: { user: { name: string; email: string } }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-current={
-                      item.links.some((l) => isActive(l.href)) || undefined
-                    }
+                    aria-current={item.links.some((l) => isActive(l.href)) || undefined}
                     className="aria-[current]:bg-accent aria-[current]:text-accent-foreground"
                   >
                     <Icon />
@@ -136,12 +133,7 @@ export function AppHeader({ user }: { user: { name: string; email: string } }) {
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              aria-label="Open navigation"
-            >
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
               <Menu />
             </Button>
           </DropdownMenuTrigger>
@@ -189,9 +181,7 @@ export function AppHeader({ user }: { user: { name: string; email: string } }) {
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel className="font-normal">
               <p className="font-medium">{user.name}</p>
-              <p className="text-muted-foreground truncate text-xs">
-                {user.email}
-              </p>
+              <p className="text-muted-foreground truncate text-xs">{user.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
