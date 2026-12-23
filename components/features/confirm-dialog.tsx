@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
-interface Props<T> {
+type Props<T> = {
   trigger: React.ReactNode;
   title: string;
   description?: React.ReactNode;
@@ -30,9 +30,7 @@ interface Props<T> {
   successMessage?: string;
   onUndo?: () => void | Promise<void>;
   variant?: React.ComponentProps<typeof Button>['variant'];
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-}
+} & ({ open: boolean; onOpenChange: (open: boolean) => void } | { open?: never; onOpenChange?: never });
 
 /**
  * Shared confirm dialog for destructive actions.
@@ -46,8 +44,8 @@ interface Props<T> {
  * @param successMessage - toast message on success
  * @param onUndo - optional undo callback forwarded to the success toast
  * @param variant - confirm button variant (default "destructive")
- * @param open - controlled open state
- * @param onOpenChange - controlled open state setter
+ * @param open - controlled open state; must be paired with onOpenChange
+ * @param onOpenChange - controlled open state setter; must be paired with open
  * @returns the alert dialog with trigger, header, footer, and loading state
  */
 export function ConfirmDialog<T>({
