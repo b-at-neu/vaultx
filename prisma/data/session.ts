@@ -22,7 +22,7 @@ export const getCurrentSession = cache(async () => auth.api.getSession({ headers
 export const getCurrentUser = cache(async () => (await getCurrentSession())?.user ?? null);
 
 /**
- * Returns the signed-in user, or redirects to /sign-in when there is none.
+ * Returns the signed-in user, or redirects to /login when there is none.
  *
  * @returns The signed-in user.
  */
@@ -31,14 +31,14 @@ export async function requireUser() {
 }
 
 /**
- * Returns the current session and user, or redirects to /sign-in when there is
+ * Returns the current session and user, or redirects to /login when there is
  * none.
  *
  * @returns The current session and its user.
  */
 export async function requireSession() {
   const current = await getCurrentSession();
-  if (!current) redirect('/sign-in');
+  if (!current) redirect('/login');
   return current;
 }
 
