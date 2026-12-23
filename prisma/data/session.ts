@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
 import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { db, dbAs } from '@/lib/db';
 
 /**
  * Returns the session and user for the current request, cached per request.
@@ -28,6 +28,18 @@ export const getCurrentUser = cache(async () => (await getCurrentSession())?.use
  */
 export async function requireUser() {
   return (await requireSession()).user;
+}
+
+/**
+ * Returns the signed-in user with a client whose writes are attributed to them,
+ * or redirects to /login when there is none. The entry point for server
+ * actions.
+ *
+ * @returns The signed-in user and a database client acting as that user.
+ */
+export async function requireUserDb() {
+  const user = await requireUser();
+  return { user, db: dbAs(user.id) };
 }
 
 /**

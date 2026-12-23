@@ -15,12 +15,12 @@ const m = vi.hoisted(() => ({
 vi.mock('@/prisma/data/session', () => ({ requireSession: m.requireSession }));
 vi.mock('@/lib/auth', () => ({ auth: { api: { changeEmail: m.changeEmail } } }));
 vi.mock('@/lib/db', () => ({
-  db: {
-    user: { findUnique: m.findUnique, update: m.userUpdate },
+  db: { user: { findUnique: m.findUnique }, session: { deleteMany: m.deleteMany } },
+  dbAs: () => ({
+    user: { update: m.userUpdate },
     person: { updateMany: m.personUpdateMany },
-    session: { deleteMany: m.deleteMany },
     $transaction: m.transaction,
-  },
+  }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
