@@ -50,7 +50,7 @@ interface Props<T> {
  * @param onOpenChange - controlled open state setter
  * @returns the alert dialog with trigger, header, footer, and loading state
  */
-export function ConfirmDialog<T,>({
+export function ConfirmDialog<T>({
   trigger,
   title,
   description,
@@ -78,7 +78,12 @@ export function ConfirmDialog<T,>({
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={(val) => { if (!pending) setOpen(val); }}>
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(val) => {
+        if (!pending) setOpen(val);
+      }}
+    >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
