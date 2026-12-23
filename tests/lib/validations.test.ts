@@ -11,8 +11,7 @@ describe('signUpSchema', () => {
   it('rejects a password shorter than 8 characters', () => {
     const result = signUpSchema.safeParse({ name: 'Alice', email: 'alice@example.com', password: 'short' });
     expect(result.success).toBe(false);
-    if (!result.success)
-      expect(result.error.issues[0].message).toBe('Password must be at least 8 characters.');
+    if (!result.success) expect(result.error.issues[0].message).toBe('Password must be at least 8 characters.');
   });
 
   it('rejects an invalid email', () => {

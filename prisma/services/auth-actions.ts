@@ -5,8 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { APIError } from 'better-auth/api';
 
-import type { ErrorType } from '@/lib/action';
-import { isErrorType, parseInput } from '@/lib/action';
+import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { auth } from '@/lib/auth';
 import { loginSchema, signUpSchema } from '@/lib/validations';
 
@@ -23,8 +22,7 @@ export async function login(input: unknown): Promise<ErrorType | never> {
   try {
     await auth.api.signInEmail({ body: { email: parsed.email, password: parsed.password }, headers: await headers() });
   } catch (error) {
-    if (error instanceof APIError && error.status === 401)
-      return { error: 'Incorrect email or password.' };
+    if (error instanceof APIError && error.status === 401) return { error: 'Incorrect email or password.' };
     throw error;
   }
 

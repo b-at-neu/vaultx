@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { login, signUp } from '@/prisma/services/auth-actions';
 
-const m = vi.hoisted(() => ({
-  signInEmail: vi.fn(),
-  signUpEmail: vi.fn(),
-  redirect: vi.fn(),
-}));
+const m = vi.hoisted(() => ({ signInEmail: vi.fn(), signUpEmail: vi.fn(), redirect: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail } } }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
@@ -23,7 +19,9 @@ describe('login', () => {
 
   it('returns an error for wrong credentials (APIError 401)', async () => {
     const { APIError } = await import('better-auth/api');
-    m.signInEmail.mockRejectedValue(Object.assign(new APIError('UNAUTHORIZED', { message: 'Invalid credentials' }), { status: 401 }));
+    m.signInEmail.mockRejectedValue(
+      Object.assign(new APIError('UNAUTHORIZED', { message: 'Invalid credentials' }), { status: 401 }),
+    );
     const result = await login({ email: 'alice@example.com', password: 'wrongpass' });
     expect(result).toEqual({ error: 'Incorrect email or password.' });
   });
