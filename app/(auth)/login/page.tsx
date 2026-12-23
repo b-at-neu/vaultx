@@ -13,7 +13,9 @@ export default async function LoginPage() {
     <div className="flex w-full flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Welcome back</CardTitle>
+          <CardTitle>
+            <h1 className="text-xl leading-none font-semibold">Welcome back</h1>
+          </CardTitle>
           <CardDescription>Log in to your VaultX account.</CardDescription>
         </CardHeader>
         <CardContent>

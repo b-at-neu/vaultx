@@ -13,7 +13,9 @@ export default async function SignUpPage() {
     <div className="flex w-full flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Create your account</CardTitle>
+          <CardTitle>
+            <h1 className="text-xl leading-none font-semibold">Create your account</h1>
+          </CardTitle>
           <CardDescription>Start managing your money with VaultX.</CardDescription>
         </CardHeader>
         <CardContent>
