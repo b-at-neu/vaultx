@@ -10,7 +10,7 @@ import { requireSession } from '@/prisma/data/session';
 
 import type { ErrorType } from '@/lib/action';
 import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { db, dbAs } from '@/lib/db';
 import { profileSchema } from '@/lib/validations';
 
 /**
@@ -26,9 +26,10 @@ export async function updateName(name: string): Promise<ErrorType | void> {
   if (!result.success) return { error: result.error.issues[0].message };
   if (result.data === current.user.name) return;
 
-  await db.$transaction([
-    db.user.update({ where: { id: current.user.id }, data: { name: result.data, updatedById: current.user.id } }),
-    db.person.updateMany({
+  const actingDb = dbAs(current.user.id);
+  await actingDb.$transaction([
+    actingDb.user.update({ where: { id: current.user.id }, data: { name: result.data, updatedById: current.user.id } }),
+    actingDb.person.updateMany({
       where: { userId: current.user.id, linkedUserId: current.user.id, deletedAt: null },
       data: { name: result.data, updatedById: current.user.id },
     }),

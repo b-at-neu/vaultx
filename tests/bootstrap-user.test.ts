@@ -4,7 +4,7 @@ import { bootstrapNewUser } from '@/lib/bootstrap-user';
 
 const { findFirst, create } = vi.hoisted(() => ({ findFirst: vi.fn(), create: vi.fn() }));
 
-vi.mock('@/lib/db', () => ({ db: { person: { findFirst, create } } }));
+vi.mock('@/lib/db', () => ({ dbAs: () => ({ person: { findFirst, create } }) }));
 
 describe('bootstrapNewUser', () => {
   beforeEach(() => {
@@ -17,6 +17,10 @@ describe('bootstrapNewUser', () => {
 
     await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
 
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { userId: 'user-1', linkedUserId: 'user-1' },
+      select: { id: true },
+    });
     expect(create).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledWith({
       data: {
