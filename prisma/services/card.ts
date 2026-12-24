@@ -4,11 +4,11 @@ import { revalidatePath } from 'next/cache';
 
 import { z } from 'zod';
 
-import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { requireUserDb } from '@/prisma/data/session';
-import { cardSchema } from '@/lib/validations';
 
+import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import type { AppDb } from '@/lib/db';
+import { cardSchema } from '@/lib/validations';
 import type { CardInput } from '@/lib/validations';
 
 type ResolvedColumns = { currency: string; accountId: string | null };
@@ -66,7 +66,13 @@ export async function updateCard(id: string, input: unknown): Promise<ErrorType 
   if (isErrorType(columns)) return columns;
   await db.card.update({
     where: { id },
-    data: { type: parsed.type, name: parsed.name, currency: columns.currency, accountId: columns.accountId, updatedById: user.id },
+    data: {
+      type: parsed.type,
+      name: parsed.name,
+      currency: columns.currency,
+      accountId: columns.accountId,
+      updatedById: user.id,
+    },
   });
   revalidatePath('/', 'layout');
 }

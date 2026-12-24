@@ -9,15 +9,8 @@ const mockAccount = { id: 'acct-00000000-0000-7000-8000-000000000001', currency:
 const m = vi.hoisted(() => ({
   requireUserDb: vi.fn(),
   revalidatePath: vi.fn(),
-  card: {
-    create: vi.fn(),
-    findFirst: vi.fn(),
-    update: vi.fn(),
-    deleteMany: vi.fn(),
-  },
-  account: {
-    findFirst: vi.fn(),
-  },
+  card: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
+  account: { findFirst: vi.fn() },
 }));
 
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
@@ -76,12 +69,7 @@ describe('createCard', () => {
       expect.objectContaining({ where: expect.objectContaining({ id: mockAccount.id, userId: mockUser.id }) }),
     );
     expect(m.card.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          currency: 'USD',
-          accountId: mockAccount.id,
-        }),
-      }),
+      expect.objectContaining({ data: expect.objectContaining({ currency: 'USD', accountId: mockAccount.id }) }),
     );
   });
 
@@ -91,9 +79,7 @@ describe('createCard', () => {
     // currency is not in the DEBIT branch; zod strips extra keys
     await createCard({ type: 'DEBIT', name: 'My Debit', accountId: mockAccount.id, currency: 'EUR' });
     expect(m.card.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ currency: 'USD' }),
-      }),
+      expect.objectContaining({ data: expect.objectContaining({ currency: 'USD' }) }),
     );
   });
 
@@ -147,9 +133,7 @@ describe('updateCard', () => {
     m.card.update.mockResolvedValue({});
     await updateCard(validId, { type: 'DEBIT', name: 'Updated Debit', accountId: mockAccount.id });
     expect(m.card.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ currency: 'USD', accountId: mockAccount.id }),
-      }),
+      expect.objectContaining({ data: expect.objectContaining({ currency: 'USD', accountId: mockAccount.id }) }),
     );
   });
 });
