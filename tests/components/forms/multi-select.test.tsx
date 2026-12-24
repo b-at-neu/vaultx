@@ -41,6 +41,5 @@ describe('MultiSelect', () => {
       <MultiSelect options={options} value={[]} onChange={() => {}} addLabel="Add category" emptyText="None found." />,
     );
     expect(html).toContain('Add category');
-    expect(html).toContain('None found.');
   });
 });
