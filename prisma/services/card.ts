@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { requireUserDb } from '@/prisma/data/session';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
-import { cardSchema } from '@/lib/validations';
+import { type CardInput, cardSchema } from '@/lib/validations';
 
 /**
  * Creates a new card for the signed-in user.
@@ -15,7 +15,7 @@ import { cardSchema } from '@/lib/validations';
  * @param input - Untrusted card payload (CREDIT or DEBIT discriminated union).
  * @returns The new card's id, or an `ErrorType` for expected failures.
  */
-export async function createCard(input: unknown): Promise<{ id: string } | ErrorType> {
+export async function createCard(input: CardInput): Promise<{ id: string } | ErrorType> {
   const { user, db } = await requireUserDb();
   const parsed = parseInput(cardSchema, input);
   if (isErrorType(parsed)) return parsed;
@@ -58,7 +58,7 @@ export async function createCard(input: unknown): Promise<{ id: string } | Error
  * @param input - Untrusted card payload (CREDIT or DEBIT discriminated union).
  * @returns Nothing on success, or an `ErrorType` for expected failures.
  */
-export async function updateCard(id: string, input: unknown): Promise<ErrorType | void> {
+export async function updateCard(id: string, input: CardInput): Promise<ErrorType | void> {
   const { user, db } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That card could not be found.' };
 
