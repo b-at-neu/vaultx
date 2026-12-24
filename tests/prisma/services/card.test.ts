@@ -4,7 +4,7 @@ import { createCard, deleteCard, updateCard } from '@/prisma/services/card';
 
 const mockUser = { id: 'user-00000000-0000-7000-8000-000000000001' };
 const mockCard = { id: 'card-00000000-0000-7000-8000-000000000001' };
-const mockAccount = { id: 'acct-00000000-0000-7000-8000-000000000001', currency: 'USD' };
+const mockAccount = { id: '01970000-0000-7000-8000-000000000003', currency: 'USD' };
 
 const m = vi.hoisted(() => ({
   requireUserDb: vi.fn(),

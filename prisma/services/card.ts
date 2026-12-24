@@ -8,8 +8,7 @@ import { requireUserDb } from '@/prisma/data/session';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import type { AppDb } from '@/lib/db';
-import { cardSchema } from '@/lib/validations';
-import type { CardInput } from '@/lib/validations';
+import { type CardInput, cardSchema } from '@/lib/validations';
 
 type ResolvedColumns = { currency: string; accountId: string | null };
 
