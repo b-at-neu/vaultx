@@ -58,3 +58,20 @@ export const accountSchema = z.object({ name: accountName, currency: currencyCod
 export const accountIdSchema = z.string().min(1);
 
 export type AccountInput = z.infer<typeof accountSchema>;
+
+export const categorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a category name.')
+    .max(100, 'Name must be 100 characters or fewer.')
+    .transform((s) => s.replace(/\s+/g, ' ')),
+  description: z
+    .string()
+    .trim()
+    .max(500, 'Description must be 500 characters or fewer.')
+    .optional()
+    .transform((s) => s?.replace(/\s+/g, ' ') || null),
+});
+
+export type CategoryInput = z.infer<typeof categorySchema>;

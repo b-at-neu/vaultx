@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { loginSchema, signUpSchema } from '@/lib/validations';
+import { categorySchema, loginSchema, signUpSchema } from '@/lib/validations';
 
 describe('signUpSchema', () => {
   it('accepts a valid payload', () => {
@@ -43,5 +43,43 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: '  ALICE@EXAMPLE.COM  ', password: 'anypassword' });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.email).toBe('alice@example.com');
+  });
+});
+
+
+describe('categorySchema', () => {
+  it('accepts a valid payload', () => {
+    const result = categorySchema.safeParse({ name: 'Groceries', description: 'Weekly grocery shopping' });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a blank name', () => {
+    const result = categorySchema.safeParse({ name: '', description: 'Some description' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Enter a category name.');
+  });
+
+  it('collapses internal whitespace in name', () => {
+    const result = categorySchema.safeParse({ name: 'My  Category  Name' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.name).toBe('My Category Name');
+  });
+
+  it('maps absent description to null', () => {
+    const result = categorySchema.safeParse({ name: 'Groceries' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.description).toBeNull();
+  });
+
+  it('maps blank description to null', () => {
+    const result = categorySchema.safeParse({ name: 'Groceries', description: '   ' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.description).toBeNull();
+  });
+
+  it('rejects a description over 500 characters', () => {
+    const result = categorySchema.safeParse({ name: 'Groceries', description: 'a'.repeat(501) });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Description must be 500 characters or fewer.');
   });
 });
