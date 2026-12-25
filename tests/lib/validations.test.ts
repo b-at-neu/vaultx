@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { categorySchema, loginSchema, signUpSchema, vendorSchema } from '@/lib/validations';
+import { categorySchema, loginSchema, personSchema, signUpSchema, vendorSchema } from '@/lib/validations';
+
+describe('personSchema', () => {
+  it('rejects a blank name and an invalid email', () => {
+    expect(personSchema.safeParse({ name: '  ' }).error?.issues[0]?.message).toBe('Enter a name.');
+    expect(personSchema.safeParse({ name: 'Sam', email: 'nope' }).error?.issues[0]?.message).toBe(
+      'Enter a valid email address.',
+    );
+  });
+
+  it('turns a blank or missing email into null', () => {
+    expect(personSchema.parse({ name: 'Sam', email: '  ' }).email).toBeNull();
+    expect(personSchema.parse({ name: 'Sam' }).email).toBeNull();
+  });
+
+  it('trims and lowercases the email', () => {
+    expect(personSchema.parse({ name: 'Sam', email: ' Sam@Example.com ' }).email).toBe('sam@example.com');
+  });
+});
 
 describe('signUpSchema', () => {
   it('accepts a valid payload', () => {
