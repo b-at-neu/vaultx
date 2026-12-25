@@ -2,27 +2,40 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bootstrapNewUser } from '@/lib/bootstrap-user';
 
-const { findFirst, create } = vi.hoisted(() => ({ findFirst: vi.fn(), create: vi.fn() }));
+const { personFindFirst, personCreate, categoryFindFirst, categoryCreateMany } = vi.hoisted(() => ({
+  personFindFirst: vi.fn(),
+  personCreate: vi.fn(),
+  categoryFindFirst: vi.fn(),
+  categoryCreateMany: vi.fn(),
+}));
 
-vi.mock('@/lib/db', () => ({ dbAs: () => ({ person: { findFirst, create } }) }));
+vi.mock('@/lib/db', () => ({
+  dbAs: () => ({
+    person: { findFirst: personFindFirst, create: personCreate },
+    category: { findFirst: categoryFindFirst, createMany: categoryCreateMany },
+  }),
+}));
 
 describe('bootstrapNewUser', () => {
   beforeEach(() => {
-    findFirst.mockReset();
-    create.mockReset().mockResolvedValue({});
+    personFindFirst.mockReset();
+    personCreate.mockReset().mockResolvedValue({});
+    categoryFindFirst.mockReset();
+    categoryCreateMany.mockReset().mockResolvedValue({ count: 8 });
   });
 
   it('creates the self-Person for a fresh user', async () => {
-    findFirst.mockResolvedValue(null);
+    personFindFirst.mockResolvedValue(null);
+    categoryFindFirst.mockResolvedValue(null);
 
     await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
 
-    expect(findFirst).toHaveBeenCalledWith({
+    expect(personFindFirst).toHaveBeenCalledWith({
       where: { userId: 'user-1', linkedUserId: 'user-1' },
       select: { id: true },
     });
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(create).toHaveBeenCalledWith({
+    expect(personCreate).toHaveBeenCalledTimes(1);
+    expect(personCreate).toHaveBeenCalledWith({
       data: {
         userId: 'user-1',
         linkedUserId: 'user-1',
@@ -34,11 +47,39 @@ describe('bootstrapNewUser', () => {
     });
   });
 
-  it('does nothing when the self-Person already exists', async () => {
-    findFirst.mockResolvedValue({ id: 'person-1' });
+  it('does nothing for the self-Person when it already exists', async () => {
+    personFindFirst.mockResolvedValue({ id: 'person-1' });
+    categoryFindFirst.mockResolvedValue(null);
 
     await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
 
-    expect(create).not.toHaveBeenCalled();
+    expect(personCreate).not.toHaveBeenCalled();
+  });
+
+  it('seeds 8 starter categories for a fresh user', async () => {
+    personFindFirst.mockResolvedValue(null);
+    categoryFindFirst.mockResolvedValue(null);
+
+    await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
+
+    expect(categoryCreateMany).toHaveBeenCalledTimes(1);
+    const { data } = categoryCreateMany.mock.calls[0][0] as {
+      data: Array<{ userId: string; name: string; createdById: string; updatedById: string }>;
+    };
+    expect(data).toHaveLength(8);
+    for (const row of data) {
+      expect(row.userId).toBe('user-1');
+      expect(row.createdById).toBe('user-1');
+      expect(row.updatedById).toBe('user-1');
+    }
+  });
+
+  it('skips category seeding when categories already exist', async () => {
+    personFindFirst.mockResolvedValue(null);
+    categoryFindFirst.mockResolvedValue({ id: 'cat-1' });
+
+    await bootstrapNewUser({ id: 'user-1', name: 'Ada' });
+
+    expect(categoryCreateMany).not.toHaveBeenCalled();
   });
 });
