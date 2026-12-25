@@ -38,7 +38,13 @@ const select = {
   },
 } satisfies Prisma.TransactionSelect;
 
-// The only place that decides what a viewer may see: build field by field, never spread the row.
+/**
+ * The only place that decides what a viewer may see: builds field by field, never spreads the row.
+ *
+ * @param row - The transaction as selected from the database.
+ * @param userId - The id of the viewing user.
+ * @returns The transaction with everything the viewer may not see removed.
+ */
 function toViewerTransaction(row: Prisma.TransactionGetPayload<{ select: typeof select }>, userId: string) {
   const isOwner = row.userId === userId;
   const isViewer = (person: Parameters<typeof resolvePerson>[0]) =>
@@ -79,11 +85,22 @@ function toViewerTransaction(row: Prisma.TransactionGetPayload<{ select: typeof 
   };
 }
 
+/**
+ * Builds the filter matching the transactions a user owns or has a split on.
+ *
+ * @param userId - The id of the viewing user.
+ * @returns The transaction visibility filter.
+ */
 async function visibleTo(userId: string): Promise<Prisma.TransactionWhereInput> {
   return { OR: [{ userId }, { splits: { some: await getSplitFilterForUser(userId) } }] };
 }
 
-// A YYYY-MM month as a UTC range, because transaction dates are plain dates.
+/**
+ * Turns a month into a UTC date range, because transaction dates are plain dates.
+ *
+ * @param month - The month as `YYYY-MM`.
+ * @returns A date filter from the first of the month up to, not including, the next.
+ */
 function monthRange(month: string) {
   const start = new Date(`${month}-01`);
   const end = new Date(start);

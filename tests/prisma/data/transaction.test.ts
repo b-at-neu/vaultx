@@ -78,6 +78,17 @@ it('shows every split and the private fields on an own transaction', async () =>
   expect(transaction).toMatchObject({ isOwner: true, notes: 'private', card: { id: 'c1' } });
 });
 
+it('limits list and detail to own transactions and those with a split for the viewer', async () => {
+  db.person.findMany.mockResolvedValue([{ id: 'p1', unlinkedAt: null }]);
+  const visible = [{ userId: 'viewer' }, { splits: { some: { OR: [{ personId: { in: ['p1'] } }] } } }];
+
+  await listTransactions('viewer');
+  await getTransaction('viewer', 't1');
+
+  expect(db.transaction.findMany.mock.calls[0][0].where).toEqual({ AND: [{ OR: visible }] });
+  expect(db.transaction.findFirst.mock.calls[0][0].where).toEqual({ id: 't1', OR: visible });
+});
+
 it('scopes search and card or account filters to the viewer', async () => {
   await listTransactions('viewer', { search: 'cafe', cardOrAccountId: 'c1' });
 
