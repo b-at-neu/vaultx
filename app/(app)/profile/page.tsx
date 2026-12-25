@@ -1,8 +1,7 @@
-import { ProfileEmailForm, ProfileNameForm } from '@/app/(app)/profile/profile-forms';
+import { ProfileEmailForm, ProfileNameForm, SignOutButton } from '@/app/(app)/profile/profile-forms';
 import { LogOut, Monitor } from 'lucide-react';
 
 import { getCurrentUser, listMySessions } from '@/prisma/data/session';
-import { signOut } from '@/prisma/services/auth-actions';
 import { revokeOtherSessions, revokeSession } from '@/prisma/services/user';
 
 import { describeUserAgent } from '@/lib/user-agent';
@@ -94,19 +93,7 @@ export default async function ProfilePage() {
                     </div>
                   </div>
                   {session.isCurrent ? (
-                    <ConfirmDialog
-                      trigger={
-                        <Button variant="destructive" size="sm">
-                          <LogOut aria-hidden />
-                          Sign out
-                        </Button>
-                      }
-                      title="Sign out of this device?"
-                      description="You'll be redirected to the sign-in page."
-                      confirmLabel="Sign out"
-                      pendingLabel="Signing out…"
-                      onConfirm={signOut}
-                    />
+                    <SignOutButton />
                   ) : (
                     <ConfirmDialog
                       trigger={

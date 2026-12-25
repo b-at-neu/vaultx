@@ -1,19 +1,51 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react';
+import { Check, Loader2, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { signOut } from '@/prisma/services/auth-actions';
 import { updateEmail, updateName } from '@/prisma/services/user';
 
 import { toastResult } from '@/lib/toast';
 import { profileSchema } from '@/lib/validations';
 
 import { SubmitButton } from '@/components/forms/submit-button';
+import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+
+export function SignOutButton() {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        variant="destructive"
+        size="sm"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            const result = await signOut();
+            setError(result.error);
+          })
+        }
+      >
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
+        {pending ? 'Signing out…' : 'Sign out'}
+      </Button>
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function ProfileNameForm({ name }: { name: string }) {
   const form = useForm<{ name: string }>({
@@ -36,28 +68,30 @@ export function ProfileNameForm({ name }: { name: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="flex items-end gap-2">
+      <form onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem className="flex-1">
+            <FormItem>
               <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <SubmitButton
+                  icon={Check}
+                  pendingLabel="Saving…"
+                  pending={form.formState.isSubmitting}
+                  disabled={!form.formState.isDirty}
+                >
+                  Save
+                </SubmitButton>
+              </div>
               <FormMessage />
             </FormItem>
           )}
         />
-        <SubmitButton
-          icon={Check}
-          pendingLabel="Saving…"
-          pending={form.formState.isSubmitting}
-          disabled={!form.formState.isDirty}
-        >
-          Save
-        </SubmitButton>
       </form>
     </Form>
   );
@@ -84,28 +118,30 @@ export function ProfileEmailForm({ email }: { email: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="flex items-end gap-2">
+      <form onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem className="flex-1">
+            <FormItem>
               <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input type="email" autoComplete="email" {...field} />
-              </FormControl>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input type="email" autoComplete="email" {...field} />
+                </FormControl>
+                <SubmitButton
+                  icon={Check}
+                  pendingLabel="Saving…"
+                  pending={form.formState.isSubmitting}
+                  disabled={!form.formState.isDirty}
+                >
+                  Save
+                </SubmitButton>
+              </div>
               <FormMessage />
             </FormItem>
           )}
         />
-        <SubmitButton
-          icon={Check}
-          pendingLabel="Saving…"
-          pending={form.formState.isSubmitting}
-          disabled={!form.formState.isDirty}
-        >
-          Save
-        </SubmitButton>
       </form>
     </Form>
   );
