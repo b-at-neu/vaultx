@@ -1,8 +1,7 @@
 import { renderToString } from 'react-dom/server';
 
+import { ProfileEmailForm, ProfileNameForm } from '@/app/(app)/profile/profile-forms';
 import { describe, expect, it, vi } from 'vitest';
-
-import { ProfileEmailForm, ProfileNameForm } from '@/components/forms/profile-forms';
 
 vi.mock('@/prisma/services/user', () => ({ updateName: vi.fn(), updateEmail: vi.fn() }));
 vi.mock('@/lib/toast', () => ({ toastResult: vi.fn() }));

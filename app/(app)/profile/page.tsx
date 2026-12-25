@@ -1,3 +1,4 @@
+import { ProfileEmailForm, ProfileNameForm } from '@/app/(app)/profile/profile-forms';
 import { LogOut, Monitor } from 'lucide-react';
 
 import { getCurrentUser, listMySessions } from '@/prisma/data/session';
@@ -7,7 +8,6 @@ import { revokeOtherSessions, revokeSession } from '@/prisma/services/user';
 import { describeUserAgent } from '@/lib/user-agent';
 
 import { ConfirmDialog } from '@/components/features/confirm-dialog';
-import { ProfileEmailForm, ProfileNameForm } from '@/components/forms/profile-forms';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
