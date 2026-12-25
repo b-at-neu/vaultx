@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { loginSchema, signUpSchema } from '@/lib/validations';
+import { createAccountSchema, loginSchema, signUpSchema, updateAccountSchema } from '@/lib/validations';
 
 describe('signUpSchema', () => {
   it('accepts a valid payload', () => {
@@ -43,5 +43,50 @@ describe('loginSchema', () => {
     const result = loginSchema.safeParse({ email: '  ALICE@EXAMPLE.COM  ', password: 'anypassword' });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.email).toBe('alice@example.com');
+  });
+});
+
+describe('createAccountSchema', () => {
+  it('accepts a valid payload', () => {
+    const result = createAccountSchema.safeParse({ name: 'Checking', currency: 'USD' });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a blank name', () => {
+    const result = createAccountSchema.safeParse({ name: '', currency: 'USD' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Enter an account name.');
+  });
+
+  it('rejects an unknown currency', () => {
+    const result = createAccountSchema.safeParse({ name: 'Checking', currency: 'XYZ' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Select a valid currency.');
+  });
+
+  it('uppercases the currency', () => {
+    const result = createAccountSchema.safeParse({ name: 'Checking', currency: 'usd' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.currency).toBe('USD');
+  });
+
+  it('collapses internal whitespace in the name', () => {
+    const result = createAccountSchema.safeParse({ name: 'My  Savings  Account', currency: 'USD' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.name).toBe('My Savings Account');
+  });
+});
+
+describe('updateAccountSchema', () => {
+  it('accepts a valid payload', () => {
+    const result = updateAccountSchema.safeParse({ id: 'acc-1', name: 'Savings' });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects an empty id', () => {
+    const result = updateAccountSchema.safeParse({ id: '', name: 'Savings' });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues[0].message).toBe('Too small: expected string to have >=1 characters');
   });
 });
