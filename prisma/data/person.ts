@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { db } from '@/lib/db';
 import { withDeleted } from '@/prisma/extensions/soft-delete-audit';
 import type { Prisma } from '@/prisma/generated/client';
+
+import { db } from '@/lib/db';
 
 /**
  * Resolves who a Person stands for on a given date.
