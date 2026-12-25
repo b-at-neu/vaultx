@@ -2,14 +2,12 @@ import { z } from 'zod';
 
 import currencies from '@/lib/currencies.json';
 
-const currencyCodes = new Set(currencies.map(({ code }) => code));
-
 const cardName = z.string().trim().min(1, 'Enter a card name.').max(100, 'Name must be 100 characters or fewer.');
 const currencyCode = z
   .string()
   .trim()
   .toUpperCase()
-  .refine((c) => currencyCodes.has(c), 'Choose a valid currency.');
+  .refine((c) => currencies.some(({ code }) => code === c), 'Choose a valid currency.');
 
 export const cardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CREDIT'), name: cardName, currency: currencyCode }),
