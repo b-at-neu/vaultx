@@ -1,6 +1,6 @@
 import { LogOut, Monitor, UserRound } from 'lucide-react';
 
-import { listMySessions, getCurrentUser } from '@/prisma/data/session';
+import { getCurrentUser, listMySessions } from '@/prisma/data/session';
 import { revokeOtherSessions, revokeSession } from '@/prisma/services/user';
 
 import { describeUserAgent } from '@/lib/user-agent';
@@ -63,7 +63,11 @@ export default async function ProfilePage() {
             {sessions.length > 1 && (
               <CardAction>
                 <ConfirmDialog
-                  trigger={<Button variant="ghost" size="sm">Sign out everywhere else</Button>}
+                  trigger={
+                    <Button variant="ghost" size="sm">
+                      Sign out everywhere else
+                    </Button>
+                  }
                   title="Sign out of all other devices?"
                   description="This ends every session except the one you're using now."
                   confirmLabel="Sign out everywhere else"
@@ -86,9 +90,7 @@ export default async function ProfilePage() {
                         {describeUserAgent(session.userAgent)}
                         {session.isCurrent && <Badge variant="secondary">This device</Badge>}
                       </div>
-                      {session.ipAddress && (
-                        <p className="text-muted-foreground text-xs">{session.ipAddress}</p>
-                      )}
+                      {session.ipAddress && <p className="text-muted-foreground text-xs">{session.ipAddress}</p>}
                       <p className="text-muted-foreground text-xs">
                         Last active {dateFormatter.format(session.updatedAt)}
                       </p>

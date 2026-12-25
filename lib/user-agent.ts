@@ -7,8 +7,8 @@ const browsers = [
 
 const oses = [
   { name: 'Windows', pattern: /Windows/ },
-  { name: 'macOS', pattern: /Mac OS X/ },
   { name: 'iOS', pattern: /iPhone|iPad|iPod/ },
+  { name: 'macOS', pattern: /Mac OS X/ },
   { name: 'Android', pattern: /Android/ },
   { name: 'Linux', pattern: /Linux/ },
 ] as const;
