@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { categorySchema, loginSchema, signUpSchema } from '@/lib/validations';
+import { categorySchema, loginSchema, signUpSchema, vendorSchema } from '@/lib/validations';
 
 describe('signUpSchema', () => {
   it('accepts a valid payload', () => {
@@ -80,5 +80,55 @@ describe('categorySchema', () => {
     const result = categorySchema.safeParse({ name: 'Groceries', description: 'a'.repeat(501) });
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues[0].message).toBe('Description must be 500 characters or fewer.');
+  });
+});
+
+describe('vendorSchema', () => {
+  it('accepts a valid vendor with name and patterns', () => {
+    const result = vendorSchema.safeParse({ name: 'Amazon', matchPatterns: ['AMZN MKTP'] });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.name).toBe('Amazon');
+      expect(result.data.matchPatterns).toEqual(['AMZN MKTP']);
+    }
+  });
+
+  it('rejects a blank name with the vendor-specific message', () => {
+    const result = vendorSchema.safeParse({ name: '   ' });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Enter a vendor name.');
+  });
+
+  it('defaults matchPatterns to an empty array when omitted', () => {
+    const result = vendorSchema.safeParse({ name: 'Amazon' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.matchPatterns).toEqual([]);
+  });
+
+  it('drops blank patterns after trimming', () => {
+    const result = vendorSchema.safeParse({ name: 'Amazon', matchPatterns: ['AMZN', '  ', ''] });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.matchPatterns).toEqual(['AMZN']);
+  });
+
+  it('de-duplicates patterns case-insensitively, preserving first-seen casing', () => {
+    const result = vendorSchema.safeParse({ name: 'Amazon', matchPatterns: ['AMZN', 'amzn', 'Amzn'] });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.matchPatterns).toEqual(['AMZN']);
+  });
+
+  it('rejects more than 20 patterns', () => {
+    const result = vendorSchema.safeParse({
+      name: 'Amazon',
+      matchPatterns: Array.from({ length: 21 }, (_, i) => `pat${i}`),
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Add 20 patterns or fewer.');
+  });
+
+  it('rejects a pattern over 100 characters', () => {
+    const result = vendorSchema.safeParse({ name: 'Amazon', matchPatterns: ['a'.repeat(101)] });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe('Each pattern must be 100 characters or fewer.');
   });
 });
