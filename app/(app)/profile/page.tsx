@@ -1,6 +1,7 @@
-import { LogOut, Monitor, UserRound } from 'lucide-react';
+import { LogOut, Monitor } from 'lucide-react';
 
 import { getCurrentUser, listMySessions } from '@/prisma/data/session';
+import { signOut } from '@/prisma/services/auth-actions';
 import { revokeOtherSessions, revokeSession } from '@/prisma/services/user';
 
 import { describeUserAgent } from '@/lib/user-agent';
@@ -24,36 +25,33 @@ export default async function ProfilePage() {
         title="Profile and sign-in"
         description="Manage your name, email and the devices you're signed in on."
       />
-      <div className="flex max-w-2xl flex-col gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Profile</CardTitle>
-            <CardDescription>Your name as it appears across VaultX.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex items-start gap-4">
-            <div className="bg-muted flex size-16 shrink-0 items-center justify-center rounded-full">
-              <UserRound className="text-muted-foreground size-8" aria-hidden />
-            </div>
-            <div className="flex-1">
+      <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Profile</CardTitle>
+              <CardDescription>Your name as it appears across VaultX.</CardDescription>
+            </CardHeader>
+            <CardContent>
               <ProfileNameForm name={user.name} />
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign-in</CardTitle>
-            <CardDescription>How you sign in to VaultX.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <ProfileEmailForm email={user.email} />
-            <Separator />
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Password</span>
-              <span className="text-muted-foreground text-sm">Enabled</span>
-            </div>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Sign-in</CardTitle>
+              <CardDescription>How you sign in to VaultX.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <ProfileEmailForm email={user.email} />
+              <Separator />
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Password</span>
+                <span className="text-muted-foreground text-sm">Enabled</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         <Card>
           <CardHeader>
@@ -63,7 +61,7 @@ export default async function ProfilePage() {
               <CardAction>
                 <ConfirmDialog
                   trigger={
-                    <Button variant="ghost" size="sm">
+                    <Button variant="destructive" size="sm">
                       Sign out everywhere else
                     </Button>
                   }
@@ -95,10 +93,24 @@ export default async function ProfilePage() {
                       </p>
                     </div>
                   </div>
-                  {!session.isCurrent && (
+                  {session.isCurrent ? (
                     <ConfirmDialog
                       trigger={
-                        <Button variant="ghost" size="sm">
+                        <Button variant="destructive" size="sm">
+                          <LogOut aria-hidden />
+                          Sign out
+                        </Button>
+                      }
+                      title="Sign out of this device?"
+                      description="You'll be redirected to the sign-in page."
+                      confirmLabel="Sign out"
+                      pendingLabel="Signing out…"
+                      onConfirm={signOut}
+                    />
+                  ) : (
+                    <ConfirmDialog
+                      trigger={
+                        <Button variant="destructive" size="sm">
                           <LogOut aria-hidden />
                           Sign out
                         </Button>

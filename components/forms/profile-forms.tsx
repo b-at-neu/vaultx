@@ -36,12 +36,12 @@ export function ProfileNameForm({ name }: { name: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} className="flex items-end gap-2">
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex-1">
               <FormLabel>Name</FormLabel>
               <FormControl>
                 <Input {...field} />
@@ -84,12 +84,12 @@ export function ProfileEmailForm({ email }: { email: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} className="flex items-end gap-2">
         <FormField
           control={form.control}
           name="email"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex-1">
               <FormLabel>Email</FormLabel>
               <FormControl>
                 <Input type="email" autoComplete="email" {...field} />
