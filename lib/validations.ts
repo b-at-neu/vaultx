@@ -3,7 +3,11 @@ import { z } from 'zod';
 import currencies from '@/lib/currencies.json';
 
 const cardName = z.string().trim().min(1, 'Enter a card name.').max(100, 'Name must be 100 characters or fewer.');
-const currencyCode = z.string().refine((c) => currencies.some(({ code }) => code === c), 'Choose a valid currency.');
+const currencyCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine((c) => currencies.some(({ code }) => code === c), 'Choose a valid currency.');
 
 export const cardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CREDIT'), name: cardName, currency: currencyCode }),
@@ -41,3 +45,16 @@ export const loginSchema = z.object({
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+const accountName = z
+  .string()
+  .trim()
+  .min(1, 'Enter an account name.')
+  .max(100, 'Name must be 100 characters or fewer.')
+  .transform((s) => s.replace(/\s+/g, ' '));
+
+export const accountSchema = z.object({ name: accountName, currency: currencyCode });
+
+export const accountIdSchema = z.string().min(1);
+
+export type AccountInput = z.infer<typeof accountSchema>;
