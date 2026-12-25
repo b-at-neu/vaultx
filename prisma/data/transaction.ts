@@ -1,115 +1,73 @@
 import 'server-only';
 
-import { getSplitFilterForUser, resolvePerson } from '@/prisma/data/person';
 import type { Prisma, TransactionType } from '@/prisma/generated/client';
 
 import { db } from '@/lib/db';
-
-const personSelect = { id: true, name: true, linkedUserId: true, unlinkedAt: true };
-const accountSelect = { id: true, name: true, userId: true };
-
-const select = {
-  id: true,
-  userId: true,
-  type: true,
-  description: true,
-  transactionDate: true,
-  amount: true,
-  currency: true,
-  merchantAmount: true,
-  merchantCurrency: true,
-  toAmount: true,
-  notes: true,
-  paidBy: { select: personSelect },
-  vendor: { select: { id: true, name: true } },
-  card: { select: { id: true, name: true, type: true, userId: true } },
-  account: { select: accountSelect },
-  toAccount: { select: accountSelect },
-  recurringPayment: { select: { interval: true, unit: true } },
-  splits: {
-    select: {
-      id: true,
-      amount: true,
-      description: true,
-      person: { select: personSelect },
-      categories: { select: { id: true, name: true, userId: true } },
-    },
-    orderBy: { id: 'asc' },
-  },
-} satisfies Prisma.TransactionSelect;
+import { monthRange } from '@/lib/utils';
 
 /**
- * The only place that decides what a viewer may see: builds field by field, never spreads the row.
+ * The only place that decides what a viewer may see: every private field has to be overridden here.
  *
- * @param row - The transaction as selected from the database.
+ * @param row - The transaction with its relations.
  * @param userId - The id of the viewing user.
  * @returns The transaction with everything the viewer may not see removed.
  */
-function toViewerTransaction(row: Prisma.TransactionGetPayload<{ select: typeof select }>, userId: string) {
+function toViewerTransaction(
+  row: Prisma.TransactionGetPayload<{
+    include: {
+      paidBy: true;
+      vendor: true;
+      card: true;
+      account: true;
+      toAccount: true;
+      recurringPayment: true;
+      splits: { include: { person: true; categories: true } };
+    };
+  }>,
+  userId: string,
+) {
   const isOwner = row.userId === userId;
-  const isViewer = (person: Parameters<typeof resolvePerson>[0]) =>
-    resolvePerson(person, row.transactionDate) === userId;
-  const ownAccount = (account: typeof row.account) =>
-    account?.userId === userId ? { id: account.id, name: account.name } : null;
+  const isViewer = (person: { linkedUserId: string | null; unlinkedAt: Date | null }) =>
+    person.linkedUserId === userId && !person.unlinkedAt;
+  const own = <T extends { userId: string }>(record: T | null) => (record?.userId === userId ? record : null);
+  const card = own(row.card);
+  const account = own(row.account);
+  const toAccount = own(row.toAccount);
 
   return {
-    id: row.id,
-    type: row.type,
-    description: row.description,
-    transactionDate: row.transactionDate,
-    amount: row.amount,
-    currency: row.currency,
+    ...row,
     isOwner,
     paidBy: { id: row.paidBy.id, name: row.paidBy.name, isYou: isViewer(row.paidBy) },
     splits: row.splits
       .filter((split) => isOwner || isViewer(split.person))
       .map((split) => ({
-        id: split.id,
+        ...split,
         person: { id: split.person.id, name: split.person.name },
         isYou: isViewer(split.person),
-        amount: split.amount,
-        description: split.description,
-        categories: split.categories
-          .filter((category) => category.userId === userId)
-          .map(({ id, name }) => ({ id, name })),
+        categories: split.categories.filter((category) => category.userId === userId),
       })),
-    card: row.card?.userId === userId ? { id: row.card.id, name: row.card.name, type: row.card.type } : null,
-    account: ownAccount(row.account),
-    toAccount: ownAccount(row.toAccount),
-    vendor: isOwner ? row.vendor : null,
-    notes: isOwner ? row.notes : null,
-    merchantAmount: isOwner ? row.merchantAmount : null,
-    merchantCurrency: isOwner ? row.merchantCurrency : null,
-    toAmount: isOwner ? row.toAmount : null,
-    recurringPayment: isOwner ? row.recurringPayment : null,
+    card,
+    cardId: card?.id ?? null,
+    account,
+    accountId: account?.id ?? null,
+    toAccount,
+    toAccountId: toAccount?.id ?? null,
+    ...(!isOwner && {
+      vendor: null,
+      vendorId: null,
+      notes: null,
+      metadata: null,
+      merchantAmount: null,
+      merchantCurrency: null,
+      toAmount: null,
+      recurringPayment: null,
+      recurringPaymentId: null,
+    }),
   };
 }
 
 /**
- * Builds the filter matching the transactions a user owns or has a split on.
- *
- * @param userId - The id of the viewing user.
- * @returns The transaction visibility filter.
- */
-async function visibleTo(userId: string): Promise<Prisma.TransactionWhereInput> {
-  return { OR: [{ userId }, { splits: { some: await getSplitFilterForUser(userId) } }] };
-}
-
-/**
- * Turns a month into a UTC date range, because transaction dates are plain dates.
- *
- * @param month - The month as `YYYY-MM`.
- * @returns A date filter from the first of the month up to, not including, the next.
- */
-function monthRange(month: string) {
-  const start = new Date(`${month}-01`);
-  const end = new Date(start);
-  end.setUTCMonth(end.getUTCMonth() + 1);
-  return { gte: start, lt: end };
-}
-
-/**
- * Lists the transactions a user can see: their own, and others' with a split resolving to them.
+ * Lists the transactions a user can see: their own, and others' with a split for them.
  *
  * @param userId - The id of the viewing user.
  * @param filters - Optional search text, type tab, `YYYY-MM` month, and card or account id.
@@ -129,7 +87,9 @@ export async function listTransactions(
     cardOrAccountId?: string;
   } = {},
 ) {
-  const filters: Prisma.TransactionWhereInput[] = [await visibleTo(userId)];
+  const filters: Prisma.TransactionWhereInput[] = [
+    { OR: [{ userId }, { splits: { some: { person: { linkedUserId: userId, unlinkedAt: null } } } }] },
+  ];
 
   if (search) {
     const contains = { contains: search, mode: 'insensitive' as const };
@@ -159,7 +119,15 @@ export async function listTransactions(
   return (
     await db.transaction.findMany({
       where: { AND: filters },
-      select,
+      include: {
+        paidBy: true,
+        vendor: true,
+        card: true,
+        account: true,
+        toAccount: true,
+        recurringPayment: true,
+        splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
+      },
       orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }],
     })
   ).map((row) => toViewerTransaction(row, userId));
@@ -173,7 +141,18 @@ export async function listTransactions(
  * @returns The transaction, or null when it is missing, deleted or not visible to the user.
  */
 export async function getTransaction(userId: string, id: string) {
-  const row = await db.transaction.findFirst({ where: { id, ...(await visibleTo(userId)) }, select });
+  const row = await db.transaction.findFirst({
+    where: { id, OR: [{ userId }, { splits: { some: { person: { linkedUserId: userId, unlinkedAt: null } } } }] },
+    include: {
+      paidBy: true,
+      vendor: true,
+      card: true,
+      account: true,
+      toAccount: true,
+      recurringPayment: true,
+      splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
+    },
+  });
   return row && toViewerTransaction(row, userId);
 }
 
@@ -187,13 +166,11 @@ export async function getTransaction(userId: string, id: string) {
 export async function getSpending(userId: string, month: string) {
   const splits = await db.transactionSplit.findMany({
     where: {
-      AND: [
-        await getSplitFilterForUser(userId),
-        // To-one relations are not soft-delete filtered automatically.
-        { transaction: { deletedAt: null, type: { in: ['EXPENSE', 'REFUND'] }, transactionDate: monthRange(month) } },
-      ],
+      person: { linkedUserId: userId, unlinkedAt: null },
+      // To-one relations are not soft-delete filtered automatically.
+      transaction: { deletedAt: null, type: { in: ['EXPENSE', 'REFUND'] }, transactionDate: monthRange(month) },
     },
-    select: { amount: true, transaction: { select: { type: true, currency: true } } },
+    include: { transaction: true },
   });
 
   const totals = new Map<string, number>();

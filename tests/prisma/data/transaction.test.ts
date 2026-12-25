@@ -3,7 +3,6 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { getSpending, getTransaction, listTransactions } from '@/prisma/data/transaction';
 
 const db = vi.hoisted(() => ({
-  person: { findMany: vi.fn() },
   transaction: { findMany: vi.fn(), findFirst: vi.fn() },
   transactionSplit: { findMany: vi.fn() },
 }));
@@ -33,6 +32,12 @@ const row = {
   merchantCurrency: 'EUR',
   toAmount: 1,
   notes: 'private',
+  metadata: { source: 'import' },
+  vendorId: 'v1',
+  cardId: 'c1',
+  accountId: 'a1',
+  toAccountId: 'a2',
+  recurringPaymentId: 'r1',
   paidBy: person('payer', 'owner'),
   vendor: { id: 'v1', name: 'Cafe' },
   card: { id: 'c1', name: 'Visa', type: 'CREDIT', userId: 'owner' },
@@ -44,7 +49,6 @@ const row = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  db.person.findMany.mockResolvedValue([]);
   db.transaction.findMany.mockResolvedValue([]);
 });
 
@@ -54,14 +58,22 @@ it('shows only the viewer split and no private fields on someone else transactio
   const transaction = await getTransaction('viewer', 't1');
 
   expect(transaction?.splits.map(({ id }) => id)).toEqual(['s1']);
-  expect(transaction?.splits[0].categories).toEqual([{ id: 'mine', name: 'Food' }]);
+  expect(transaction?.splits[0].categories.map(({ id }) => id)).toEqual(['mine']);
+  expect(transaction?.paidBy).toEqual({ id: 'payer', name: 'payer', isYou: false });
+  expect(transaction?.splits[0].person).toEqual({ id: 'person-s1', name: 'person-s1' });
   expect(transaction).toMatchObject({
     isOwner: false,
     card: null,
+    cardId: null,
     account: null,
+    accountId: null,
     toAccount: null,
+    toAccountId: null,
     vendor: null,
+    vendorId: null,
     notes: null,
+    metadata: null,
+    recurringPaymentId: null,
     merchantAmount: null,
     merchantCurrency: null,
     toAmount: null,
@@ -78,9 +90,18 @@ it('shows every split and the private fields on an own transaction', async () =>
   expect(transaction).toMatchObject({ isOwner: true, notes: 'private', card: { id: 'c1' } });
 });
 
+it('does not treat an unlinked Person as the viewer', async () => {
+  const unlinked = { ...person('p1', 'viewer'), unlinkedAt: new Date('2026-04-01') };
+  db.transaction.findFirst.mockResolvedValue({ ...row, splits: [{ ...split('s1', 'viewer'), person: unlinked }] });
+
+  expect((await getTransaction('viewer', 't1'))?.splits).toEqual([]);
+});
+
 it('limits list and detail to own transactions and those with a split for the viewer', async () => {
-  db.person.findMany.mockResolvedValue([{ id: 'p1', unlinkedAt: null }]);
-  const visible = [{ userId: 'viewer' }, { splits: { some: { OR: [{ personId: { in: ['p1'] } }] } } }];
+  const visible = [
+    { userId: 'viewer' },
+    { splits: { some: { person: { linkedUserId: 'viewer', unlinkedAt: null } } } },
+  ];
 
   await listTransactions('viewer');
   await getTransaction('viewer', 't1');
