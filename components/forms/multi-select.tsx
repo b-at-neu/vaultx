@@ -1,0 +1,88 @@
+'use client';
+
+import { useState } from 'react';
+
+import { Check, Plus, X } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+/** Controlled multi-select: removable Badge chips + a Popover/Command picker. */
+export function MultiSelect({
+  options,
+  value,
+  onChange,
+  addLabel = 'Add',
+  searchPlaceholder = 'Search…',
+  emptyText = 'No results.',
+  id,
+  disabled,
+  className,
+  'aria-invalid': ariaInvalid,
+}: {
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  addLabel?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  id?: string;
+  disabled?: boolean;
+  className?: string;
+  'aria-invalid'?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+
+  const selected = options.filter((o) => value.includes(o.value));
+
+  return (
+    <div data-slot="multi-select" className={cn('flex flex-wrap items-center gap-2', className)}>
+      {selected.map((o) => (
+        <Badge key={o.value} variant="secondary">
+          {o.label}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Remove ${o.label}`}
+            disabled={disabled}
+            onClick={() => toggle(o.value)}
+            className="opacity-70 transition-opacity hover:opacity-100"
+          >
+            <X className="size-3" aria-hidden={true} />
+          </Button>
+        </Badge>
+      ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button id={id} type="button" variant="outline" size="sm" disabled={disabled} aria-invalid={ariaInvalid}>
+            <Plus aria-hidden={true} />
+            {addLabel}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-56 p-0" align="start">
+          <Command>
+            <CommandInput placeholder={searchPlaceholder} />
+            <CommandList>
+              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandGroup>
+                {options.map((o) => (
+                  <CommandItem key={o.value} value={o.label} onSelect={() => toggle(o.value)}>
+                    <Check className={cn('size-4', value.includes(o.value) ? 'opacity-100' : 'opacity-0')} />
+                    {o.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
