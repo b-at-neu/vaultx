@@ -46,15 +46,17 @@ export function MultiSelect({
       {selected.map((o) => (
         <Badge key={o.value} variant="secondary">
           {o.label}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             aria-label={`Remove ${o.label}`}
             disabled={disabled}
             onClick={() => toggle(o.value)}
-            className="ring-offset-background focus:ring-ring rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none"
+            className="opacity-70 transition-opacity hover:opacity-100"
           >
             <X className="size-3" aria-hidden={true} />
-          </button>
+          </Button>
         </Badge>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
