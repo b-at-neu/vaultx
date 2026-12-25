@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Check, Plus, X } from 'lucide-react';
 
@@ -24,7 +24,7 @@ export function MultiSelect({
   className,
   'aria-invalid': ariaInvalid,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: ReactNode }[];
   value: string[];
   onChange: (next: string[]) => void;
   addLabel?: string;
@@ -45,6 +45,7 @@ export function MultiSelect({
     <div data-slot="multi-select" className={cn('flex flex-wrap items-center gap-2', className)}>
       {selected.map((o) => (
         <Badge key={o.value} variant="secondary">
+          {o.icon}
           {o.label}
           <Button
             type="button"
@@ -75,6 +76,7 @@ export function MultiSelect({
                 {options.map((o) => (
                   <CommandItem key={o.value} value={o.label} onSelect={() => toggle(o.value)}>
                     <Check className={cn('size-4', value.includes(o.value) ? 'opacity-100' : 'opacity-0')} />
+                    {o.icon}
                     {o.label}
                   </CommandItem>
                 ))}
