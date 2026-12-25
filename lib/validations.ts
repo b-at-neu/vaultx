@@ -75,3 +75,28 @@ export const categorySchema = z.object({
 });
 
 export type CategoryInput = z.infer<typeof categorySchema>;
+
+export const vendorSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a vendor name.')
+    .max(100, 'Name must be 100 characters or fewer.')
+    .transform((s) => s.replace(/\s+/g, ' ')),
+  matchPatterns: z
+    .array(z.string().trim().max(100, 'Each pattern must be 100 characters or fewer.'))
+    .max(20, 'Add 20 patterns or fewer.')
+    .default([])
+    .transform((patterns) => {
+      const seen = new Set<string>();
+      return patterns.filter((p) => {
+        if (!p) return false;
+        const lower = p.toLowerCase();
+        if (seen.has(lower)) return false;
+        seen.add(lower);
+        return true;
+      });
+    }),
+});
+
+export type VendorInput = z.infer<typeof vendorSchema>;
