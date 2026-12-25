@@ -5,7 +5,11 @@ import currencies from '@/lib/currencies.json';
 const currencyCodes = new Set(currencies.map(({ code }) => code));
 
 const cardName = z.string().trim().min(1, 'Enter a card name.').max(100, 'Name must be 100 characters or fewer.');
-const currencyCode = z.string().refine((c) => currencyCodes.has(c), 'Choose a valid currency.');
+const currencyCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine((c) => currencyCodes.has(c), 'Choose a valid currency.');
 
 export const cardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CREDIT'), name: cardName, currency: currencyCode }),
@@ -51,18 +55,8 @@ const accountName = z
   .max(100, 'Name must be 100 characters or fewer.')
   .transform((s) => s.replace(/\s+/g, ' '));
 
-export const createAccountSchema = z.object({
-  name: accountName,
-  currency: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .refine((c) => currencyCodes.has(c), 'Select a valid currency.'),
-});
+export const accountSchema = z.object({ name: accountName, currency: currencyCode });
 
 export const accountIdSchema = z.string().min(1);
 
-export const updateAccountSchema = z.object({ id: accountIdSchema, name: accountName });
-
-export type CreateAccountInput = z.infer<typeof createAccountSchema>;
-export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
+export type AccountInput = z.infer<typeof accountSchema>;

@@ -6,7 +6,8 @@ import { requireUserDb } from '@/prisma/data/session';
 
 import type { ErrorType } from '@/lib/action';
 import { isErrorType, parseInput } from '@/lib/action';
-import { accountIdSchema, createAccountSchema, updateAccountSchema } from '@/lib/validations';
+import type { AccountInput } from '@/lib/validations';
+import { accountIdSchema, accountSchema } from '@/lib/validations';
 
 /**
  * Creates a new account for the signed-in user.
@@ -14,10 +15,10 @@ import { accountIdSchema, createAccountSchema, updateAccountSchema } from '@/lib
  * @param input - The untrusted input containing `name` and `currency`.
  * @returns An error, or the new account's `id` on success.
  */
-export async function createAccount(input: unknown): Promise<ErrorType | { id: string }> {
+export async function createAccount(input: AccountInput): Promise<ErrorType | { id: string }> {
   const { user, db } = await requireUserDb();
 
-  const parsed = parseInput(createAccountSchema, input);
+  const parsed = parseInput(accountSchema, input);
   if (isErrorType(parsed)) return parsed;
 
   const { name, currency } = parsed;
@@ -31,25 +32,35 @@ export async function createAccount(input: unknown): Promise<ErrorType | { id: s
 }
 
 /**
- * Updates the name of an account owned by the signed-in user.
+ * Updates the name of an account owned by the signed-in user. Currency is not editable.
  *
- * @param input - The untrusted input containing `id` and `name`.
- * @returns An error, or nothing on success.
+ * @param id - The account id to update.
+ * @param input - The untrusted input; only `name` is applied.
+ * @returns An error, or the updated account on success.
  */
-export async function updateAccount(input: unknown): Promise<ErrorType | void> {
+export async function updateAccount(
+  id: string,
+  input: AccountInput,
+): Promise<ErrorType | { id: string; name: string; currency: string }> {
   const { user, db } = await requireUserDb();
 
-  const parsed = parseInput(updateAccountSchema, input);
+  const idParsed = parseInput(accountIdSchema, id);
+  if (isErrorType(idParsed)) return idParsed;
+
+  const parsed = parseInput(accountSchema, input);
   if (isErrorType(parsed)) return parsed;
 
-  const { id, name } = parsed;
-  const { count } = await db.account.updateMany({
-    where: { id, userId: user.id },
-    data: { name, updatedById: user.id },
+  const account = await db.account.findFirst({ where: { id: idParsed, userId: user.id }, select: { id: true } });
+  if (!account) return { error: 'Account not found.' };
+
+  const updated = await db.account.update({
+    where: { id: idParsed },
+    data: { name: parsed.name, updatedById: user.id },
+    select: { id: true, name: true, currency: true },
   });
 
-  if (count === 0) return { error: 'Account not found.' };
   revalidatePath('/accounts');
+  return updated;
 }
 
 /**
@@ -58,7 +69,7 @@ export async function updateAccount(input: unknown): Promise<ErrorType | void> {
  * @param id - The account id to delete.
  * @returns An error, or nothing on success.
  */
-export async function deleteAccount(id: unknown): Promise<ErrorType | void> {
+export async function deleteAccount(id: string): Promise<ErrorType | void> {
   const { user, db } = await requireUserDb();
 
   const parsed = parseInput(accountIdSchema, id);
