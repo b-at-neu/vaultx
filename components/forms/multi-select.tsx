@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
+import { defaultFilter } from 'cmdk';
 import { Check, Plus, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ export function MultiSelect({
   className,
   'aria-invalid': ariaInvalid,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: ReactNode }[];
   value: string[];
   onChange: (next: string[]) => void;
   addLabel?: string;
@@ -45,6 +46,7 @@ export function MultiSelect({
     <div data-slot="multi-select" className={cn('flex flex-wrap items-center gap-2', className)}>
       {selected.map((o) => (
         <Badge key={o.value} variant="secondary">
+          {o.icon}
           {o.label}
           <Button
             type="button"
@@ -67,14 +69,16 @@ export function MultiSelect({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-56 p-0" align="start">
-          <Command>
+          {/* Items are keyed by the unique value since labels can repeat; search matches only the label. */}
+          <Command filter={(_, search, keywords = []) => defaultFilter(keywords.join(' '), search)}>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
               <CommandEmpty>{emptyText}</CommandEmpty>
               <CommandGroup>
                 {options.map((o) => (
-                  <CommandItem key={o.value} value={o.label} onSelect={() => toggle(o.value)}>
+                  <CommandItem key={o.value} value={o.value} keywords={[o.label]} onSelect={() => toggle(o.value)}>
                     <Check className={cn('size-4', value.includes(o.value) ? 'opacity-100' : 'opacity-0')} />
+                    {o.icon}
                     {o.label}
                   </CommandItem>
                 ))}
