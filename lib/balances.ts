@@ -4,7 +4,6 @@ export interface BalanceTransaction {
   type: TransactionType;
   amount: number;
   toAmount: number | null;
-  currency: string;
   accountId: string | null;
   toAccountId: string | null;
   cardId: string | null;

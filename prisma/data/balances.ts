@@ -14,15 +14,7 @@ export async function getBalances(userId: string) {
   const [transactions, accounts, creditCards] = await Promise.all([
     db.transaction.findMany({
       where: { userId },
-      select: {
-        type: true,
-        amount: true,
-        toAmount: true,
-        currency: true,
-        accountId: true,
-        toAccountId: true,
-        cardId: true,
-      },
+      select: { type: true, amount: true, toAmount: true, accountId: true, toAccountId: true, cardId: true },
     }),
     db.account.findMany({ where: { userId }, select, orderBy: { name: 'asc' } }),
     db.card.findMany({ where: { userId, type: 'CREDIT' }, select, orderBy: { name: 'asc' } }),

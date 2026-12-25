@@ -11,7 +11,6 @@ const row = (transaction: Partial<BalanceTransaction>): BalanceTransaction => ({
   type: 'EXPENSE',
   amount: 100,
   toAmount: null,
-  currency: 'USD',
   accountId: null,
   toAccountId: null,
   cardId: null,

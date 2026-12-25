@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => ({ db }));
 
 it('returns balances over the user accounts and credit cards', async () => {
   db.transaction.findMany.mockResolvedValue([
-    { type: 'EXPENSE', amount: 100, toAmount: null, currency: 'USD', accountId: null, toAccountId: null, cardId: 'c1' },
+    { type: 'EXPENSE', amount: 100, toAmount: null, accountId: null, toAccountId: null, cardId: 'c1' },
   ]);
   db.account.findMany.mockResolvedValue([]);
   db.card.findMany.mockResolvedValue([{ id: 'c1', name: 'Visa', currency: 'USD' }]);
