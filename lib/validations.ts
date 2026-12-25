@@ -100,3 +100,21 @@ export const vendorSchema = z.object({
 });
 
 export type VendorInput = z.infer<typeof vendorSchema>;
+
+export const personSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a name.')
+    .max(100, 'Name must be 100 characters or fewer.')
+    .transform((s) => s.replace(/\s+/g, ' ')),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine((e) => !e || profileSchema.shape.email.safeParse(e).success, 'Enter a valid email address.')
+    .nullish()
+    .transform((e) => e || null),
+});
+
+export type PersonInput = z.infer<typeof personSchema>;
