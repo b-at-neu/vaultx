@@ -15,7 +15,7 @@ import { personSchema } from '@/lib/validations';
 /**
  * Creates a new person for the signed-in user.
  *
- * @param input - The person's `name` and optional `email`.
+ * @param input - The person's `name` and `email` (`null` for none).
  * @returns An error, or the created person.
  */
 export async function createPerson(input: PersonInput): Promise<ErrorType | Person> {
@@ -51,7 +51,7 @@ export async function createPerson(input: PersonInput): Promise<ErrorType | Pers
  * Updates a person owned by the signed-in user, replacing both name and email.
  *
  * @param id - The person id to update.
- * @param input - The person's `name` and optional `email`.
+ * @param input - The person's `name` and `email` (`null` for none).
  * @returns An error, or the updated person.
  */
 export async function updatePerson(id: string, input: PersonInput): Promise<ErrorType | Person> {

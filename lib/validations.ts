@@ -15,8 +15,6 @@ export const cardSchema = z.discriminatedUnion('type', [
 ]);
 export type CardInput = z.infer<typeof cardSchema>;
 
-const emailAddress = z.email('Enter a valid email address.').max(254, 'Enter a valid email address.');
-
 export const profileSchema = z.object({
   name: z
     .string()
@@ -24,7 +22,11 @@ export const profileSchema = z.object({
     .min(1, 'Enter your name.')
     .max(100, 'Name must be 100 characters or fewer.')
     .transform((s) => s.replace(/\s+/g, ' ')),
-  email: z.string().trim().toLowerCase().pipe(emailAddress),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Enter a valid email address.').max(254, 'Enter a valid email address.')),
 });
 
 export const signUpSchema = z.object({
@@ -110,9 +112,8 @@ export const personSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .pipe(z.union([z.literal(''), emailAddress]))
-    .nullish()
-    .transform((e) => e || null),
+    .pipe(z.email('Enter a valid email address.').max(254, 'Enter a valid email address.'))
+    .nullable(),
 });
 
 export type PersonInput = z.infer<typeof personSchema>;

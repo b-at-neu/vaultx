@@ -4,15 +4,16 @@ import { categorySchema, loginSchema, personSchema, signUpSchema, vendorSchema }
 
 describe('personSchema', () => {
   it('rejects a blank name and an invalid email', () => {
-    expect(personSchema.safeParse({ name: '  ' }).error?.issues[0]?.message).toBe('Enter a name.');
+    expect(personSchema.safeParse({ name: '  ', email: null }).error?.issues[0]?.message).toBe('Enter a name.');
     expect(personSchema.safeParse({ name: 'Sam', email: 'nope' }).error?.issues[0]?.message).toBe(
       'Enter a valid email address.',
     );
   });
 
-  it('turns a blank or missing email into null', () => {
-    expect(personSchema.parse({ name: 'Sam', email: '  ' }).email).toBeNull();
-    expect(personSchema.parse({ name: 'Sam' }).email).toBeNull();
+  it('requires an email or an explicit null', () => {
+    expect(personSchema.parse({ name: 'Sam', email: null }).email).toBeNull();
+    expect(personSchema.safeParse({ name: 'Sam', email: '' }).success).toBe(false);
+    expect(personSchema.safeParse({ name: 'Sam' }).success).toBe(false);
   });
 
   it('trims and lowercases the email', () => {
