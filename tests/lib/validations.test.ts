@@ -46,7 +46,6 @@ describe('loginSchema', () => {
   });
 });
 
-
 describe('categorySchema', () => {
   it('accepts a valid payload', () => {
     const result = categorySchema.safeParse({ name: 'Groceries', description: 'Weekly grocery shopping' });
