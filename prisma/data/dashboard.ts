@@ -2,6 +2,7 @@ import 'server-only';
 
 import { getBalances } from '@/prisma/data/balances';
 import { listBudgets } from '@/prisma/data/budget';
+import { listCards } from '@/prisma/data/card';
 import { listPeople } from '@/prisma/data/person';
 import { getRecurringPayments } from '@/prisma/data/recurring-payment';
 import { getSpending, listTransactions } from '@/prisma/data/transaction';
@@ -18,12 +19,13 @@ import { totalByCurrency } from '@/lib/money';
 export async function getDashboard(userId: string, month: string) {
   const today = new Date().toISOString().slice(0, 10);
 
-  const [balances, spent, people, budgets, recentTransactions, { schedules }] = await Promise.all([
+  const [balances, cards, spent, people, budgets, recentTransactions, { schedules }] = await Promise.all([
     getBalances(userId),
+    listCards(userId),
     getSpending(userId, month),
     listPeople(userId),
     listBudgets(userId, today.startsWith(month) ? today : `${month}-01`),
-    listTransactions(userId, { limit: 5 }),
+    listTransactions(userId, { limit: 6 }),
     getRecurringPayments(userId),
   ]);
 
@@ -31,6 +33,8 @@ export async function getDashboard(userId: string, month: string) {
 
   return {
     ...balances,
+    // Debit cards have no balance of their own.
+    cards: cards.map((card) => ({ ...card, owed: balances.cards.find(({ id }) => id === card.id)?.owed ?? 0 })),
     spent,
     spendingBudget: budgets.find(({ period, category }) => period === 'MONTH' && !category) ?? null,
     budgets,
@@ -39,7 +43,7 @@ export async function getDashboard(userId: string, month: string) {
       currency,
       amount: -amount,
     })),
-    people: people.map(({ id, name, isLinked, balances }) => ({ id, name, isLinked, balances })),
+    people: people.map(({ id, name, email, isLinked, balances }) => ({ id, name, email, isLinked, balances })),
     recentTransactions,
     comingUp: schedules.filter(({ status, transaction }) => status === 'active' && transaction).slice(0, 3),
   };
