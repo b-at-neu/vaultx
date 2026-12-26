@@ -8,6 +8,7 @@ import { requireUserDb } from '@/prisma/data/session';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { getCycleStart } from '@/lib/budgets';
+import { db, dbAs } from '@/lib/db';
 import { type BudgetInput, budgetSchema } from '@/lib/validations';
 
 /**
@@ -40,6 +41,26 @@ export async function createBudget(input: Omit<BudgetInput, 'date'>): Promise<{ 
   });
   revalidatePath('/', 'layout');
   return { id: budget.id };
+}
+
+/**
+ * Saves the limit of a budget's current cycle, unless that cycle already has one.
+ *
+ * @param id - The budget id.
+ * @returns The current cycle's history row.
+ */
+export async function createBudgetCycle(id: string) {
+  z.uuid().parse(id);
+  const budget = await db.budget.findFirstOrThrow({ where: { id } });
+  const cycleStart = getCycleStart(budget.period, new Date());
+
+  const existing = await db.budgetHistory.findFirst({ where: { budgetId: id, cycleStart } });
+  if (existing) return existing;
+
+  const { userId, amount } = budget;
+  return dbAs(userId).budgetHistory.create({
+    data: { budgetId: id, cycleStart, amount, createdById: userId, updatedById: userId },
+  });
 }
 
 /**

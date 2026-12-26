@@ -8,6 +8,7 @@ import { requireUserDb } from '@/prisma/data/session';
 import type { RecurringPayment } from '@/prisma/generated/client';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
+import { db, dbAs } from '@/lib/db';
 import { getNextDueDate } from '@/lib/recurring-payments';
 import { type RecurringPaymentInput, recurringPaymentSchema } from '@/lib/validations';
 
@@ -132,4 +133,62 @@ export async function deleteRecurringPayment(id: string): Promise<RecurringPayme
   const schedule = await db.recurringPayment.delete({ where: { id } });
   revalidatePath('/', 'layout');
   return schedule;
+}
+
+/**
+ * Creates every payment that is due on a schedule, copying the newest one in the series.
+ *
+ * @param id - The id of the repeating payment.
+ * @returns The created transactions, oldest first.
+ */
+export async function createDuePayments(id: string) {
+  z.uuid().parse(id);
+  const schedule = await db.recurringPayment.findFirst({ where: { id, active: true } });
+  if (!schedule) return [];
+
+  const audit = { id: true, createdAt: true, updatedAt: true, deletedAt: true } as const;
+  const actors = { createdById: true, updatedById: true, deletedById: true } as const;
+  const latest = await db.transaction.findFirst({
+    where: { recurringPaymentId: id },
+    orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }],
+    omit: { ...audit, ...actors, metadata: true },
+    include: { splits: { omit: { ...audit, ...actors, transactionId: true }, include: { categories: true } } },
+  });
+  if (!latest) return [];
+
+  const { splits, ...fields } = latest;
+  const { userId, endDate } = schedule;
+  const owner = { createdById: userId, updatedById: userId };
+  const client = dbAs(userId);
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const created = [];
+
+  for (let due = schedule.nextDueDate; due <= today && (!endDate || due <= endDate);) {
+    const nextDueDate = getNextDueDate(schedule, due);
+    // The update only matches while this date is still due, so a second run can't create it again.
+    const [, transaction] = await client.$transaction([
+      client.recurringPayment.update({
+        where: { id, active: true, nextDueDate: due },
+        data: { nextDueDate, updatedById: userId },
+      }),
+      client.transaction.create({
+        data: {
+          ...fields,
+          ...owner,
+          transactionDate: due,
+          splits: {
+            create: splits.map(({ categories, ...split }) => ({
+              ...split,
+              ...owner,
+              categories: { connect: categories.map((category) => ({ id: category.id })) },
+            })),
+          },
+        },
+      }),
+    ]);
+    created.push(transaction);
+    due = nextDueDate;
+  }
+
+  return created;
 }
