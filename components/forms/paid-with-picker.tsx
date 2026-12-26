@@ -25,12 +25,14 @@ export function PaidWithPicker({
   onChange,
   className,
   disabled,
+  placeholder = 'Choose how you paid',
   ...props
 }: {
   cards: { id: string; name: string; currency: string; accountId: string | null }[];
   accounts: { id: string; name: string; currency: string }[];
   value: { cardId: string | null; accountId: string | null } | null;
   onChange: (next: { cardId: string | null; accountId: string | null }) => void;
+  placeholder?: string;
 } & Pick<ComponentProps<typeof SelectTrigger>, 'id' | 'disabled' | 'className' | 'aria-invalid' | 'aria-describedby'>) {
   const groups = [
     { label: 'Cards', Icon: CreditCard, options: cards },
@@ -64,7 +66,7 @@ export function PaidWithPicker({
       }}
     >
       <SelectTrigger {...props} className={cn('w-full min-w-0', className)}>
-        <SelectValue placeholder="Choose how you paid">{selected}</SelectValue>
+        <SelectValue placeholder={placeholder}>{selected}</SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" className="max-w-(--radix-select-trigger-width)">
         {groups.map(({ label, Icon, options }) => (
