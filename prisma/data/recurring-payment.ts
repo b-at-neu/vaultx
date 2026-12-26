@@ -16,7 +16,7 @@ import { monthRange } from '@/lib/utils';
 export async function getRecurringPayments(userId: string) {
   const month = monthRange(new Date().toISOString().slice(0, 7));
 
-  const [rows, recorded] = await Promise.all([
+  const [recurringPayments, recordedSplits] = await Promise.all([
     db.recurringPayment.findMany({
       where: { userId },
       include: {
@@ -34,7 +34,7 @@ export async function getRecurringPayments(userId: string) {
     }),
   ]);
 
-  const schedules = rows.map(({ transactions: [newest], ...schedule }) => ({
+  const schedules = recurringPayments.map(({ transactions: [newest], ...schedule }) => ({
     ...schedule,
     status:
       schedule.endDate && schedule.endDate < schedule.nextDueDate
@@ -47,7 +47,7 @@ export async function getRecurringPayments(userId: string) {
   const order = ['active', 'paused', 'ended'];
   schedules.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
 
-  const amounts = recorded.map(({ amount, transaction: { type, currency } }) => ({ type, currency, amount }));
+  const amounts = recordedSplits.map(({ amount, transaction: { type, currency } }) => ({ type, currency, amount }));
   for (const schedule of schedules) {
     const { status, transaction, endDate } = schedule;
     if (status !== 'active' || !transaction) continue;
