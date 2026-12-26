@@ -1,22 +1,22 @@
-'use client';
+import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
+import { TransactionDetails } from '@/app/(app)/transactions/transaction-details';
+import {
+  SplitSummary,
+  TransactionBadge,
+  TransactionSubtitle,
+  transactionTitle,
+} from '@/app/(app)/transactions/transaction-fields';
+import { TransactionRow } from '@/app/(app)/transactions/transaction-row';
 
-import { useRef, useState } from 'react';
+import type { ViewerTransaction } from '@/prisma/data/transaction';
 
-import type { describeTransaction } from '@/app/(app)/transactions/describe-transaction';
-import { TransactionDetailsDialog } from '@/app/(app)/transactions/transaction-details-dialog';
-
-import { cn } from '@/lib/utils';
-
-import { Badge } from '@/components/ui/badge';
+import { FormattedDate } from '@/components/features/formatted-date';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-export function TransactionTable({ transactions }: { transactions: ReturnType<typeof describeTransaction>[] }) {
-  const [selected, setSelected] = useState<ReturnType<typeof describeTransaction> | null>(null);
-  const [open, setOpen] = useState(false);
-  const opener = useRef<HTMLButtonElement | null>(null);
-
+export function TransactionTable({ transactions }: { transactions: ViewerTransaction[] }) {
   return (
     <Card className="py-2">
       <Table>
@@ -33,48 +33,52 @@ export function TransactionTable({ transactions }: { transactions: ReturnType<ty
         </TableHeader>
         <TableBody>
           {transactions.map((transaction) => (
-            <TableRow
-              key={transaction.id}
-              className="cursor-pointer"
-              data-state={open && selected?.id === transaction.id ? 'selected' : undefined}
-              onClick={(event) => {
-                opener.current = event.currentTarget.querySelector('button');
-                setSelected(transaction);
-                setOpen(true);
-              }}
-            >
-              <TableCell>{transaction.date}</TableCell>
+            <TransactionRow key={transaction.id} details={<TransactionDetails transaction={transaction} />}>
+              <TableCell>
+                <FormattedDate
+                  date={transaction.transactionDate}
+                  month="short"
+                  day="numeric"
+                  year={
+                    transaction.transactionDate.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'
+                  }
+                />
+              </TableCell>
               <TableCell className="whitespace-normal">
-                {/* No handler: its click, from mouse or keyboard, reaches the row. */}
-                <Button variant="link" className="text-foreground h-auto p-0 text-left whitespace-normal">
-                  {transaction.title}
-                </Button>
-                {transaction.subtitle && <p className="text-muted-foreground text-xs">{transaction.subtitle}</p>}
+                <DialogTrigger asChild>
+                  <Button variant="link" className="text-foreground h-auto p-0 text-left whitespace-normal">
+                    {transactionTitle(transaction)}
+                  </Button>
+                </DialogTrigger>
+                <p className="text-muted-foreground text-xs">
+                  <TransactionSubtitle transaction={transaction} />
+                </p>
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                <Badge className={transaction.badge.className}>{transaction.badge.label}</Badge>
+                <TransactionBadge type={transaction.type} />
               </TableCell>
-              <TableCell className="hidden whitespace-normal md:table-cell">{transaction.categories || '—'}</TableCell>
-              <TableCell className="hidden md:table-cell">{transaction.paidWith || '—'}</TableCell>
-              <TableCell className="hidden md:table-cell">{transaction.split ?? '—'}</TableCell>
+              <TableCell className="hidden whitespace-normal md:table-cell">
+                {[...new Set(transaction.splits.flatMap(({ categories }) => categories.map(({ name }) => name)))].join(
+                  ', ',
+                ) || '—'}
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                {transaction.type === 'SETTLEMENT' && !transaction.paidBy.isYou
+                  ? transaction.toAccount
+                    ? `Into ${transaction.toAccount.name}`
+                    : '—'
+                  : ((transaction.card ?? transaction.account)?.name ?? '—')}
+              </TableCell>
+              <TableCell className="hidden md:table-cell">
+                <SplitSummary transaction={transaction} />
+              </TableCell>
               <TableCell className="text-right">
-                <p className={cn('font-medium', transaction.amountClassName)}>{transaction.amount}</p>
-                {transaction.caption && <p className="text-muted-foreground text-xs">{transaction.caption}</p>}
+                <TransactionAmount transaction={transaction} />
               </TableCell>
-            </TableRow>
+            </TransactionRow>
           ))}
         </TableBody>
       </Table>
-      <TransactionDetailsDialog
-        transaction={selected}
-        open={open}
-        onOpenChange={setOpen}
-        onCloseAutoFocus={(event) => {
-          // There is no DialogTrigger, so focus has to be handed back to the row by hand.
-          event.preventDefault();
-          opener.current?.focus();
-        }}
-      />
     </Card>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useOptimistic, useState, useTransition } from 'react';
 
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
 
+import { FormattedDate } from '@/components/features/formatted-date';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,12 +20,72 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const formatMonth = (month: string, style: 'long' | 'short') =>
-  new Intl.DateTimeFormat('en-US', {
-    month: style,
-    year: style === 'long' ? 'numeric' : undefined,
-    timeZone: 'UTC',
-  }).format(new Date(`${month}-01`));
+function MonthPicker({
+  month,
+  currentMonth,
+  onPick,
+}: {
+  month: string;
+  currentMonth: string;
+  onPick: (month: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(0);
+  const pick = (value: string) => {
+    onPick(value);
+    setOpen(false);
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(open) => {
+        setOpen(open);
+        if (open) setYear(Number((month === 'all' ? currentMonth : month).slice(0, 4)));
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button variant="outline">
+          <CalendarDays aria-hidden />
+          {month === 'all' ? 'All time' : <FormattedDate date={month} month="long" year="numeric" />}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64">
+        <div className="mb-2 flex items-center justify-between">
+          <Button variant="ghost" size="icon-sm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
+            <ChevronLeft aria-hidden />
+          </Button>
+          <span className="text-sm font-medium">{year}</span>
+          <Button variant="ghost" size="icon-sm" aria-label="Next year" onClick={() => setYear(year + 1)}>
+            <ChevronRight aria-hidden />
+          </Button>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`).map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={month === value ? 'default' : 'ghost'}
+              aria-pressed={month === value}
+              onClick={() => pick(value)}
+            >
+              <FormattedDate date={value} month="short" />
+            </Button>
+          ))}
+        </div>
+        <Button
+          size="sm"
+          variant={month === 'all' ? 'default' : 'outline'}
+          aria-pressed={month === 'all'}
+          className="mt-2 w-full"
+          onClick={() => pick('all')}
+        >
+          All time
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export function TransactionFilters({
   currentMonth,
@@ -43,8 +104,6 @@ export function TransactionFilters({
   const [query, setQuery] = useOptimistic(searchParams.toString());
   const params = new URLSearchParams(query);
   const q = params.get('q') ?? '';
-  const type = params.get('type') ?? '';
-  const month = params.get('month') ?? currentMonth;
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(query);
@@ -75,23 +134,15 @@ export function TransactionFilters({
     return () => clearTimeout(timeout);
   });
 
-  const [monthOpen, setMonthOpen] = useState(false);
-  const [year, setYear] = useState(0);
-  const pickMonth = (value: string) => {
-    update('month', value);
-    setMonthOpen(false);
-  };
-
-  const SearchIcon = isPending ? Loader2 : Search;
-
   return (
     <Card className="mb-4 py-4">
       <CardContent className="flex flex-wrap items-center gap-3 px-4">
         <div className="relative min-w-60 flex-1">
-          <SearchIcon
-            aria-hidden
-            className={`text-muted-foreground absolute top-2.5 left-3 size-4 ${isPending ? 'animate-spin' : ''}`}
-          />
+          {isPending ? (
+            <Loader2 aria-hidden className="text-muted-foreground absolute top-2.5 left-3 size-4 animate-spin" />
+          ) : (
+            <Search aria-hidden className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+          )}
           <Input
             type="search"
             aria-label="Search"
@@ -113,8 +164,8 @@ export function TransactionFilters({
             <Button
               key={label}
               size="sm"
-              variant={type === value ? 'default' : 'outline'}
-              aria-pressed={type === value}
+              variant={(params.get('type') ?? '') === value ? 'default' : 'outline'}
+              aria-pressed={(params.get('type') ?? '') === value}
               onClick={() => update('type', value)}
             >
               {label}
@@ -122,55 +173,11 @@ export function TransactionFilters({
           ))}
         </div>
 
-        <Popover
-          open={monthOpen}
-          onOpenChange={(open) => {
-            setMonthOpen(open);
-            if (open) setYear(Number((month === 'all' ? currentMonth : month).slice(0, 4)));
-          }}
-        >
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <CalendarDays aria-hidden />
-              {month === 'all' ? 'All time' : formatMonth(month, 'long')}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64">
-            <div className="mb-2 flex items-center justify-between">
-              <Button variant="ghost" size="icon-sm" aria-label="Previous year" onClick={() => setYear(year - 1)}>
-                <ChevronLeft aria-hidden />
-              </Button>
-              <span className="text-sm font-medium">{year}</span>
-              <Button variant="ghost" size="icon-sm" aria-label="Next year" onClick={() => setYear(year + 1)}>
-                <ChevronRight aria-hidden />
-              </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-1">
-              {Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, '0')}`).map(
-                (value) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={month === value ? 'default' : 'ghost'}
-                    aria-pressed={month === value}
-                    onClick={() => pickMonth(value)}
-                  >
-                    {formatMonth(value, 'short')}
-                  </Button>
-                ),
-              )}
-            </div>
-            <Button
-              size="sm"
-              variant={month === 'all' ? 'default' : 'outline'}
-              aria-pressed={month === 'all'}
-              className="mt-2 w-full"
-              onClick={() => pickMonth('all')}
-            >
-              All time
-            </Button>
-          </PopoverContent>
-        </Popover>
+        <MonthPicker
+          month={params.get('month') ?? currentMonth}
+          currentMonth={currentMonth}
+          onPick={(month) => update('month', month)}
+        />
 
         <Select
           value={params.get('account') ?? 'all'}

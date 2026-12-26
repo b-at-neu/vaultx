@@ -67,6 +67,9 @@ function toViewerTransaction(
   };
 }
 
+/** A transaction from {@link listTransactions}. */
+export type ViewerTransaction = Awaited<ReturnType<typeof listTransactions>>[number];
+
 /**
  * Lists the transactions a user can see: their own, and others' with a split for them.
  *

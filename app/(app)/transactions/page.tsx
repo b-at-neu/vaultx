@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-import { describeTransaction } from '@/app/(app)/transactions/describe-transaction';
 import { TransactionFilters } from '@/app/(app)/transactions/transaction-filters';
 import { TransactionTable } from '@/app/(app)/transactions/transaction-table';
 import { ArrowLeftRight } from 'lucide-react';
@@ -11,8 +10,53 @@ import { requireUser } from '@/prisma/data/session';
 import { listTransactions } from '@/prisma/data/transaction';
 
 import { EmptyState } from '@/components/features/empty-state';
+import { FormattedDate } from '@/components/features/formatted-date';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Button } from '@/components/ui/button';
+
+function NoTransactions({ month, filtered }: { month: string; filtered: boolean }) {
+  if (filtered)
+    return (
+      <EmptyState
+        icon={ArrowLeftRight}
+        title="No transactions match"
+        description="Try a different search or filter."
+        action={
+          <Button asChild variant="outline">
+            <Link href={`/transactions?month=${month}`} replace scroll={false}>
+              Clear filters
+            </Link>
+          </Button>
+        }
+      />
+    );
+  if (month === 'all')
+    return (
+      <EmptyState
+        icon={ArrowLeftRight}
+        title="No transactions yet"
+        description="Everything you pay, receive or move will show up here."
+      />
+    );
+  return (
+    <EmptyState
+      icon={ArrowLeftRight}
+      title={
+        <>
+          Nothing in <FormattedDate date={month} month="long" year="numeric" />
+        </>
+      }
+      description="Pick another month or look at everything."
+      action={
+        <Button asChild variant="outline">
+          <Link href="/transactions?month=all" replace scroll={false}>
+            Show all time
+          </Link>
+        </Button>
+      }
+    />
+  );
+}
 
 export default async function TransactionsPage({
   searchParams,
@@ -38,21 +82,6 @@ export default async function TransactionsPage({
     listCards(user.id),
   ]);
 
-  let empty: { title: string; description: string; action?: { label: string; href: string } };
-  if (q || type || account)
-    empty = {
-      title: 'No transactions match',
-      description: 'Try a different search or filter.',
-      action: { label: 'Clear filters', href: `/transactions?month=${month}` },
-    };
-  else if (month !== 'all')
-    empty = {
-      title: `Nothing in ${new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01`))}`,
-      description: 'Pick another month or look at everything.',
-      action: { label: 'Show all time', href: '/transactions?month=all' },
-    };
-  else empty = { title: 'No transactions yet', description: 'Everything you pay, receive or move will show up here.' };
-
   return (
     <>
       <PageHeader
@@ -65,22 +94,9 @@ export default async function TransactionsPage({
         accounts={accounts.map(({ id, name }) => ({ id, name }))}
       />
       {transactions.length ? (
-        <TransactionTable transactions={transactions.map(describeTransaction)} />
+        <TransactionTable transactions={transactions} />
       ) : (
-        <EmptyState
-          icon={ArrowLeftRight}
-          title={empty.title}
-          description={empty.description}
-          action={
-            empty.action && (
-              <Button asChild variant="outline">
-                <Link href={empty.action.href} replace scroll={false}>
-                  {empty.action.label}
-                </Link>
-              </Button>
-            )
-          }
-        />
+        <NoTransactions month={month} filtered={!!(q || type || account)} />
       )}
     </>
   );
