@@ -1,11 +1,5 @@
 import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
-import {
-  BudgetProgress,
-  ConversionNotes,
-  budgetStatus,
-  budgetSubtitle,
-  cycleName,
-} from '@/app/(app)/budgets/budget-progress';
+import { BudgetProgress, ConversionNotes, cycleName } from '@/app/(app)/budgets/budget-progress';
 
 import type { listBudgets } from '@/prisma/data/budget';
 
@@ -22,9 +16,8 @@ export function BudgetCard({
   budget: Awaited<ReturnType<typeof listBudgets>>[number];
   month: string;
 }) {
-  const { id, name, period, currency, cycle } = budget;
-  const { spent, limit } = cycle;
-  const status = budgetStatus(spent, limit);
+  const { id, name, category, period, currency, cycle } = budget;
+  const { spent, limit, health } = cycle;
   const daysToGo = (cycle.end.getTime() - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000;
 
   return (
@@ -32,7 +25,9 @@ export function BudgetCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-semibold">{name}</h2>
-          <p className="text-muted-foreground text-xs">{budgetSubtitle(budget)}</p>
+          <p className="text-muted-foreground text-xs">
+            {category?.name ?? 'All spending'} · {period === 'DAY' ? 'daily' : `${period.toLowerCase()}ly`} · {currency}
+          </p>
         </div>
         {
           {
@@ -43,21 +38,21 @@ export function BudgetCard({
               <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300">Close</Badge>
             ),
             over: <Badge className="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">Over</Badge>,
-          }[status]
+          }[health]
         }
       </div>
       <p className="text-muted-foreground text-sm">
         <span
           className={cn(
             'text-2xl font-semibold',
-            status === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
+            health === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
           )}
         >
           <Money amount={spent} currency={currency} />
         </span>{' '}
         of <Money amount={limit} currency={currency} />
       </p>
-      <BudgetProgress spent={spent} limit={limit} />
+      <BudgetProgress spent={spent} limit={limit} health={health} />
       <div className="mt-auto flex items-end justify-between gap-2">
         <div>
           <p className="text-muted-foreground text-xs">

@@ -18,6 +18,7 @@ const render = (limit: number, cycles: { status: 'frozen' | 'current' | 'overrid
           category: null,
           cycles: cycles.map((cycle, month) => ({
             ...cycle,
+            health: 'on-track',
             start: new Date(Date.UTC(2026, month, 1)),
             end: new Date(Date.UTC(2026, month + 1, 1)),
             limit,

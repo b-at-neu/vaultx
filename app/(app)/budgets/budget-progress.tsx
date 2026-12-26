@@ -6,16 +6,6 @@ import { Progress } from '@/components/ui/progress';
 
 type Budget = Awaited<ReturnType<typeof listBudgets>>[number];
 
-export function budgetStatus(spent: number, limit: number) {
-  if (spent > limit) return 'over';
-  return spent > 0 && spent * 100 >= limit * 85 ? 'close' : 'on-track';
-}
-
-export function budgetSubtitle({ category, period, currency }: Pick<Budget, 'category' | 'period' | 'currency'>) {
-  const every = { DAY: 'daily', WEEK: 'weekly', MONTH: 'monthly', YEAR: 'yearly' }[period];
-  return `${category?.name ?? 'All spending'} · ${every} · ${currency}`;
-}
-
 export function cycleName(start: Date, period: Budget['period']) {
   if (period === 'YEAR') return String(start.getUTCFullYear());
   return start.toLocaleDateString('en-US', {
@@ -26,7 +16,7 @@ export function cycleName(start: Date, period: Budget['period']) {
   });
 }
 
-export function BudgetProgress({ spent, limit }: { spent: number; limit: number }) {
+export function BudgetProgress({ spent, limit, health }: Pick<Budget['cycle'], 'spent' | 'limit' | 'health'>) {
   // Without a limit any spending fills the bar.
   const percent = limit > 0 ? (spent / limit) * 100 : spent > 0 ? 100 : 0;
 
@@ -39,7 +29,7 @@ export function BudgetProgress({ spent, limit }: { spent: number; limit: number 
           'on-track': undefined,
           close: '*:data-[slot=progress-indicator]:bg-orange-600',
           over: '*:data-[slot=progress-indicator]:bg-red-600',
-        }[budgetStatus(spent, limit)]
+        }[health]
       }
     />
   );

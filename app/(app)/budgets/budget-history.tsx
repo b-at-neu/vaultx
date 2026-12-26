@@ -1,4 +1,4 @@
-import { BudgetProgress, ConversionNotes, budgetSubtitle, cycleName } from '@/app/(app)/budgets/budget-progress';
+import { BudgetProgress, ConversionNotes, cycleName } from '@/app/(app)/budgets/budget-progress';
 
 import type { getBudgetHistory } from '@/prisma/data/budget';
 
@@ -9,13 +9,15 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/co
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnType<typeof getBudgetHistory>>> }) {
-  const { name, period, currency, amount, cycles } = budget;
+  const { name, category, period, currency, amount, cycles } = budget;
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>{name}</DialogTitle>
-        <DialogDescription>{budgetSubtitle(budget)}</DialogDescription>
+        <DialogDescription>
+          {category?.name ?? 'All spending'} · {period === 'DAY' ? 'daily' : `${period.toLowerCase()}ly`} · {currency}
+        </DialogDescription>
       </DialogHeader>
       <div className="bg-muted rounded-lg px-4 py-3">
         <p className="text-muted-foreground text-xs font-medium">Default limit</p>
@@ -34,7 +36,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
             </TableRow>
           </TableHeader>
           <TableBody>
-            {cycles.map(({ start, limit, spent, status, converted, unconverted }) => {
+            {cycles.map(({ start, limit, spent, status, health, converted, unconverted }) => {
               const untouched = (status === 'override' || status === 'default') && spent === 0;
               return (
                 <TableRow
@@ -49,7 +51,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                         {untouched ? <span>—</span> : <Money amount={spent} currency={currency} />}
                         {!untouched && limit > 0 && <span>{Math.round((spent / limit) * 100)}%</span>}
                       </div>
-                      <BudgetProgress spent={spent} limit={limit} />
+                      <BudgetProgress spent={spent} limit={limit} health={health} />
                       <span
                         className={cn(
                           'text-xs font-semibold',

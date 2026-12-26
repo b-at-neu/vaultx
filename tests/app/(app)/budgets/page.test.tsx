@@ -19,7 +19,7 @@ beforeEach(() => {
 const render = async (params: Awaited<Parameters<typeof BudgetsPage>[0]['searchParams']> = {}) =>
   renderToStaticMarkup(await BudgetsPage({ searchParams: Promise.resolve(params) }));
 
-const budget = (id: string, spent: number, { period = 'MONTH', currency = 'USD' } = {}) => ({
+const budget = (id: string, spent: number, { period = 'MONTH', currency = 'USD', health = 'on-track' } = {}) => ({
   id,
   name: id,
   period,
@@ -31,6 +31,7 @@ const budget = (id: string, spent: number, { period = 'MONTH', currency = 'USD' 
     limit: 10000,
     spent,
     status: 'current',
+    health,
     converted: [],
     unconverted: [],
   },
@@ -60,12 +61,11 @@ it('totals only monthly budgets, one line per currency', async () => {
 });
 
 it.each([
-  [8400, 'On track'],
-  [8500, 'Close'],
-  [10000, 'Close'],
-  [10001, 'Over'],
-])('labels %i of 10000 as %s', async (spent, label) => {
-  listBudgets.mockResolvedValue([budget('Dining', spent)]);
+  ['on-track', 'On track'],
+  ['close', 'Close'],
+  ['over', 'Over'],
+])('labels a %s budget as %s', async (health, label) => {
+  listBudgets.mockResolvedValue([budget('Dining', 1000, { health })]);
 
   expect(await render()).toContain(`>${label}</span>`);
 });
