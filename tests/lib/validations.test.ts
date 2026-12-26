@@ -53,6 +53,7 @@ describe('transactionSchema', () => {
     [{ ...expense, amount: -100 }, 'Enter an amount above zero.'],
     [{ ...adjustment, amount: 2_147_483_648 }, 'Amount is too large.'],
     [{ ...adjustment, amount: 0 }, 'Enter an amount other than zero.'],
+    [{ ...expense, amount: 0 }, 'Enter an amount above zero.'],
     [{ ...adjustment, notes: null }, 'Add a note.'],
     [{ ...expense, merchantAmount: 90 }, 'Enter both the merchant amount and currency.'],
     [{ ...transfer, cardId: id(5) }, 'Choose one destination.'],

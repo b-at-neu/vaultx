@@ -20,12 +20,13 @@ const m = vi.hoisted(() => {
     vendor: { findFirst: vi.fn() },
     card: { findFirst: vi.fn() },
     account: { findFirst: vi.fn() },
-    transaction: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
+    transaction: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
     transactionSplit: { findFirst: vi.fn(), update: vi.fn() },
   };
-  return { db, requireUserDb: vi.fn() };
+  return { db, requireUserDb: vi.fn(), getTransaction: vi.fn() };
 });
 vi.mock('@/lib/db', () => ({ db: m.db }));
+vi.mock('@/prisma/data/transaction', () => ({ getTransaction: m.getTransaction }));
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
@@ -155,7 +156,8 @@ describe('updateTransaction', () => {
       'deletedAt' in where ? { type: 'CREDIT', currency: 'USD', accountId: null } : null,
     );
     m.db.transaction.findFirst.mockResolvedValue({ ...stored, cardId: CREDIT });
-    expect(await updateTransaction(TX, { ...expense, cardId: CREDIT })).toBeUndefined();
+    m.db.transaction.update.mockResolvedValue({ id: TX });
+    expect(await updateTransaction(TX, { ...expense, cardId: CREDIT })).toEqual({ id: TX });
     expect(await updateTransaction(TX, { ...expense, cardId: DEBIT })).toEqual({
       error: 'That card could not be found.',
     });
@@ -163,14 +165,33 @@ describe('updateTransaction', () => {
 
   it("treats another user's transaction as missing, for update and delete", async () => {
     m.db.transaction.findFirst.mockResolvedValue(null);
-    m.db.transaction.deleteMany.mockResolvedValue({ count: 0 });
     const error = 'That transaction could not be found.';
     expect(await updateTransaction(TX, expense)).toEqual({ error });
     expect(await deleteTransaction(TX)).toEqual({ error });
+    expect(m.db.transaction.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteTransaction', () => {
+  it('returns the deleted transaction', async () => {
+    m.db.transaction.findFirst.mockResolvedValue(stored);
+    m.db.transaction.delete.mockResolvedValue({ id: TX });
+    expect(await deleteTransaction(TX)).toEqual({ id: TX });
+    expect(m.db.transaction.delete).toHaveBeenCalledWith({ where: { id: TX } });
   });
 });
 
 describe('linked person actions', () => {
+  it('return the split, and the transaction as the receiver may see it', async () => {
+    m.db.transactionSplit.findFirst.mockResolvedValue({ categories: [] });
+    m.db.transactionSplit.update.mockResolvedValue({ id: SPLIT_A });
+    m.db.transaction.findFirst.mockResolvedValue({ currency: 'USD', toAccountId: null });
+    m.getTransaction.mockResolvedValue({ id: TX, notes: null });
+    expect(await setSplitCategories(SPLIT_A, [])).toEqual({ id: SPLIT_A });
+    expect(await setSettlementAccount(TX, ACCOUNT)).toEqual({ id: TX, notes: null });
+    expect(m.getTransaction).toHaveBeenCalledWith('u1', TX);
+  });
+
   it('refuse anyone who is not the linked person', async () => {
     m.db.transactionSplit.findFirst.mockResolvedValue(null);
     m.db.transaction.findFirst.mockResolvedValue(null);

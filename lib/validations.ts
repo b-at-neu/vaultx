@@ -202,8 +202,11 @@ export const transactionSchema = z
     ...(t.type !== 'TRANSFER' && t.type !== 'SETTLEMENT' && { toAccountId: null }),
     ...(t.type === 'SETTLEMENT' && { cardId: null }),
   }))
-  .refine((t) => t.amount !== 0, { path: ['amount'], message: 'Enter an amount other than zero.' })
-  .refine((t) => t.type === 'ADJUSTMENT' || t.amount >= 0, { path: ['amount'], message: 'Enter an amount above zero.' })
+  .refine((t) => t.type !== 'ADJUSTMENT' || t.amount !== 0, {
+    path: ['amount'],
+    message: 'Enter an amount other than zero.',
+  })
+  .refine((t) => t.type === 'ADJUSTMENT' || t.amount > 0, { path: ['amount'], message: 'Enter an amount above zero.' })
   .refine((t) => t.type !== 'ADJUSTMENT' || t.notes, { path: ['notes'], message: 'Add a note.' })
   .refine((t) => t.type === 'TRANSFER' || t.type === 'ADJUSTMENT' || t.paidById, {
     path: ['paidById'],

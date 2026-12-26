@@ -5,8 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { requireUserDb } from '@/prisma/data/session';
+import { type ViewerTransaction, getTransaction } from '@/prisma/data/transaction';
 import { withDeleted } from '@/prisma/extensions/soft-delete-audit';
-import type { Prisma } from '@/prisma/generated/client';
+import type { Prisma, Transaction, TransactionSplit } from '@/prisma/generated/client';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { db } from '@/lib/db';
@@ -22,11 +23,9 @@ import { type TransactionInput, transactionSchema } from '@/lib/validations';
 async function checkTransaction(
   userId: string,
   input: TransactionInput,
-  existing: Prisma.TransactionGetPayload<{
-    include: { splits: { include: { categories: { select: { id: true } } } } };
-  }> | null,
+  existing: Prisma.TransactionGetPayload<{ include: { splits: { include: { categories: true } } } }> | null,
 ) {
-  const self = await db.person.findFirst({ where: { userId, linkedUserId: userId }, select: { id: true } });
+  const self = await db.person.findFirst({ where: { userId, linkedUserId: userId } });
   if (!self) throw new Error(`User ${userId} has no self-Person`);
 
   const { splits, ...fields } = input;
@@ -37,7 +36,6 @@ async function checkTransaction(
   if (vendorId) {
     const vendor = await db.vendor.findFirst({
       where: { id: vendorId, userId, ...(existing?.vendorId === vendorId && withDeleted) },
-      select: { id: true },
     });
     if (!vendor) return { error: 'That vendor could not be found.' };
   }
@@ -45,7 +43,6 @@ async function checkTransaction(
   // Deleted people and categories are only accepted where the transaction already uses them.
   const people = await db.person.findMany({
     where: { id: { in: [paidById, ...splits.map((split) => split.personId)] }, userId, ...withDeleted },
-    select: { id: true, linkedUserId: true, unlinkedAt: true, deletedAt: true },
   });
   const payer = people.find((person) => person.id === paidById);
   if (
@@ -61,7 +58,6 @@ async function checkTransaction(
 
   const categories = await db.category.findMany({
     where: { id: { in: splits.flatMap((split) => split.categoryIds) }, userId, ...withDeleted },
-    select: { id: true, deletedAt: true },
   });
   const categoriesAvailable = splits.every((split) =>
     split.categoryIds.every((categoryId) =>
@@ -95,17 +91,13 @@ async function checkTransaction(
   }
 
   const card = cardId
-    ? await db.card.findFirst({
-        where: { id: cardId, userId, ...(existing?.cardId === cardId && withDeleted) },
-        select: { type: true, currency: true, accountId: true },
-      })
+    ? await db.card.findFirst({ where: { id: cardId, userId, ...(existing?.cardId === cardId && withDeleted) } })
     : null;
   if (cardId && !card) return { error: 'That card could not be found.' };
 
   const account = accountId
     ? await db.account.findFirst({
         where: { id: accountId, userId, ...(existing?.accountId === accountId && withDeleted) },
-        select: { currency: true },
       })
     : null;
   if (accountId && !account) return { error: 'That account could not be found.' };
@@ -116,7 +108,6 @@ async function checkTransaction(
     toAccountId && (type !== 'SETTLEMENT' || splits[0].personId === self.id)
       ? await db.account.findFirst({
           where: { id: toAccountId, userId, ...(existing?.toAccountId === toAccountId && withDeleted) },
-          select: { currency: true },
         })
       : undefined;
   if (toAccount === null) return { error: 'That account could not be found.' };
@@ -154,9 +145,9 @@ async function checkTransaction(
  * Records a transaction and its splits, owned by the signed-in user.
  *
  * @param input - Untrusted transaction payload.
- * @returns The new transaction's id, or an `ErrorType` for expected failures.
+ * @returns The new transaction, or an `ErrorType` for expected failures.
  */
-export async function createTransaction(input: TransactionInput): Promise<{ id: string } | ErrorType> {
+export async function createTransaction(input: TransactionInput): Promise<Transaction | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   const parsed = parseInput(transactionSchema, input);
   if (isErrorType(parsed)) return parsed;
@@ -181,10 +172,9 @@ export async function createTransaction(input: TransactionInput): Promise<{ id: 
         })),
       },
     },
-    select: { id: true },
   });
   revalidatePath('/', 'layout');
-  return { id: transaction.id };
+  return transaction;
 }
 
 /**
@@ -192,15 +182,15 @@ export async function createTransaction(input: TransactionInput): Promise<{ id: 
  *
  * @param id - The transaction id to update.
  * @param input - Untrusted transaction payload.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The updated transaction, or an `ErrorType` for expected failures.
  */
-export async function updateTransaction(id: string, input: TransactionInput): Promise<ErrorType | void> {
+export async function updateTransaction(id: string, input: TransactionInput): Promise<Transaction | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That transaction could not be found.' };
 
   const existing = await userDb.transaction.findFirst({
     where: { id, userId: user.id },
-    include: { splits: { include: { categories: { where: { userId: user.id }, select: { id: true } } } } },
+    include: { splits: { include: { categories: { where: { userId: user.id } } } } },
   });
   if (!existing) return { error: 'That transaction could not be found.' };
 
@@ -215,7 +205,7 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
     stored: existing.splits.find((s) => s.id === split.id && s.personId === split.personId),
   }));
 
-  await userDb.transaction.update({
+  const transaction = await userDb.transaction.update({
     where: { id, userId: user.id },
     data: {
       ...checked.data,
@@ -241,7 +231,9 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
                   updatedById: user.id,
                   categories: {
                     connect: categoryIds.map((categoryId) => ({ id: categoryId })),
-                    disconnect: stored.categories.filter((category) => !categoryIds.includes(category.id)),
+                    disconnect: stored.categories
+                      .filter((category) => !categoryIds.includes(category.id))
+                      .map(({ id }) => ({ id })),
                   },
                 },
               }
@@ -257,21 +249,25 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
     },
   });
   revalidatePath('/', 'layout');
+  return transaction;
 }
 
 /**
  * Soft-deletes a transaction owned by the signed-in user, along with its splits.
  *
  * @param id - The transaction id to delete.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The deleted transaction, or an `ErrorType` for expected failures.
  */
-export async function deleteTransaction(id: string): Promise<ErrorType | void> {
+export async function deleteTransaction(id: string): Promise<Transaction | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That transaction could not be found.' };
 
-  const { count } = await userDb.transaction.deleteMany({ where: { id, userId: user.id } });
-  if (count === 0) return { error: 'That transaction could not be found.' };
+  const existing = await userDb.transaction.findFirst({ where: { id, userId: user.id } });
+  if (!existing) return { error: 'That transaction could not be found.' };
+
+  const transaction = await userDb.transaction.delete({ where: { id } });
   revalidatePath('/', 'layout');
+  return transaction;
 }
 
 /**
@@ -279,9 +275,12 @@ export async function deleteTransaction(id: string): Promise<ErrorType | void> {
  *
  * @param splitId - The split to categorize.
  * @param categoryIds - The user's categories the split should have.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The updated split, or an `ErrorType` for expected failures.
  */
-export async function setSplitCategories(splitId: string, categoryIds: string[]): Promise<ErrorType | void> {
+export async function setSplitCategories(
+  splitId: string,
+  categoryIds: string[],
+): Promise<TransactionSplit | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(splitId).success) return { error: 'That split could not be found.' };
   const parsed = parseInput(z.array(z.uuid('Choose a category.')), categoryIds);
@@ -289,14 +288,11 @@ export async function setSplitCategories(splitId: string, categoryIds: string[])
 
   const split = await userDb.transactionSplit.findFirst({
     where: { id: splitId, person: { linkedUserId: user.id, unlinkedAt: null }, transaction: { deletedAt: null } },
-    select: { categories: { where: { userId: user.id }, select: { id: true } } },
+    include: { categories: { where: { userId: user.id } } },
   });
   if (!split) return { error: 'That split could not be found.' };
 
-  const categories = await userDb.category.findMany({
-    where: { id: { in: parsed }, userId: user.id, ...withDeleted },
-    select: { id: true, deletedAt: true },
-  });
+  const categories = await userDb.category.findMany({ where: { id: { in: parsed }, userId: user.id, ...withDeleted } });
   if (
     !parsed.every((id) =>
       categories.some((c) => c.id === id && (!c.deletedAt || split.categories.some((used) => used.id === id))),
@@ -304,17 +300,18 @@ export async function setSplitCategories(splitId: string, categoryIds: string[])
   )
     return { error: 'That category could not be found.' };
 
-  await userDb.transactionSplit.update({
+  const updated = await userDb.transactionSplit.update({
     where: { id: splitId },
     data: {
       updatedById: user.id,
       categories: {
         connect: parsed.map((id) => ({ id })),
-        disconnect: split.categories.filter((category) => !parsed.includes(category.id)),
+        disconnect: split.categories.filter((category) => !parsed.includes(category.id)).map(({ id }) => ({ id })),
       },
     },
   });
   revalidatePath('/', 'layout');
+  return updated;
 }
 
 /**
@@ -322,9 +319,12 @@ export async function setSplitCategories(splitId: string, categoryIds: string[])
  *
  * @param id - The settlement transaction's id.
  * @param accountId - The user's account, or `null` to clear it.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The updated transaction as the user may see it, or an `ErrorType` for expected failures.
  */
-export async function setSettlementAccount(id: string, accountId: string | null): Promise<ErrorType | void> {
+export async function setSettlementAccount(
+  id: string,
+  accountId: string | null,
+): Promise<ViewerTransaction | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That transaction could not be found.' };
   if (accountId !== null && !z.uuid().safeParse(accountId).success)
@@ -332,14 +332,12 @@ export async function setSettlementAccount(id: string, accountId: string | null)
 
   const transaction = await userDb.transaction.findFirst({
     where: { id, type: 'SETTLEMENT', splits: { some: { person: { linkedUserId: user.id, unlinkedAt: null } } } },
-    select: { currency: true, toAccountId: true },
   });
   if (!transaction) return { error: 'That transaction could not be found.' };
 
   if (accountId) {
     const account = await userDb.account.findFirst({
       where: { id: accountId, userId: user.id, ...(transaction.toAccountId === accountId && withDeleted) },
-      select: { currency: true },
     });
     if (!account) return { error: 'That account could not be found.' };
     if (account.currency !== transaction.currency) return { error: 'The currency must match the card or account.' };
@@ -347,4 +345,6 @@ export async function setSettlementAccount(id: string, accountId: string | null)
 
   await userDb.transaction.update({ where: { id }, data: { toAccountId: accountId, updatedById: user.id } });
   revalidatePath('/', 'layout');
+  // The owner's private fields are not the receiver's to see.
+  return (await getTransaction(user.id, id))!;
 }
