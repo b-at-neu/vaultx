@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { type ErrorType } from '@/lib/action';
+import { isErrorType, type ErrorType } from '@/lib/action';
+import currencies from '@/lib/currencies.json';
 
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1';
 
@@ -24,6 +25,31 @@ export async function getRate(
     if (res.ok) return await res.json();
   } catch {}
   return { error: `Could not load the ${from} to ${to} rate for ${date}` };
+}
+
+/**
+ * Converts an amount between currencies at the rate of a date, or of today for a future date.
+ * @param amount - Amount in minor units of `from`
+ * @param from - Currency code of the amount
+ * @param to - Target currency code
+ * @param date - Day of the rate (YYYY-MM-DD)
+ * @returns The amount in minor units of `to`, or an error
+ */
+export async function convertCurrency(
+  amount: number,
+  from: string,
+  to: string,
+  date: string,
+): Promise<number | ErrorType> {
+  if (from === to) return amount;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const rate = await getRate(from, to, date > today ? today : date);
+  if (isErrorType(rate)) return rate;
+
+  const fromDigits = currencies.find(({ code }) => code === from)!.digits;
+  const toDigits = currencies.find(({ code }) => code === to)!.digits;
+  return Math.round(amount * rate.rates[to] * 10 ** (toDigits - fromDigits));
 }
 
 /**
