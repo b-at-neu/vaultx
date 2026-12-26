@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Plus, X } from 'lucide-react';
-import { toast } from 'sonner';
+import { Check, Plus, Trash2, X } from 'lucide-react';
 
 import { createVendor, deleteVendor, updateVendor } from '@/prisma/services/vendor';
 
@@ -66,12 +65,8 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
   };
 
   const submit = form.handleSubmit(async (values) => {
-    try {
-      const result = vendor ? await updateVendor(vendor.id, values) : await createVendor(values);
-      if (toastResult(result, { success: vendor ? 'Vendor saved' : 'Vendor added' })) onClose();
-    } catch {
-      toast.error('Something went wrong. Please try again.');
-    }
+    const result = vendor ? await updateVendor(vendor.id, values) : await createVendor(values);
+    if (toastResult(result, { success: vendor ? 'Vendor saved' : 'Vendor added' })) onClose();
   });
 
   return (
@@ -138,6 +133,7 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
                   />
                 </FormControl>
                 <Button type="button" variant="outline" onClick={addDraft}>
+                  <Plus aria-hidden />
                   Add
                 </Button>
               </div>
@@ -153,6 +149,7 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
             <ConfirmDialog
               trigger={
                 <Button type="button" variant="destructive" className="sm:mr-auto">
+                  <Trash2 aria-hidden />
                   Delete
                 </Button>
               }
@@ -160,18 +157,15 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
               description="It disappears from your vendors. Past transactions still show it."
               successMessage="Vendor deleted"
               onConfirm={async () => {
-                try {
-                  const result = await deleteVendor(vendor.id);
-                  if (!isErrorType(result)) onClose();
-                  return result;
-                } catch {
-                  return { error: 'Something went wrong. Please try again.' };
-                }
+                const result = await deleteVendor(vendor.id);
+                if (!isErrorType(result)) onClose();
+                return result;
               }}
             />
           )}
           <DialogClose asChild>
             <Button type="button" variant="outline">
+              <X aria-hidden />
               Cancel
             </Button>
           </DialogClose>
