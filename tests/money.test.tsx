@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, parseCurrency } from '@/lib/money';
+import { DEFAULT_CURRENCY, isSplitEvenly, Money, parseCurrency, splitEvenly } from '@/lib/money';
 
 describe('money', () => {
   it('has a well-formed currency table', () => {
@@ -36,6 +36,26 @@ describe('money', () => {
     [1234, 'KWD', '1.234'],
   ])('renders %i %s', (amount, code, shown) => {
     expect(renderToStaticMarkup(<Money amount={amount} currency={code} />)).toContain(shown);
+  });
+
+  it.each([
+    [8000, 2, [4000, 4000]],
+    [100, 3, [34, 33, 33]],
+    [NaN, 2, [NaN, NaN]],
+  ])('splits %s evenly over %i', (total, count, expected) => {
+    const splits = splitEvenly(Array(count).fill({ amount: 0 }), total);
+
+    expect(splits.map(({ amount }) => amount)).toEqual(expected);
+    expect(isSplitEvenly(splits, total)).toBe(true);
+  });
+
+  it.each([
+    [[33, 34, 33], 100, true],
+    [[5000, 3000], 8000, false],
+  ])('tells whether %j of %i is even', (amounts, total, expected) => {
+    const splits = amounts.map((amount) => ({ amount }));
+
+    expect(isSplitEvenly(splits, total)).toBe(expected);
   });
 
   it('rejects non-integer amounts and unknown currencies', () => {
