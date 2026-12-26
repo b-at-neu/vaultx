@@ -97,6 +97,18 @@ it('does not treat an unlinked Person as the viewer', async () => {
   expect((await getTransaction('viewer', 't1'))?.splits).toEqual([]);
 });
 
+it('marks which split Persons are still linked to a user', async () => {
+  const unlinked = { ...person('p3', 'someone'), unlinkedAt: new Date('2026-04-01') };
+  db.transaction.findFirst.mockResolvedValue({
+    ...row,
+    splits: [split('s1', 'viewer'), split('s2', null), { ...split('s3', null), person: unlinked }],
+  });
+
+  const transaction = await getTransaction('owner', 't1');
+
+  expect(transaction?.splits.map(({ isLinked }) => isLinked)).toEqual([true, false, false]);
+});
+
 it('limits list and detail to own transactions and those with a split for the viewer', async () => {
   const visible = [
     { userId: 'viewer' },

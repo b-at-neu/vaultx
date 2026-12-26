@@ -44,6 +44,7 @@ function toViewerTransaction(
         ...split,
         person: { id: split.person.id, name: split.person.name },
         isYou: isViewer(split.person),
+        isLinked: !!split.person.linkedUserId && !split.person.unlinkedAt,
         categories: split.categories.filter((category) => category.userId === userId),
       })),
     card,
