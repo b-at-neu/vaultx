@@ -9,12 +9,12 @@ import { Check, Plus } from 'lucide-react';
 import { createAccount, deleteAccount, updateAccount } from '@/prisma/services/account';
 
 import { isErrorType } from '@/lib/action';
-import currencies from '@/lib/currencies.json';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type AccountInput, accountSchema } from '@/lib/validations';
 
 import { ConfirmDialog } from '@/components/features/confirm-dialog';
+import { CurrencySelect } from '@/components/forms/currency-select';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,7 +28,6 @@ import {
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Account = { id: string; name: string; currency: string };
 
@@ -81,20 +80,9 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
           render={({ field }) => (
             <FormItem>
               <FormLabel>Currency</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange} disabled={!!account}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {currencies.map(({ code }) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <CurrencySelect value={field.value} onChange={field.onChange} disabled={!!account} />
+              </FormControl>
               {account && (
                 <FormDescription>Currency can&apos;t be changed. Add another account instead.</FormDescription>
               )}

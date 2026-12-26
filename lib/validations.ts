@@ -150,6 +150,25 @@ export const recurringPaymentSchema = z.object({
 
 export type RecurringPaymentInput = z.infer<typeof recurringPaymentSchema>;
 
+export const paybackSchema = z.object({
+  youPaid: z.boolean(),
+  // A form holds `NaN` for text that is not an amount.
+  amount: z
+    .int('Enter a valid amount.')
+    .positive('Enter an amount above zero.')
+    .max(2_147_483_647, 'Amount is too large.'),
+  currency: currencyCode,
+  transactionDate: z.iso.date('Choose a date.'),
+  accountId: z.uuid('Choose an account.').nullable(),
+  description: z
+    .string()
+    .trim()
+    .min(1, 'Enter a description.')
+    .max(200, 'Description must be 200 characters or fewer.'),
+});
+
+export type PaybackInput = z.infer<typeof paybackSchema>;
+
 // Amounts are whole minor units, stored in 32-bit integer columns.
 export const transactionSchema = z
   .object({
