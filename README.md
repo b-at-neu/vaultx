@@ -69,7 +69,7 @@ VaultX is hosted on Vercel through its Git integration.
 | Dev         | `dev`       | `dev.vaultx.benediktwinkler.dev` | Preview, branch `dev`  |
 | PR previews | PR branches | per-deploy `*.vercel.app`        | Preview (all branches) |
 
-`vercel.json` only declares the daily cron (`/api/cron/daily`, 05:00 UTC). Vercel runs crons only on Production deployments, and authenticates them with `Authorization: Bearer <CRON_SECRET>`.
+`vercel.json` only declares the daily cron (`/api/cron/daily`, 05:00 UTC). Vercel runs crons only on Production deployments, and authenticates them with `Authorization: Bearer <CRON_SECRET>`. The job creates due repeating payments and saves each new budget cycle's limit.
 
 ### Vercel setup (operator, one-time)
 

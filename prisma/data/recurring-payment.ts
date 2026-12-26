@@ -8,6 +8,17 @@ import { getNextDueDate } from '@/lib/recurring-payments';
 import { monthRange } from '@/lib/utils';
 
 /**
+ * Lists every user's active, unended schedules that are due today or earlier.
+ *
+ * @returns The due schedules.
+ */
+export async function listDueRecurringPayments() {
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const notEnded = [{ endDate: null }, { endDate: { gte: db.recurringPayment.fields.nextDueDate } }];
+  return db.recurringPayment.findMany({ where: { active: true, nextDueDate: { lte: today }, OR: notEnded } });
+}
+
+/**
  * Lists a user's repeating payments and totals their part of this month's, recorded and still due.
  *
  * @param userId - The id of the user.

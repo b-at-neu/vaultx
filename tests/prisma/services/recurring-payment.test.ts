@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import {
+  createDuePayments,
   createRecurringPayment,
   deleteRecurringPayment,
   setRecurringPaymentActive,
@@ -12,15 +13,47 @@ const m = vi.hoisted(() => ({
   requireUserDb: vi.fn(),
   transaction: { findFirst: vi.fn(), update: vi.fn() },
   recurringPayment: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  findSchedule: vi.fn(),
+  findLatest: vi.fn(),
+  update: vi.fn(),
+  create: vi.fn(),
+  dbAs: vi.fn(),
 }));
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/lib/db', () => ({
+  db: { recurringPayment: { findFirst: m.findSchedule }, transaction: { findFirst: m.findLatest } },
+  dbAs: m.dbAs,
+}));
+
+const schedule = {
+  id,
+  userId: 'u1',
+  startDate: new Date('2026-01-01'),
+  nextDueDate: new Date('2026-01-01'),
+  endDate: null,
+  interval: 1,
+  unit: 'MONTH',
+};
+const latest = {
+  description: 'Rent',
+  amount: 1000,
+  splits: [{ personId: 'p1', amount: 1000, categories: [{ id: 'c1', name: 'Housing' }] }],
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ now: new Date('2026-03-18T12:00:00Z') });
   m.requireUserDb.mockResolvedValue({
     user: { id: 'u1' },
     db: { transaction: m.transaction, recurringPayment: m.recurringPayment },
+  });
+  m.findSchedule.mockResolvedValue(schedule);
+  m.findLatest.mockResolvedValue(latest);
+  m.dbAs.mockReturnValue({
+    recurringPayment: { update: m.update },
+    transaction: { create: m.create },
+    $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -88,4 +121,39 @@ it('returns not-found for someone else’s schedule', async () => {
   expect(m.recurringPayment.findFirst).toHaveBeenCalledWith({ where: { id, userId: 'u1' } });
   expect(m.recurringPayment.update).not.toHaveBeenCalled();
   expect(m.recurringPayment.delete).not.toHaveBeenCalled();
+});
+
+it('creates each missed payment as the owner with its splits and categories', async () => {
+  expect(await createDuePayments(id)).toHaveLength(3);
+  expect(m.dbAs).toHaveBeenCalledWith('u1');
+  expect(m.findLatest.mock.calls[0][0].omit.metadata).toBe(true);
+  expect(m.create.mock.calls[0][0].data).toEqual({
+    description: 'Rent',
+    amount: 1000,
+    transactionDate: new Date('2026-01-01'),
+    createdById: 'u1',
+    updatedById: 'u1',
+    splits: {
+      create: [
+        { personId: 'p1', amount: 1000, createdById: 'u1', updatedById: 'u1', categories: { connect: [{ id: 'c1' }] } },
+      ],
+    },
+  });
+  expect(m.update).toHaveBeenLastCalledWith({
+    where: { id, active: true, nextDueDate: new Date('2026-03-01') },
+    data: { nextDueDate: new Date('2026-04-01'), updatedById: 'u1' },
+  });
+});
+
+it('creates nothing after the end date', async () => {
+  m.findSchedule.mockResolvedValue({ ...schedule, endDate: new Date('2026-02-01') });
+
+  expect(await createDuePayments(id)).toHaveLength(2);
+});
+
+it('skips a series with no transaction left', async () => {
+  m.findLatest.mockResolvedValue(null);
+
+  expect(await createDuePayments(id)).toEqual([]);
+  expect(m.update).not.toHaveBeenCalled();
 });

@@ -88,6 +88,15 @@ async function getCycles(
 }
 
 /**
+ * Lists every user's budgets.
+ *
+ * @returns The budgets that aren't deleted.
+ */
+export async function listAllBudgets() {
+  return db.budget.findMany();
+}
+
+/**
  * Lists a user's budgets, each with the cycle containing a date.
  *
  * @param userId - The id of the user.

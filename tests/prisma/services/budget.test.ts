@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createBudget, deleteBudget, setBudgetLimit, updateBudget } from '@/prisma/services/budget';
+import { createBudget, createBudgetCycle, deleteBudget, setBudgetLimit, updateBudget } from '@/prisma/services/budget';
 
 const id = '01970000-0000-7000-8000-000000000001';
 const categoryId = '01970000-0000-7000-8000-000000000002';
@@ -10,6 +10,13 @@ const m = vi.hoisted(() => ({
   budget: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
   budgetHistory: { create: vi.fn(), updateMany: vi.fn() },
   category: { findFirst: vi.fn() },
+  dbAs: vi.fn(),
+  findBudget: vi.fn(),
+  findCycle: vi.fn(),
+}));
+vi.mock('@/lib/db', () => ({
+  db: { budget: { findFirstOrThrow: m.findBudget }, budgetHistory: { findFirst: m.findCycle } },
+  dbAs: m.dbAs,
 }));
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
 vi.mock('next/cache', () => ({ revalidatePath: m.revalidatePath }));
@@ -79,6 +86,24 @@ it.each([
   m.budget.findFirst.mockResolvedValue({ period: 'MONTH' });
   expect(await setBudgetLimit(id, { date, amount: 100 })).toEqual({ error });
   expect(m.budgetHistory.updateMany).not.toHaveBeenCalled();
+});
+
+it('saves a missing row for the current cycle as the owner', async () => {
+  m.findBudget.mockResolvedValue({ userId: 'u2', period: 'WEEK', amount: 700 });
+  m.findCycle.mockResolvedValue(null);
+  m.dbAs.mockReturnValue({ budgetHistory: m.budgetHistory });
+  await createBudgetCycle(id);
+  expect(m.dbAs).toHaveBeenCalledWith('u2');
+  expect(m.budgetHistory.create).toHaveBeenCalledWith({
+    data: { budgetId: id, cycleStart: new Date('2026-03-16'), amount: 700, createdById: 'u2', updatedById: 'u2' },
+  });
+});
+
+it('leaves an existing cycle row alone', async () => {
+  m.findBudget.mockResolvedValue({ userId: 'u2', period: 'MONTH', amount: 700 });
+  m.findCycle.mockResolvedValue({ amount: 100 });
+  expect(await createBudgetCycle(id)).toEqual({ amount: 100 });
+  expect(m.budgetHistory.create).not.toHaveBeenCalled();
 });
 
 it('returns not-found for someone else’s budget', async () => {
