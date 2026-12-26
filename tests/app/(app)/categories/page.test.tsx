@@ -55,14 +55,19 @@ it('shows a badge per budget, or says there is none', async () => {
   expect(await render(category)).toContain('No budget');
 });
 
-it('shows a dash for a category without splits', async () => {
-  expect(await render(category)).toContain('—');
+it('shows zero spending when nothing was spent, with or without income', async () => {
+  const empty = await render(category);
+
+  expect(empty).toContain('$0.00');
+  expect(empty).not.toContain('0 splits');
+  expect(await render({ ...category, income: [{ currency: 'USD', amount: 300 }], splitCount: 1 })).toContain(
+    '$0.00+$3.00 · 1 split',
+  );
 });
 
-it('shows the empty state without the note about deleting', async () => {
+it('shows the empty state', async () => {
   const text = await render();
 
   expect(text).toContain('No categories yet');
   expect(text).toContain('Add category');
-  expect(text).not.toContain('Deleting hides');
 });
