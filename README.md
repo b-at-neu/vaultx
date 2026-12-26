@@ -26,6 +26,7 @@ npm run dev
 | `npm run db:migrate`                      | Create and apply dev migration |
 | `npm run db:deploy`                       | Apply pending migrations       |
 | `npm run db:reset`                        | Reset the local database       |
+| `npm run db:seed`                         | Fill it with demo data         |
 | `npm run db:studio`                       | Open Prisma Studio             |
 
 ## Testing
@@ -44,6 +45,12 @@ npm run db:deploy
 ```
 
 After copying the file, fill in `BETTER_AUTH_SECRET` (generate one with `openssl rand -base64 32`). Set `CRON_SECRET` the same way; it authorizes the daily cron route.
+
+### Seed data
+
+`npm run db:seed` adds demo data dated around today. Sign in as `demo@vaultx.test`, or as `sam@vaultx.test` (a linked friend), with the password `vaultx-demo`.
+
+The seed only runs against a local database and does nothing if the demo user exists. To start over, run `npm run db:reset`, then `npm run db:seed`.
 
 The `preview` and `production` GitHub environments each need a `DATABASE_URL` secret. The DB Migration workflows run `prisma migrate deploy` against them on push to `dev` and `main`.
 
