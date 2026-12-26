@@ -78,7 +78,7 @@ function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
 }
 
 function ScheduleRow({ schedule }: { schedule: Schedule }) {
-  const { id, status, transaction, endDate, nextDueDate } = schedule;
+  const { id, status, transaction, interval, unit, startDate, endDate, nextDueDate } = schedule;
   const name = transaction ? transactionTitle(transaction) : 'Deleted payment';
 
   return (
@@ -131,7 +131,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
           </Badge>
           {status !== 'ended' && <PauseButton id={id} name={name} active={status === 'active'} />}
           <RepeatingPaymentDialog
-            schedule={schedule}
+            schedule={{ id, interval, unit, startDate, endDate }}
             name={name}
             trigger={
               <Button variant="ghost" size="icon" aria-label={`Edit ${name}`}>
@@ -156,7 +156,7 @@ export default async function RepeatingPage() {
         title="Repeating payments"
         description="Each repeat copies the latest payment in its series, splits included."
         actions={
-          // Enabled by #77.
+          // Disabled until there is a create dialog.
           <Button disabled>
             <Plus />
             New repeating payment
