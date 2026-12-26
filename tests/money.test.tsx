@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, isSplitEvenly, Money, parseCurrency, splitEvenly } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, isSplitEvenly, parseCurrency, splitEvenly } from '@/lib/money';
 
 describe('money', () => {
   it('has a well-formed currency table', () => {
