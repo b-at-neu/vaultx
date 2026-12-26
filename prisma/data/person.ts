@@ -45,13 +45,16 @@ export async function listPeople(userId: string) {
     const isLinked = !!linkedUserId && !unlinkedAt;
     const party = isLinked ? linkedUserId : id;
 
-    const rows = new Map<string, (typeof debts)[number]>();
+    const debtsByTransaction = new Map<string, (typeof debts)[number]>();
     for (const debt of debts)
       if (debt.party === party)
-        rows.set(debt.transaction.id, { ...debt, effect: debt.effect + (rows.get(debt.transaction.id)?.effect ?? 0) });
+        debtsByTransaction.set(debt.transaction.id, {
+          ...debt,
+          effect: debt.effect + (debtsByTransaction.get(debt.transaction.id)?.effect ?? 0),
+        });
 
     const running = new Map<string, number>();
-    const history = [...rows.values()].map(({ transaction, paidByYou, effect }) => {
+    const history = [...debtsByTransaction.values()].map(({ transaction, paidByYou, effect }) => {
       const balance = (running.get(transaction.currency) ?? 0) + effect;
       running.set(transaction.currency, balance);
       const isOwner = transaction.userId === userId;
