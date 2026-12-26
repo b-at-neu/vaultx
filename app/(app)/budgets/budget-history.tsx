@@ -3,8 +3,9 @@ import { BudgetProgress, ConversionNotes } from '@/app/(app)/budgets/budget-prog
 import type { getBudgetHistory } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
-import { cn, formatDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
+import { FormattedDate } from '@/components/features/formatted-date';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -44,7 +45,18 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                   data-current={status === 'current' || undefined}
                   className={cn(status === 'current' && 'bg-accent hover:bg-accent')}
                 >
-                  <TableCell className="font-semibold">{formatDate(start, period)}</TableCell>
+                  <TableCell className="font-semibold">
+                    <FormattedDate
+                      date={start}
+                      month={period === 'YEAR' ? undefined : 'short'}
+                      day={period === 'DAY' || period === 'WEEK' ? 'numeric' : undefined}
+                      year={
+                        period !== 'YEAR' && start.getUTCFullYear() === new Date().getUTCFullYear()
+                          ? undefined
+                          : 'numeric'
+                      }
+                    />
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
                       <div className="text-muted-foreground flex justify-between text-xs">

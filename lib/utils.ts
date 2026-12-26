@@ -1,27 +1,8 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-import type { RecurrenceUnit } from '@/prisma/generated/client';
-
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-/**
- * Names the UTC day, month or year of a date, leaving out the year when it is the current one.
- *
- * @param date - The date to name.
- * @param unit - How precise the name is; a week is named by its date.
- * @returns A label such as `Nov 1`, `Nov 2025` or `2026`.
- */
-export function formatDate(date: Date, unit: RecurrenceUnit) {
-  if (unit === 'YEAR') return String(date.getUTCFullYear());
-  return date.toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: unit === 'MONTH' ? undefined : 'numeric',
-    year: date.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric',
-  });
 }
 
 /**

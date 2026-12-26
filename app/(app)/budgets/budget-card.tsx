@@ -4,8 +4,9 @@ import { BudgetProgress, ConversionNotes } from '@/app/(app)/budgets/budget-prog
 import type { listBudgets } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
-import { cn, formatDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
+import { FormattedDate } from '@/components/features/formatted-date';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 
@@ -59,8 +60,17 @@ export function BudgetCard({
             <Money amount={Math.abs(limit - spent)} currency={currency} /> {spent > limit ? 'over' : 'left'}
             {cycle.status === 'current'
               ? ` · ${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go`
-              : (period === 'DAY' || period === 'WEEK') &&
-                ` · ${period === 'WEEK' ? 'week of ' : ''}${formatDate(cycle.start, period)}`}
+              : (period === 'DAY' || period === 'WEEK') && (
+                  <>
+                    {` · ${period === 'WEEK' ? 'week of ' : ''}`}
+                    <FormattedDate
+                      date={cycle.start}
+                      month="short"
+                      day="numeric"
+                      year={cycle.start.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
+                    />
+                  </>
+                )}
           </p>
           <ConversionNotes converted={cycle.converted} unconverted={cycle.unconverted} />
         </div>
