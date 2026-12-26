@@ -331,8 +331,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const data = await getDashboard(user.id, month);
 
   const monthName = month === currentMonth ? null : format(parseISO(month), 'MMMM yyyy');
-  const owing = data.people.filter(({ balances }) => balances.some(({ amount }) => amount > 0)).length;
-  const owed = data.people.filter(({ balances }) => balances.some(({ amount }) => amount < 0)).length;
+  const debtors = data.people.filter(({ balances }) => balances.some(({ amount }) => amount > 0)).length;
+  const creditors = data.people.filter(({ balances }) => balances.some(({ amount }) => amount < 0)).length;
   const count = (total: number) => `${total} ${total === 1 ? 'person' : 'people'}`;
 
   return (
@@ -361,16 +361,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <StatCard
           label="Owed to you"
           value={<CurrencyTotals totals={data.owedToYou} />}
-          subline={owing ? `${owing === 1 ? 'From' : 'Across'} ${count(owing)}` : 'Nobody owes you'}
+          subline={debtors ? `${debtors === 1 ? 'From' : 'Across'} ${count(debtors)}` : 'Nobody owes you'}
         />
         <StatCard
           label="You owe"
           value={<CurrencyTotals totals={data.youOwe} />}
-          subline={owed ? `To ${count(owed)}` : "You're all settled"}
+          subline={creditors ? `To ${count(creditors)}` : "You're all settled"}
         />
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div className="grid min-w-0 gap-4 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <BudgetsSection title={monthName ? `Budgets in ${monthName}` : 'Budgets this month'} budgets={data.budgets} />
           <Section title="Recent transactions" link={{ href: '/transactions?month=all', label: 'View all' }}>
             {!data.recentTransactions.length ? (
@@ -384,7 +384,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             )}
           </Section>
         </div>
-        <div className="grid min-w-0 gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <PeopleSection people={data.people} />
           <AccountsSection accounts={data.accounts} cards={data.cards} />
           <ComingUpSection schedules={data.comingUp} />
