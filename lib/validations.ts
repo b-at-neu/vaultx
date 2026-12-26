@@ -136,3 +136,118 @@ export const budgetSchema = z.object({
 });
 
 export type BudgetInput = z.infer<typeof budgetSchema>;
+
+// Amounts are whole minor units, stored in 32-bit integer columns.
+export const transactionSchema = z
+  .object({
+    type: z.enum(['EXPENSE', 'REFUND', 'INCOME', 'TRANSFER', 'ADJUSTMENT', 'SETTLEMENT']),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Enter a description.')
+      .max(200, 'Description must be 200 characters or fewer.'),
+    amount: z
+      .int('Enter a valid amount.')
+      .min(-2_147_483_647, 'Amount is too large.')
+      .max(2_147_483_647, 'Amount is too large.'),
+    currency: currencyCode,
+    transactionDate: z.iso.date('Choose a date.'),
+    notes: z
+      .string()
+      .trim()
+      .max(1000, 'Use 1000 characters or fewer.')
+      .nullable()
+      .transform((s) => s || null),
+    paidById: z.uuid('Choose who paid.').nullable(),
+    vendorId: z.uuid('Choose a vendor.').nullable(),
+    cardId: z.uuid('Choose a card.').nullable(),
+    accountId: z.uuid('Choose an account.').nullable(),
+    toAccountId: z.uuid('Choose an account.').nullable(),
+    toAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
+    merchantAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
+    merchantCurrency: currencyCode.nullable(),
+    splits: z.array(
+      z.object({
+        id: z.uuid().optional(),
+        personId: z.uuid('Choose a person.'),
+        amount: z
+          .int('Enter a valid amount.')
+          .positive('Enter an amount above zero.')
+          .max(2_147_483_647, 'Amount is too large.'),
+        description: z
+          .string()
+          .trim()
+          .max(200, 'Use 200 characters or fewer.')
+          .nullable()
+          .transform((s) => s || null),
+        categoryIds: z.array(z.uuid('Choose a category.')),
+      }),
+    ),
+  })
+  // Blank whatever the type does not use.
+  .transform((t) => ({
+    ...t,
+    ...((t.type === 'TRANSFER' || t.type === 'ADJUSTMENT') && { paidById: null, splits: [] }),
+    ...(t.type !== 'EXPENSE' &&
+      t.type !== 'REFUND' && { vendorId: null, merchantAmount: null, merchantCurrency: null }),
+    ...(t.type !== 'TRANSFER' && { toAmount: null }),
+    ...(t.type !== 'TRANSFER' && t.type !== 'SETTLEMENT' && { toAccountId: null }),
+    ...(t.type === 'SETTLEMENT' && { cardId: null }),
+  }))
+  .refine((t) => t.type !== 'ADJUSTMENT' || t.amount !== 0, {
+    path: ['amount'],
+    message: 'Enter an amount other than zero.',
+  })
+  .refine((t) => t.type === 'ADJUSTMENT' || t.amount > 0, { path: ['amount'], message: 'Enter an amount above zero.' })
+  .refine((t) => t.type !== 'ADJUSTMENT' || t.notes, { path: ['notes'], message: 'Add a note.' })
+  .refine((t) => t.type === 'TRANSFER' || t.type === 'ADJUSTMENT' || t.paidById, {
+    path: ['paidById'],
+    message: 'Choose who paid.',
+  })
+  .refine((t) => t.type === 'TRANSFER' || t.type === 'ADJUSTMENT' || t.splits.length, {
+    path: ['splits'],
+    message: 'Add at least one split.',
+  })
+  .refine((t) => t.splits.every((s, i) => !s.id || t.splits.findIndex((other) => other.id === s.id) === i), {
+    path: ['splits'],
+    message: 'Each split can only be listed once.',
+  })
+  .refine((t) => !t.splits.length || t.splits.reduce((sum, s) => sum + s.amount, 0) === t.amount, {
+    path: ['splits'],
+    message: 'The splits must add up to the full amount.',
+  })
+  .refine((t) => (t.merchantAmount === null) === (t.merchantCurrency === null), {
+    path: ['merchantAmount'],
+    message: 'Enter both the merchant amount and currency.',
+  })
+  .refine((t) => t.merchantCurrency !== t.currency, {
+    path: ['merchantCurrency'],
+    message: 'The merchant currency must differ from the transaction currency.',
+  })
+  .refine((t) => t.type !== 'TRANSFER' || t.accountId, { path: ['accountId'], message: 'Choose an account.' })
+  .refine((t) => t.type !== 'TRANSFER' || (t.toAccountId === null) !== (t.cardId === null), {
+    path: ['toAccountId'],
+    message: 'Choose one destination.',
+  })
+  .refine((t) => t.type !== 'TRANSFER' || t.toAccountId !== t.accountId, {
+    path: ['toAccountId'],
+    message: 'Choose two different accounts.',
+  })
+  .refine((t) => t.type !== 'ADJUSTMENT' || (t.accountId === null) !== (t.cardId === null), {
+    path: ['accountId'],
+    message: 'Choose a card or an account.',
+  })
+  .refine((t) => t.type !== 'SETTLEMENT' || (t.splits.length === 1 && t.splits[0].personId !== t.paidById), {
+    path: ['splits'],
+    message: 'A payback goes to exactly one other person.',
+  });
+
+export type TransactionInput = z.infer<typeof transactionSchema>;

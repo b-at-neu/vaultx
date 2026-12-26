@@ -1,6 +1,67 @@
 import { describe, expect, it } from 'vitest';
 
-import { categorySchema, loginSchema, personSchema, signUpSchema, vendorSchema } from '@/lib/validations';
+import {
+  categorySchema,
+  loginSchema,
+  personSchema,
+  signUpSchema,
+  transactionSchema,
+  vendorSchema,
+} from '@/lib/validations';
+
+describe('transactionSchema', () => {
+  const id = (n: number) => `01970000-0000-7000-8000-00000000000${n}`;
+  const base = {
+    description: 'Lunch',
+    amount: 100,
+    currency: 'USD',
+    transactionDate: '2026-03-01',
+    notes: '',
+    paidById: null,
+    vendorId: null,
+    cardId: null,
+    accountId: null,
+    toAccountId: null,
+    toAmount: null,
+    merchantAmount: null,
+    merchantCurrency: null,
+    splits: [],
+  };
+  const splits = [{ personId: id(1), amount: 100, description: null, categoryIds: [] }];
+  const expense = { ...base, type: 'EXPENSE', paidById: id(2), splits };
+  const transfer = { ...base, type: 'TRANSFER', accountId: id(3), toAccountId: id(4) };
+  const adjustment = { ...base, type: 'ADJUSTMENT', notes: 'Fix', accountId: id(3) };
+
+  it.each([
+    expense,
+    { ...expense, type: 'REFUND' },
+    { ...expense, type: 'INCOME' },
+    transfer,
+    { ...adjustment, amount: -100 },
+    { ...expense, type: 'SETTLEMENT' },
+  ])('accepts a valid $type', (input) => {
+    expect(transactionSchema.safeParse(input).error).toBeUndefined();
+  });
+
+  it('blanks fields the type does not use and empty notes', () => {
+    const parsed = transactionSchema.parse({ ...transfer, vendorId: id(5), splits });
+    expect(parsed).toMatchObject({ vendorId: null, splits: [], notes: null });
+  });
+
+  it.each([
+    [{ ...expense, amount: 101 }, 'The splits must add up to the full amount.'],
+    [{ ...expense, amount: -100 }, 'Enter an amount above zero.'],
+    [{ ...adjustment, amount: 2_147_483_648 }, 'Amount is too large.'],
+    [{ ...adjustment, amount: 0 }, 'Enter an amount other than zero.'],
+    [{ ...expense, amount: 0 }, 'Enter an amount above zero.'],
+    [{ ...adjustment, notes: null }, 'Add a note.'],
+    [{ ...expense, merchantAmount: 90 }, 'Enter both the merchant amount and currency.'],
+    [{ ...transfer, cardId: id(5) }, 'Choose one destination.'],
+    [{ ...transfer, toAccountId: id(3) }, 'Choose two different accounts.'],
+  ])('rejects invalid input (%#)', (input, message) => {
+    expect(transactionSchema.safeParse(input).error?.issues[0]?.message).toBe(message);
+  });
+});
 
 describe('personSchema', () => {
   it('rejects a blank name and an invalid email', () => {
