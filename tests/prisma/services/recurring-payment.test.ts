@@ -53,31 +53,18 @@ it.each([
 });
 
 it.each([
-  ['upcoming', '2026-01-10', '2026-04-10', true, null, '2026-04-10'],
-  ['first payment in the future', '2026-05-10', '2026-06-10', true, null, '2026-06-10'],
-  ['overdue and running', '2026-01-10', '2026-02-10', true, null, '2026-02-10'],
-  ['due today and running', '2026-01-18', '2026-03-18', true, null, '2026-03-18'],
-  ['overdue and paused', '2026-01-10', '2026-02-10', false, null, '2026-04-10'],
-  ['overdue and ended', '2026-01-10', '2026-03-10', true, '2026-03-01', '2026-04-10'],
-])('recalculates a schedule that is %s', async (_, startDate, nextDueDate, active, endDate, expected) => {
-  m.recurringPayment.findFirst.mockResolvedValue({
-    startDate: new Date(startDate),
-    nextDueDate: new Date(nextDueDate),
-    endDate: endDate && new Date(endDate),
-    active,
-  });
+  ['already running', '2026-01-10', '2026-04-10'],
+  ['due today', '2026-01-18', '2026-04-18'],
+  ['yet to make its first payment', '2026-05-10', '2026-06-10'],
+])('moves a schedule that is %s past today', async (_, startDate, expected) => {
+  m.recurringPayment.findFirst.mockResolvedValue({ startDate: new Date(startDate) });
   await updateRecurringPayment(id, input);
   expect(m.recurringPayment.update.mock.calls[0][0].data.nextDueDate).toEqual(new Date(expected));
   expect(m.transaction.update).not.toHaveBeenCalled();
 });
 
 it('leaves the next date alone on pause and moves it forward on resume', async () => {
-  m.recurringPayment.findFirst.mockResolvedValue({
-    ...input,
-    startDate: new Date('2026-01-10'),
-    nextDueDate: new Date('2026-02-10'),
-    active: false,
-  });
+  m.recurringPayment.findFirst.mockResolvedValue({ ...input, startDate: new Date('2026-01-10') });
   await setRecurringPaymentActive(id, false);
   await setRecurringPaymentActive(id, true);
   const [[paused], [resumed]] = m.recurringPayment.update.mock.calls;

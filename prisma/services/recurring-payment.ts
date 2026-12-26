@@ -12,28 +12,6 @@ import { getNextDueDate } from '@/lib/recurring-payments';
 import { type RecurringPaymentInput, recurringPaymentSchema } from '@/lib/validations';
 
 /**
- * Works out the next due date of an existing schedule under a new rhythm.
- * Never repeats the first payment, keeps what is still owed, and skips dates missed while paused or ended.
- *
- * @param schedule - The schedule as currently stored.
- * @param rhythm - The interval and unit to follow from now on.
- * @returns The next due date.
- */
-function recalculateNextDueDate(
-  { startDate, nextDueDate, endDate, active }: RecurringPayment,
-  { interval, unit }: Pick<RecurringPayment, 'interval' | 'unit'>,
-) {
-  const today = new Date(new Date().setUTCHours(0, 0, 0, 0));
-  const dayBefore = (date: Date) => new Date(date.getTime() - 86_400_000);
-  const isRunning = active && (!endDate || endDate >= nextDueDate);
-
-  let after = startDate > today ? startDate : today;
-  if (nextDueDate <= today) after = dayBefore(isRunning ? nextDueDate : today);
-
-  return getNextDueDate({ startDate, interval, unit }, after);
-}
-
-/**
  * Starts a repeating payment from one of the signed-in user's transactions.
  *
  * @param transactionId - The transaction that is the first payment.
@@ -101,9 +79,13 @@ export async function updateRecurringPayment(
   const endDate = parsed.endDate ? new Date(parsed.endDate) : null;
   if (endDate && endDate <= existing.startDate) return { error: 'The end date must be after the first payment.' };
 
+  // After today, and never the first payment again.
+  const after = new Date(Math.max(existing.startDate.getTime(), new Date().setUTCHours(0, 0, 0, 0)));
+  const nextDueDate = getNextDueDate({ ...parsed, startDate: existing.startDate }, after);
+
   const schedule = await db.recurringPayment.update({
     where: { id },
-    data: { ...parsed, endDate, nextDueDate: recalculateNextDueDate(existing, parsed), updatedById: user.id },
+    data: { ...parsed, endDate, nextDueDate, updatedById: user.id },
   });
   revalidatePath('/', 'layout');
   return schedule;
@@ -124,9 +106,11 @@ export async function setRecurringPaymentActive(id: string, active: boolean): Pr
   const existing = await db.recurringPayment.findFirst({ where: { id, userId: user.id } });
   if (!existing) return { error: 'That repeating payment could not be found.' };
 
+  const after = new Date(Math.max(existing.startDate.getTime(), new Date().setUTCHours(0, 0, 0, 0)));
+
   const schedule = await db.recurringPayment.update({
     where: { id },
-    data: { active, ...(active && { nextDueDate: recalculateNextDueDate(existing, existing) }), updatedById: user.id },
+    data: { active, ...(active && { nextDueDate: getNextDueDate(existing, after) }), updatedById: user.id },
   });
   revalidatePath('/', 'layout');
   return schedule;
