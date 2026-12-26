@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { createAccount, deleteAccount, updateAccount } from '@/prisma/services/account';
 
@@ -56,12 +55,8 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const result = account ? await updateAccount(account.id, values) : await createAccount(values);
-      if (toastResult(result, { success: account ? 'Account saved' : 'Account added' })) onClose();
-    } catch {
-      toast.error('Something went wrong. Please try again.');
-    }
+    const result = account ? await updateAccount(account.id, values) : await createAccount(values);
+    if (toastResult(result, { success: account ? 'Account saved' : 'Account added' })) onClose();
   });
 
   return (
@@ -119,13 +114,9 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
               description="It disappears from your accounts. Past transactions still show it, and debit cards that use it need a new account."
               successMessage="Account deleted"
               onConfirm={async () => {
-                try {
-                  const result = await deleteAccount(account.id);
-                  if (!isErrorType(result)) onClose();
-                  return result;
-                } catch {
-                  return { error: 'Something went wrong. Please try again.' };
-                }
+                const result = await deleteAccount(account.id);
+                if (!isErrorType(result)) onClose();
+                return result;
               }}
             />
           )}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { ErrorToaster } from '@/components/features/error-toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {children}
           <Toaster position="bottom-right" />
+          <ErrorToaster />
         </ThemeProvider>
       </body>
     </html>

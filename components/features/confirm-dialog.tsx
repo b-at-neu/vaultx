@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
 import { Loader2 } from 'lucide-react';
 
@@ -63,16 +63,20 @@ export function ConfirmDialog<T>({
   onOpenChange: controlledOnOpenChange,
 }: Props<T>) {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
   const isOpen = controlledOpen ?? internalOpen;
   const setOpen = (val: boolean) => (controlledOnOpenChange ?? setInternalOpen)(val);
 
-  const handleConfirm = () => {
-    startTransition(async () => {
+  // Not a transition: a thrown action must reach the global error handler and leave the page in place.
+  const handleConfirm = async () => {
+    setPending(true);
+    try {
       const result = await onConfirm();
       if (toastResult(result, { success: successMessage, onUndo })) setOpen(false);
-    });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
