@@ -1,16 +1,18 @@
 import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
 import { TransactionDetails } from '@/app/(app)/transactions/transaction-details';
-import {
-  SplitSummary,
-  TransactionBadge,
-  TransactionSubtitle,
-  transactionTitle,
-} from '@/app/(app)/transactions/transaction-fields';
 import { TransactionRow } from '@/app/(app)/transactions/transaction-row';
 
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 
 import { FormattedDate } from '@/components/features/formatted-date';
+import {
+  PaidWith,
+  SplitSummary,
+  TransactionBadge,
+  TransactionSubtitle,
+  categoryNames,
+  transactionTitle,
+} from '@/components/features/transaction-fields';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DialogTrigger } from '@/components/ui/dialog';
@@ -58,16 +60,10 @@ export function TransactionTable({ transactions }: { transactions: ViewerTransac
                 <TransactionBadge type={transaction.type} />
               </TableCell>
               <TableCell className="hidden whitespace-normal md:table-cell">
-                {[...new Set(transaction.splits.flatMap(({ categories }) => categories.map(({ name }) => name)))].join(
-                  ', ',
-                ) || '—'}
+                {categoryNames(transaction) || '—'}
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                {transaction.type === 'SETTLEMENT' && !transaction.paidBy.isYou
-                  ? transaction.toAccount
-                    ? `Into ${transaction.toAccount.name}`
-                    : '—'
-                  : ((transaction.card ?? transaction.account)?.name ?? '—')}
+                <PaidWith transaction={transaction} />
               </TableCell>
               <TableCell className="hidden md:table-cell">
                 <SplitSummary transaction={transaction} />

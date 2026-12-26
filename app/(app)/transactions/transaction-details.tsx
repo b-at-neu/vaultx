@@ -1,11 +1,11 @@
 import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
-import { TransactionBadge, repeatLabel, transactionTitle } from '@/app/(app)/transactions/transaction-fields';
 
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 
 import { Money } from '@/lib/money';
 
 import { FormattedDate } from '@/components/features/formatted-date';
+import { TransactionBadge, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 

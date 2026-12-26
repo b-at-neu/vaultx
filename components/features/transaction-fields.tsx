@@ -17,6 +17,19 @@ export function repeatLabel({ interval, unit }: NonNullable<ViewerTransaction['r
   return { DAY: 'Daily', WEEK: 'Weekly', MONTH: 'Monthly', YEAR: 'Yearly' }[unit];
 }
 
+export function categoryNames({ splits }: ViewerTransaction) {
+  return [...new Set(splits.flatMap(({ categories }) => categories.map(({ name }) => name)))].join(', ');
+}
+
+export function PaidWith({
+  transaction: { type, paidBy, card, account, toAccount },
+}: {
+  transaction: ViewerTransaction;
+}) {
+  if (type === 'SETTLEMENT' && !paidBy.isYou) return toAccount ? `Into ${toAccount.name}` : '—';
+  return (card ?? account)?.name ?? '—';
+}
+
 export function TransactionSubtitle({ transaction }: { transaction: ViewerTransaction }) {
   const { type, paidBy, vendor, description, account, toAccount, card, recurringPayment, notes } = transaction;
   if (type === 'SETTLEMENT') return description;
