@@ -11,30 +11,41 @@ import {
 
 describe('transactionSchema', () => {
   const id = (n: number) => `01970000-0000-7000-8000-00000000000${n}`;
-  const base = { description: 'Lunch', amount: 100, currency: 'USD', transactionDate: '2026-03-01', notes: '' };
+  const base = {
+    description: 'Lunch',
+    amount: 100,
+    currency: 'USD',
+    transactionDate: '2026-03-01',
+    notes: '',
+    paidById: null,
+    vendorId: null,
+    cardId: null,
+    accountId: null,
+    toAccountId: null,
+    toAmount: null,
+    merchantAmount: null,
+    merchantCurrency: null,
+    splits: [],
+  };
   const splits = [{ personId: id(1), amount: 100, description: null, categoryIds: [] }];
-  const paid = { paidById: id(2), cardId: null, accountId: null, splits };
-  const purchase = { ...paid, vendorId: null, merchantAmount: null, merchantCurrency: null };
-  const expense = { ...base, ...purchase, type: 'EXPENSE' };
-  const transfer = { ...base, type: 'TRANSFER', accountId: id(3), toAccountId: id(4), cardId: null, toAmount: null };
-  const adjustment = { ...base, type: 'ADJUSTMENT', notes: 'Fix', accountId: id(3), cardId: null };
+  const expense = { ...base, type: 'EXPENSE', paidById: id(2), splits };
+  const transfer = { ...base, type: 'TRANSFER', accountId: id(3), toAccountId: id(4) };
+  const adjustment = { ...base, type: 'ADJUSTMENT', notes: 'Fix', accountId: id(3) };
 
   it.each([
     expense,
     { ...expense, type: 'REFUND' },
-    { ...base, ...paid, type: 'INCOME' },
+    { ...expense, type: 'INCOME' },
     transfer,
     { ...adjustment, amount: -100 },
-    { ...base, type: 'SETTLEMENT', paidById: id(2), accountId: null, toAccountId: null, splits },
+    { ...expense, type: 'SETTLEMENT' },
   ])('accepts a valid $type', (input) => {
     expect(transactionSchema.safeParse(input).error).toBeUndefined();
   });
 
-  it('strips fields the type does not allow and blanks empty notes', () => {
+  it('blanks fields the type does not use and empty notes', () => {
     const parsed = transactionSchema.parse({ ...transfer, vendorId: id(5), splits });
-    expect(parsed).not.toHaveProperty('vendorId');
-    expect(parsed).not.toHaveProperty('splits');
-    expect(parsed.notes).toBeNull();
+    expect(parsed).toMatchObject({ vendorId: null, splits: [], notes: null });
   });
 
   it.each([

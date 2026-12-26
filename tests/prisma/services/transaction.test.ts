@@ -36,20 +36,25 @@ const person = (personId: string, linkedUserId: string | null = null) => ({
   deletedAt: null,
 });
 const split = (personId: string, amount = 100) => ({ personId, amount, description: null, categoryIds: [] });
-const base = { description: 'Lunch', amount: 100, currency: 'USD', transactionDate: '2026-03-01', notes: null };
-const expense = {
-  ...base,
-  type: 'EXPENSE' as const,
-  paidById: ME,
+const base = {
+  description: 'Lunch',
+  amount: 100,
+  currency: 'USD',
+  transactionDate: '2026-03-01',
+  notes: null,
+  paidById: null,
+  vendorId: null,
   cardId: null,
   accountId: null,
-  vendorId: null,
+  toAccountId: null,
+  toAmount: null,
   merchantAmount: null,
   merchantCurrency: null,
-  splits: [split(FRIEND)],
+  splits: [],
 };
-const transfer = { ...base, type: 'TRANSFER' as const, accountId: ACCOUNT, toAccountId: null, cardId: CREDIT };
-const stored = { ...expense, id: TX, toAccountId: null, splits: [] };
+const expense = { ...base, type: 'EXPENSE' as const, paidById: ME, splits: [split(FRIEND)] };
+const transfer = { ...base, type: 'TRANSFER' as const, accountId: ACCOUNT, cardId: CREDIT };
+const stored = { ...expense, id: TX, splits: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -134,7 +139,7 @@ describe('updateTransaction', () => {
   });
 
   it('keeps the account a linked receiver chose', async () => {
-    const settlement = { ...base, type: 'SETTLEMENT' as const, paidById: ME, accountId: null, toAccountId: null };
+    const settlement = { ...base, type: 'SETTLEMENT' as const, paidById: ME };
     m.db.transaction.findFirst.mockResolvedValue({
       ...stored,
       type: 'SETTLEMENT',
