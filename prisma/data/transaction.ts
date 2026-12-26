@@ -75,7 +75,7 @@ export type ViewerTransaction = Awaited<ReturnType<typeof listTransactions>>[num
  * Lists the transactions a user can see: their own, and others' with a split for them.
  *
  * @param userId - The id of the viewing user.
- * @param filters - Optional search text, type tab, `YYYY-MM` month, and card or account id.
+ * @param filters - Optional search text, type tab, `YYYY-MM` month, card or account id, and result limit.
  * @returns The transactions, newest first, with private fields hidden.
  */
 export async function listTransactions(
@@ -85,11 +85,13 @@ export async function listTransactions(
     type,
     month,
     cardOrAccountId,
+    limit,
   }: {
     search?: string;
     type?: 'spending' | 'income' | 'transfers' | 'shared';
     month?: string;
     cardOrAccountId?: string;
+    limit?: number;
   } = {},
 ) {
   const filters: Prisma.TransactionWhereInput[] = [
@@ -134,6 +136,7 @@ export async function listTransactions(
         splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
       },
       orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }],
+      take: limit,
     })
   ).map((row) => toViewerTransaction(row, userId));
 }

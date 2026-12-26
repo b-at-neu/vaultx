@@ -142,6 +142,12 @@ it('scopes search and card or account filters to the viewer', async () => {
   expect(cardOrAccount.OR).toEqual([{ card: owned }, { account: owned }, { toAccount: owned }]);
 });
 
+it('passes the limit on as take', async () => {
+  await listTransactions('viewer', { limit: 5 });
+
+  expect(db.transaction.findMany.mock.calls[0][0].take).toBe(5);
+});
+
 it('ends a December month range in the next year', async () => {
   await listTransactions('viewer', { month: '2026-12' });
 
