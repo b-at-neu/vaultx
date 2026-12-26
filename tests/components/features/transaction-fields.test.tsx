@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SplitSummary } from '@/app/(app)/transactions/transaction-fields';
 import { expect, it } from 'vitest';
+
+import { SplitSummary } from '@/components/features/transaction-fields';
 
 const you = { id: 'me', name: 'Sam', isYou: true };
 const alex = { id: 'alex', name: 'Alex', isYou: false };
