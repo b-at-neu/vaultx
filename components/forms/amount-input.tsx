@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 
-import { digitsFor, minorUnitsToDecimalString, parseCurrency } from '@/lib/money';
+import currencies from '@/lib/currencies.json';
+import { parseCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 /** Large currency-aware amount field whose value is an integer in minor units, or `null` while empty. */
@@ -17,13 +18,14 @@ export function AmountInput({
   React.ComponentProps<'input'>,
   'value' | 'onChange' | 'type' | 'defaultValue'
 >) {
-  const toText = (amount: number | null) => (amount === null ? '' : minorUnitsToDecimalString(amount, currency));
+  // `parseCurrency` below rejects unknown currencies.
+  const digits = currencies.find(({ code }) => code === currency)?.digits ?? 0;
+  const toText = (amount: number | null) => (amount === null ? '' : (amount / 10 ** digits).toFixed(digits));
   const [text, setText] = useState(() => toText(value));
 
   // Follows changes made by the parent, such as a form reset or another currency.
   if (parseCurrency(text, currency) !== value) setText(toText(value));
 
-  const digits = digitsFor(currency);
   const allowed = new RegExp(digits === 0 ? '^\\d*$' : `^\\d*(\\.\\d{0,${digits}})?$`);
   // A fixed locale keeps the server and client renders identical.
   const symbol = new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
