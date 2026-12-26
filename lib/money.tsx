@@ -3,7 +3,33 @@ import currencies from '@/lib/currencies.json';
 /** Currency used when none is specified. */
 export const DEFAULT_CURRENCY = 'USD';
 
-const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
+/**
+ * Looks up how many fraction digits a currency has.
+ *
+ * @param currency - ISO 4217 code.
+ * @returns The number of digits, or `undefined` if the currency is unknown.
+ */
+export const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
+
+/**
+ * Writes an amount given in minor units as a plain decimal string, e.g. `8000` USD becomes `"80.00"`.
+ *
+ * @param amount - Integer amount in minor units.
+ * @param currency - ISO 4217 code that decides the number of fraction digits.
+ * @returns The decimal string, without symbol or thousands separators.
+ * @throws RangeError if the amount is not a safe integer or the currency is unknown.
+ */
+export function minorUnitsToDecimalString(amount: number, currency: string) {
+  if (!Number.isSafeInteger(amount)) throw new RangeError(`Invalid minor-unit amount: ${amount}`);
+  const digits = digitsFor(currency);
+  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
+
+  const sign = amount < 0 ? '-' : '';
+  const padded = Math.abs(amount)
+    .toString()
+    .padStart(digits + 1, '0');
+  return digits === 0 ? sign + padded : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
+}
 
 /**
  * Parses user input such as `"1,234.50"` into an integer amount in minor units, ready for math and storage.
@@ -61,15 +87,8 @@ export function Money({
   locale?: string;
   showSign?: boolean;
 }) {
-  if (!Number.isSafeInteger(amount)) throw new RangeError(`Invalid minor-unit amount: ${amount}`);
+  const decimal = minorUnitsToDecimalString(amount, currency);
   const digits = digitsFor(currency);
-  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
-
-  const sign = amount < 0 ? '-' : '';
-  const padded = Math.abs(amount)
-    .toString()
-    .padStart(digits + 1, '0');
-  const decimal = digits === 0 ? sign + padded : `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
 
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
