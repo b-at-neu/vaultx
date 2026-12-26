@@ -37,6 +37,14 @@ describe('SplitEditor', () => {
     expect(markup).not.toContain('Amount for');
   });
 
+  it('is not fully assigned while an amount is empty', () => {
+    const text = textOf(render([split('me', 5000), split('alex', 3000), split('sam', NaN)]));
+
+    expect(text).toContain('$0.00 left');
+    expect(text).not.toContain('All assigned');
+    expect(text).not.toContain('owe');
+  });
+
   it.each([
     [2000, '$20.00 left'],
     [4500, '$5.00 over'],

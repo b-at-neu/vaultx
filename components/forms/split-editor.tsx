@@ -44,6 +44,7 @@ export function SplitEditor({
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? 'Someone';
 
   const assigned = value.reduce((sum, { amount }) => sum + (amount || 0), 0);
+  const complete = assigned === total && value.every(({ amount }) => !Number.isNaN(amount));
   const even = isSplitEvenly(value, total);
   const money = (amount: number) => (Number.isNaN(amount) ? '—' : <Money amount={amount} currency={currency} />);
   const blankSplit = { description: null, categoryIds: [] };
@@ -84,24 +85,24 @@ export function SplitEditor({
               </span>
             ))}
             {othersOweYou &&
-              assigned === total &&
+              complete &&
               (others.length === 1 ? ` (${nameOf(others[0].personId)} owes you)` : ' (they owe you)')}
           </p>
         )}
 
-        {(advanced || assigned !== total) && (
+        {(advanced || !complete) && (
           <p aria-live="polite" className="flex flex-wrap justify-between gap-2 text-sm">
             <span>
               Assigned {money(assigned)} of {money(total)}
             </span>
-            {assigned === total ? (
+            {complete ? (
               <span className="flex items-center gap-1">
                 <Check aria-hidden={true} className="size-4" />
                 All assigned
               </span>
             ) : (
               <span className="text-destructive">
-                {money(Math.abs(total - assigned))} {assigned < total ? 'left' : 'over'}
+                {money(Math.abs(total - assigned))} {assigned > total ? 'over' : 'left'}
               </span>
             )}
           </p>
@@ -142,7 +143,7 @@ export function SplitEditor({
                     currency={currency}
                     aria-label={`Amount for ${split.personId === selfId ? 'you' : nameOf(split.personId)} in ${currency}`}
                     aria-invalid={ariaInvalid}
-                    className="h-9 text-sm font-normal md:text-sm"
+                    className="h-9 text-base font-normal md:text-sm"
                   />
                 </div>
               </div>
