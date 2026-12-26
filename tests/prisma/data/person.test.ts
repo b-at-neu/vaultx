@@ -27,3 +27,15 @@ it('nets debts with a linked person and hides their notes', async () => {
   expect(history.map(({ balance }) => balance)).toEqual([5, 30, 40]);
   expect(history.map(({ notes }) => notes)).toEqual([null, 'private', 'private']);
 });
+
+it('marks only payments on a schedule that is not deleted as recurring', async () => {
+  db.person.findMany.mockResolvedValue([alex]);
+  db.transaction.findMany.mockResolvedValue([
+    { ...transaction('EXPENSE', me, alex, 40), recurringPayment: { deletedAt: null } },
+    { ...transaction('REFUND', me, alex, 10), recurringPayment: { deletedAt: new Date('2026-04-01') } },
+  ]);
+
+  const [{ history }] = await listPeople('viewer');
+
+  expect(history.map(({ isRecurring }) => isRecurring)).toEqual([false, true]);
+});

@@ -22,7 +22,7 @@ export async function listPeople(userId: string) {
         type: { in: ['EXPENSE', 'SETTLEMENT', 'REFUND', 'INCOME'] },
         OR: [{ paidBy: me }, { splits: { some: { person: me } } }],
       },
-      include: { paidBy: true, splits: { include: { person: true } } },
+      include: { paidBy: true, recurringPayment: true, splits: { include: { person: true } } },
       orderBy: [{ transactionDate: 'asc' }, { id: 'asc' }],
     }),
   ]);
@@ -70,7 +70,7 @@ export async function listPeople(userId: string) {
         effect,
         balance,
         notes: isOwner ? transaction.notes : null,
-        isRecurring: isOwner && !!transaction.recurringPaymentId,
+        isRecurring: isOwner && !!transaction.recurringPayment && !transaction.recurringPayment.deletedAt,
       };
     });
 

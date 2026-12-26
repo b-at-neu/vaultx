@@ -62,9 +62,9 @@ export function toViewerTransaction(
       merchantAmount: null,
       merchantCurrency: null,
       toAmount: null,
-      recurringPayment: null,
-      recurringPaymentId: null,
     }),
+    // A deleted schedule keeps its link to past payments, which no longer repeat.
+    ...((!isOwner || row.recurringPayment?.deletedAt) && { recurringPayment: null, recurringPaymentId: null }),
   };
 }
 

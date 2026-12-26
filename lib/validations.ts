@@ -139,6 +139,17 @@ export const budgetSchema = z.object({
 
 export type BudgetInput = z.infer<typeof budgetSchema>;
 
+export const recurringPaymentSchema = z.object({
+  interval: z
+    .int('Enter a whole number from 1 to 365.')
+    .min(1, 'Enter a whole number from 1 to 365.')
+    .max(365, 'Enter a whole number from 1 to 365.'),
+  unit: z.enum(['DAY', 'WEEK', 'MONTH', 'YEAR'], 'Choose how often it repeats.'),
+  endDate: z.iso.date('Choose a valid date.').nullable(),
+});
+
+export type RecurringPaymentInput = z.infer<typeof recurringPaymentSchema>;
+
 // Amounts are whole minor units, stored in 32-bit integer columns.
 export const transactionSchema = z
   .object({
