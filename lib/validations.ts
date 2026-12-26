@@ -117,3 +117,22 @@ export const personSchema = z.object({
 });
 
 export type PersonInput = z.infer<typeof personSchema>;
+
+export const budgetSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a budget name.')
+    .max(100, 'Name must be 100 characters or fewer.')
+    .transform((s) => s.replace(/\s+/g, ' ')),
+  categoryId: z.uuid('Choose a category.').nullable(),
+  period: z.enum(['WEEK', 'MONTH', 'YEAR'], 'Choose a period.'),
+  currency: currencyCode,
+  amount: z
+    .int('Enter a limit greater than zero.')
+    .positive('Enter a limit greater than zero.')
+    .max(2_147_483_647, 'That limit is too large.'),
+  date: z.iso.date('Choose a valid date.'),
+});
+
+export type BudgetInput = z.infer<typeof budgetSchema>;
