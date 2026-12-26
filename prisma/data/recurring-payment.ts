@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { toViewerTransaction, transactionInclude } from '@/prisma/data/transaction';
+import { toViewerTransaction } from '@/prisma/data/transaction';
 
 import { db } from '@/lib/db';
 import { totalByCurrency } from '@/lib/money';
@@ -20,7 +20,19 @@ export async function getRecurringPayments(userId: string) {
     db.recurringPayment.findMany({
       where: { userId },
       include: {
-        transactions: { include: transactionInclude, orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }], take: 1 },
+        transactions: {
+          include: {
+            paidBy: true,
+            vendor: true,
+            card: true,
+            account: true,
+            toAccount: true,
+            recurringPayment: true,
+            splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
+          },
+          orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }],
+          take: 1,
+        },
       },
       orderBy: { nextDueDate: 'asc' },
     }),
