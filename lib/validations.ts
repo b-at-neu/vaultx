@@ -138,11 +138,6 @@ export const budgetSchema = z.object({
 export type BudgetInput = z.infer<typeof budgetSchema>;
 
 // Amounts are whole minor units, stored in 32-bit integer columns.
-const positiveAmount = z
-  .int('Enter a valid amount.')
-  .positive('Enter an amount above zero.')
-  .max(2_147_483_647, 'Amount is too large.');
-
 export const transactionSchema = z
   .object({
     type: z.enum(['EXPENSE', 'REFUND', 'INCOME', 'TRANSFER', 'ADJUSTMENT', 'SETTLEMENT']),
@@ -168,14 +163,25 @@ export const transactionSchema = z
     cardId: z.uuid('Choose a card.').nullable(),
     accountId: z.uuid('Choose an account.').nullable(),
     toAccountId: z.uuid('Choose an account.').nullable(),
-    toAmount: positiveAmount.nullable(),
-    merchantAmount: positiveAmount.nullable(),
+    toAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
+    merchantAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
     merchantCurrency: currencyCode.nullable(),
     splits: z.array(
       z.object({
         id: z.uuid().optional(),
         personId: z.uuid('Choose a person.'),
-        amount: positiveAmount,
+        amount: z
+          .int('Enter a valid amount.')
+          .positive('Enter an amount above zero.')
+          .max(2_147_483_647, 'Amount is too large.'),
         description: z
           .string()
           .trim()
