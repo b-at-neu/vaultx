@@ -3,11 +3,31 @@ import { describe, expect, it } from 'vitest';
 import {
   categorySchema,
   loginSchema,
+  paybackSchema,
   personSchema,
   signUpSchema,
   transactionSchema,
   vendorSchema,
 } from '@/lib/validations';
+
+describe('paybackSchema', () => {
+  const base = {
+    youPaid: true,
+    amount: 100,
+    currency: 'USD',
+    transactionDate: '2026-01-02',
+    accountId: null,
+    description: 'Payback',
+  };
+
+  it('rejects zero and NaN amounts', () => {
+    expect(paybackSchema.safeParse(base).success).toBe(true);
+    expect(paybackSchema.safeParse({ ...base, amount: 0 }).error?.issues[0]?.message).toBe(
+      'Enter an amount above zero.',
+    );
+    expect(paybackSchema.safeParse({ ...base, amount: NaN }).error?.issues[0]?.message).toBe('Enter a valid amount.');
+  });
+});
 
 describe('transactionSchema', () => {
   const id = (n: number) => `01970000-0000-7000-8000-00000000000${n}`;
