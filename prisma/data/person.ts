@@ -1,0 +1,105 @@
+import 'server-only';
+
+import { db } from '@/lib/db';
+import { totalByCurrency } from '@/lib/money';
+
+/**
+ * Lists a user's people with what each owes them per currency and the transactions behind it.
+ *
+ * @param userId - The id of the viewing user.
+ * @returns The people ordered by name, with balances and history (newest first) in minor units, positive when they owe the user.
+ */
+export async function listPeople(userId: string) {
+  const me = { linkedUserId: userId, unlinkedAt: null };
+  const [people, transactions] = await Promise.all([
+    db.person.findMany({
+      // A plain `not` would also drop the people who were never linked.
+      where: { userId, OR: [{ linkedUserId: null }, { linkedUserId: { not: userId } }] },
+      orderBy: { name: 'asc' },
+    }),
+    db.transaction.findMany({
+      where: {
+        type: { in: ['EXPENSE', 'SETTLEMENT', 'REFUND', 'INCOME'] },
+        OR: [{ paidBy: me }, { splits: { some: { person: me } } }],
+      },
+      include: { paidBy: true, splits: { include: { person: true } } },
+      orderBy: [{ transactionDate: 'asc' }, { id: 'asc' }],
+    }),
+  ]);
+
+  const debts = transactions.flatMap((transaction) => {
+    const sign = transaction.type === 'REFUND' || transaction.type === 'INCOME' ? -1 : 1;
+    return transaction.splits.flatMap((split) => {
+      // A party is the linked user while the link is active, otherwise the Person itself.
+      const [payer, debtor] = [transaction.paidBy, split.person].map(({ id, linkedUserId, unlinkedAt }) =>
+        linkedUserId && !unlinkedAt ? linkedUserId : id,
+      );
+      if (payer === debtor || (payer !== userId && debtor !== userId)) return [];
+      const paidByYou = payer === userId;
+      const effect = (paidByYou ? sign : -sign) * split.amount;
+      return { transaction, paidByYou, party: paidByYou ? debtor : payer, effect };
+    });
+  });
+
+  return people.map(({ id, name, email, linkedUserId, unlinkedAt }) => {
+    const isLinked = !!linkedUserId && !unlinkedAt;
+    const party = isLinked ? linkedUserId : id;
+
+    const rows = new Map<string, (typeof debts)[number]>();
+    for (const debt of debts)
+      if (debt.party === party)
+        rows.set(debt.transaction.id, { ...debt, effect: debt.effect + (rows.get(debt.transaction.id)?.effect ?? 0) });
+
+    const running = new Map<string, number>();
+    const history = [...rows.values()].map(({ transaction, paidByYou, effect }) => {
+      const balance = (running.get(transaction.currency) ?? 0) + effect;
+      running.set(transaction.currency, balance);
+      const isOwner = transaction.userId === userId;
+      // Built field by field so nothing private on someone else's record can leak.
+      return {
+        id: transaction.id,
+        transactionDate: transaction.transactionDate,
+        type: transaction.type,
+        description: transaction.description,
+        currency: transaction.currency,
+        amount: transaction.amount,
+        paidByYou,
+        effect,
+        balance,
+        notes: isOwner ? transaction.notes : null,
+        isRecurring: isOwner && !!transaction.recurringPaymentId,
+      };
+    });
+
+    return {
+      id,
+      name,
+      email,
+      isLinked,
+      balances: totalByCurrency(history.map(({ currency, effect }) => ({ currency, amount: effect }))).filter(
+        ({ amount }) => amount !== 0,
+      ),
+      history: history.reverse(),
+    };
+  });
+}
+
+/**
+ * Lists the pending requests from other users to link with a user.
+ *
+ * @param user - The signed-in user's `id` and `email`.
+ * @returns Each request's Person id with the requester's name and email, oldest first.
+ */
+export async function listLinkRequests(user: { id: string; email: string }) {
+  return (
+    await db.person.findMany({
+      where: {
+        email: user.email.toLowerCase(),
+        userId: { not: user.id },
+        OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
+      },
+      select: { id: true, user: { select: { name: true, email: true } } },
+      orderBy: { createdAt: 'asc' },
+    })
+  ).map(({ id, user: { name, email } }) => ({ id, name, email }));
+}
