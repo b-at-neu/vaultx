@@ -114,7 +114,7 @@ export function DeleteCategoryButton({ category }: { category: { id: string; nam
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${category.name}`}>
+        <Button variant="ghost" size="icon-sm" className="text-destructive" aria-label={`Delete ${category.name}`}>
           <Trash2 aria-hidden />
         </Button>
       }
