@@ -31,14 +31,12 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type Props = {
+export function PaybackDialog(props: {
   person: { id: string; name: string; isLinked: boolean };
   selfId: string;
   balances: { currency: string; amount: number }[];
   accounts: { id: string; name: string; currency: string }[];
-};
-
-export function PaybackDialog(props: Props) {
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -59,7 +57,19 @@ export function PaybackDialog(props: Props) {
   );
 }
 
-function PaybackForm({ person, selfId, balances, accounts, onClose }: Props & { onClose: () => void }) {
+function PaybackForm({
+  person,
+  selfId,
+  balances,
+  accounts,
+  onClose,
+}: {
+  person: { id: string; name: string; isLinked: boolean };
+  selfId: string;
+  balances: { currency: string; amount: number }[];
+  accounts: { id: string; name: string; currency: string }[];
+  onClose: () => void;
+}) {
   const headline = balances.at(0);
   // Only a linked person can record what they paid.
   const youPaid = person.isLinked || !headline || headline.amount < 0;

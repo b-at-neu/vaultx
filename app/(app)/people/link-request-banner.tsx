@@ -22,10 +22,13 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type Request = { id: string; name: string; email: string };
-type People = { id: string; name: string; email: string | null }[];
-
-export function LinkRequestBanner({ request, people }: { request: Request; people: People }) {
+export function LinkRequestBanner({
+  request,
+  people,
+}: {
+  request: { id: string; name: string; email: string };
+  people: { id: string; name: string; email: string | null }[];
+}) {
   const [open, setOpen] = useState(false);
   const [declining, startDecline] = useTransition();
 
@@ -68,7 +71,15 @@ export function LinkRequestBanner({ request, people }: { request: Request; peopl
   );
 }
 
-function AcceptForm({ request, people, onClose }: { request: Request; people: People; onClose: () => void }) {
+function AcceptForm({
+  request,
+  people,
+  onClose,
+}: {
+  request: { id: string; name: string; email: string };
+  people: { id: string; name: string; email: string | null }[];
+  onClose: () => void;
+}) {
   const [personId, setPersonId] = useState(
     () =>
       (
