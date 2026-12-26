@@ -163,7 +163,11 @@ function CardForm({ accounts, card, onClose }: Props & { onClose: () => void }) 
                   </SelectContent>
                 </Select>
                 {drawableAccounts.length === 0 && (
-                  <FormDescription>Add an account first. A debit card needs one.</FormDescription>
+                  <FormDescription>
+                    {card
+                      ? `Add a ${card.currency} account first. This card needs one.`
+                      : 'Add an account first. A debit card needs one.'}
+                  </FormDescription>
                 )}
                 <FormMessage />
               </FormItem>
