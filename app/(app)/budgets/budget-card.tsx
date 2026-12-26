@@ -1,0 +1,75 @@
+import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
+import {
+  BudgetProgress,
+  ConversionNotes,
+  budgetStatus,
+  budgetSubtitle,
+  cycleName,
+} from '@/app/(app)/budgets/budget-progress';
+
+import type { listBudgets } from '@/prisma/data/budget';
+
+import { Money } from '@/lib/money';
+import { cn } from '@/lib/utils';
+
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+
+export function BudgetCard({
+  budget,
+  month,
+}: {
+  budget: Awaited<ReturnType<typeof listBudgets>>[number];
+  month: string;
+}) {
+  const { id, name, period, currency, cycle } = budget;
+  const { spent, limit } = cycle;
+  const status = budgetStatus(spent, limit);
+  const daysToGo = (cycle.end.getTime() - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000;
+
+  return (
+    <Card className="has-[a:focus-visible]:ring-ring/50 relative gap-3 px-5 py-4 has-[a:focus-visible]:ring-[3px]">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">{name}</h2>
+          <p className="text-muted-foreground text-xs">{budgetSubtitle(budget)}</p>
+        </div>
+        {
+          {
+            'on-track': (
+              <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">On track</Badge>
+            ),
+            close: (
+              <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300">Close</Badge>
+            ),
+            over: <Badge className="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">Over</Badge>,
+          }[status]
+        }
+      </div>
+      <p className="text-muted-foreground text-sm">
+        <span
+          className={cn(
+            'text-2xl font-semibold',
+            status === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
+          )}
+        >
+          <Money amount={spent} currency={currency} />
+        </span>{' '}
+        of <Money amount={limit} currency={currency} />
+      </p>
+      <BudgetProgress spent={spent} limit={limit} />
+      <div className="mt-auto flex items-end justify-between gap-2">
+        <div>
+          <p className="text-muted-foreground text-xs">
+            <Money amount={Math.abs(limit - spent)} currency={currency} /> {spent > limit ? 'over' : 'left'}
+            {cycle.status === 'current'
+              ? ` · ${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go`
+              : period === 'WEEK' && ` · week of ${cycleName(cycle.start, period)}`}
+          </p>
+          <ConversionNotes converted={cycle.converted} unconverted={cycle.unconverted} />
+        </div>
+        <BudgetHistoryLink id={id} name={name} month={month} />
+      </div>
+    </Card>
+  );
+}
