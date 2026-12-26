@@ -283,3 +283,17 @@ export const transactionSchema = z
   });
 
 export type TransactionInput = z.infer<typeof transactionSchema>;
+
+export const transactionFormSchema = z
+  .object({
+    transaction: transactionSchema,
+    // Cash has no card or account either, so this tells it apart from "not chosen".
+    paidWithChosen: z.boolean().refine(Boolean, 'Choose a card, an account or cash.'),
+    repeats: recurringPaymentSchema.nullable(),
+  })
+  .refine(({ transaction, repeats }) => !repeats?.endDate || repeats.endDate > transaction.transactionDate, {
+    path: ['repeats', 'endDate'],
+    message: 'The end date must be after the first payment.',
+  });
+
+export type TransactionFormInput = z.infer<typeof transactionFormSchema>;
