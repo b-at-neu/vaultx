@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Loader2, LogOut } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { signOut } from '@/prisma/services/auth-actions';
 import { updateEmail, updateName } from '@/prisma/services/user';
@@ -54,15 +53,11 @@ export function ProfileNameForm({ name }: { name: string }) {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const result = await updateName(values.name);
-      if (result) toastResult(result);
-      else {
-        toastResult(undefined, { success: 'Saved' });
-        form.reset(values);
-      }
-    } catch {
-      toast.error('Something went wrong. Please try again.');
+    const result = await updateName(values.name);
+    if (result) toastResult(result);
+    else {
+      toastResult(undefined, { success: 'Saved' });
+      form.reset(values);
     }
   });
 
@@ -104,15 +99,11 @@ export function ProfileEmailForm({ email }: { email: string }) {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const result = await updateEmail(values.email);
-      if (result) toastResult(result);
-      else {
-        toastResult(undefined, { success: 'Saved' });
-        form.reset(values);
-      }
-    } catch {
-      toast.error('Something went wrong. Please try again.');
+    const result = await updateEmail(values.email);
+    if (result) toastResult(result);
+    else {
+      toastResult(undefined, { success: 'Saved' });
+      form.reset(values);
     }
   });
 

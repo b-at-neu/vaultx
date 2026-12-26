@@ -5,7 +5,6 @@ import { type Resolver, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Plus } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { createCard, deleteCard, updateCard } from '@/prisma/services/card';
 
@@ -68,12 +67,8 @@ function CardForm({ accounts, card, onClose }: Props & { onClose: () => void }) 
   const drawableAccounts = card ? accounts.filter(({ currency }) => currency === card.currency) : accounts;
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const result = card ? await updateCard(card.id, values) : await createCard(values);
-      if (toastResult(result, { success: card ? 'Card saved' : 'Card added' })) onClose();
-    } catch {
-      toast.error('Something went wrong. Please try again.');
-    }
+    const result = card ? await updateCard(card.id, values) : await createCard(values);
+    if (toastResult(result, { success: card ? 'Card saved' : 'Card added' })) onClose();
   });
 
   return (
@@ -186,13 +181,9 @@ function CardForm({ accounts, card, onClose }: Props & { onClose: () => void }) 
               description="It disappears from your cards. Past transactions still show it."
               successMessage="Card deleted"
               onConfirm={async () => {
-                try {
-                  const result = await deleteCard(card.id);
-                  if (!isErrorType(result)) onClose();
-                  return result;
-                } catch {
-                  return { error: 'Something went wrong. Please try again.' };
-                }
+                const result = await deleteCard(card.id);
+                if (!isErrorType(result)) onClose();
+                return result;
               }}
             />
           )}

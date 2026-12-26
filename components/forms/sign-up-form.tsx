@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UserPlus } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { signUp } from '@/prisma/services/auth-actions';
 
@@ -22,12 +21,8 @@ export function SignUpForm() {
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const result = await signUp(values);
-      if (result) toastResult(result);
-    } catch {
-      toast.error('Something went wrong. Please try again.');
-    }
+    const result = await signUp(values);
+    if (result) toastResult(result);
   });
 
   return (
