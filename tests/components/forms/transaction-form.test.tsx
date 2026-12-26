@@ -17,8 +17,9 @@ it('starts as an expense in the simple view', () => {
     </Dialog>,
   );
 
-  for (const text of ['Expense', 'Income', 'Transfer', 'More', 'What was it for?', 'Paid with', 'Categories'])
+  for (const text of ['Expense', 'Income', 'Transfer', 'Refund', 'Adjustment', 'What was it for?', 'Paid with'])
     expect(markup).toContain(text);
+  expect(markup).toContain('Categories');
   expect(markup).toContain('Amount in USD');
   expect(markup).toContain('Advanced options');
   expect(markup).not.toContain('Paid by');

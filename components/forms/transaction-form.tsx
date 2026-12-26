@@ -33,13 +33,6 @@ import { SplitEditor } from '@/components/forms/split-editor';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,6 +119,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
   const { type, amount, currency, paidById, cardId, accountId, toAccountId, merchantCurrency, splits } = transaction;
 
   const move = isMove(type);
+  const showAdvanced = advanced && type !== 'ADJUSTMENT';
   const purchase = type === 'EXPENSE' || type === 'REFUND';
   const youPaid = paidById === selfId;
   const ownSplit = splits.find(({ personId }) => personId === selfId);
@@ -265,9 +259,13 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} noValidate className="grid min-w-0 grid-cols-1 gap-4">
-        <div role="group" aria-label="Type" className="grid grid-cols-4 gap-2">
-          {(['EXPENSE', 'INCOME', 'TRANSFER'] as const).map((option) => (
+      <form
+        onSubmit={submit}
+        noValidate
+        className={cn('grid min-w-0 grid-cols-1 gap-4', showAdvanced && 'md:grid-cols-2 md:gap-x-6')}
+      >
+        <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
             <Button
               key={option}
               type="button"
@@ -278,83 +276,23 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               {typeLabels[option]}
             </Button>
           ))}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant={type === 'REFUND' || type === 'ADJUSTMENT' ? 'default' : 'outline'}>
-                <span className="truncate">
-                  {type === 'REFUND' || type === 'ADJUSTMENT' ? typeLabels[type] : 'More'}
-                </span>
-                <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup value={type} onValueChange={(next) => changeType(next as typeof type)}>
-                <DropdownMenuRadioItem value="REFUND">{typeLabels.REFUND}</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="ADJUSTMENT">{typeLabels.ADJUSTMENT}</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
 
-        <FormField
-          control={form.control}
-          name="transaction.amount"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <AmountInput
-                  ref={field.ref}
-                  autoFocus
-                  value={Number.isNaN(field.value) ? null : field.value}
-                  onChange={(next) => changeAmount(next ?? NaN)}
-                  onBlur={field.onBlur}
-                  currency={currency}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="transaction.description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>What was it for?</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="Dinner at Nopa"
-                  {...field}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    if (!vendorPicked)
-                      set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
-                  }}
-                />
-              </FormControl>
-              {purchase && !vendorPicked && vendor && (
-                <p className="text-muted-foreground flex items-center gap-1 text-sm">
-                  <Check aria-hidden className="size-4" />
-                  Vendor matched: {vendor.name}
-                </p>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="grid items-start gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <FormField
             control={form.control}
-            name="transaction.transactionDate"
+            name="transaction.amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Date</FormLabel>
                 <FormControl>
-                  <DatePicker
-                    value={parseISO(field.value)}
-                    onChange={(date) => date && field.onChange(format(date, 'yyyy-MM-dd'))}
+                  <AmountInput
+                    ref={field.ref}
+                    autoFocus
+                    value={Number.isNaN(field.value) ? null : field.value}
+                    onChange={(next) => changeAmount(next ?? NaN)}
+                    onBlur={field.onBlur}
+                    currency={currency}
+                    className="py-4"
                   />
                 </FormControl>
                 <FormMessage />
@@ -362,67 +300,137 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
             )}
           />
 
-          {!move && youPaid && (
+          <FormField
+            control={form.control}
+            name="transaction.description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>What was it for?</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Dinner at Nopa"
+                    {...field}
+                    onChange={(event) => {
+                      field.onChange(event);
+                      if (!vendorPicked)
+                        set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
+                    }}
+                  />
+                </FormControl>
+                {purchase && !vendorPicked && vendor && (
+                  <p className="text-muted-foreground flex items-center gap-1 text-sm">
+                    <Check aria-hidden className="size-4" />
+                    Vendor matched: {vendor.name}
+                  </p>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
-              name="paidWithChosen"
-              render={() => (
+              name="transaction.transactionDate"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    {type === 'INCOME' ? 'Received into' : type === 'REFUND' ? 'Refunded to' : 'Paid with'}
-                  </FormLabel>
+                  <FormLabel>Date</FormLabel>
                   <FormControl>
-                    <PaidWithPicker
-                      cards={cards}
-                      accounts={accounts}
-                      value={paidWithChosen ? { cardId, accountId } : null}
-                      onChange={changeSource}
-                      placeholder={type === 'EXPENSE' ? undefined : 'Choose where it went'}
+                    <DatePicker
+                      value={parseISO(field.value)}
+                      onChange={(date) => date && field.onChange(format(date, 'yyyy-MM-dd'))}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          )}
-          {!move && !youPaid && currencyField}
 
-          {type === 'TRANSFER' && (
-            <>
+            {!move && youPaid && (
+              <FormField
+                control={form.control}
+                name="paidWithChosen"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>
+                      {type === 'INCOME' ? 'Received into' : type === 'REFUND' ? 'Refunded to' : 'Paid with'}
+                    </FormLabel>
+                    <FormControl>
+                      <PaidWithPicker
+                        cards={cards}
+                        accounts={accounts}
+                        value={paidWithChosen ? { cardId, accountId } : null}
+                        onChange={changeSource}
+                        placeholder={type === 'EXPENSE' ? undefined : 'Choose where it went'}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {!move && !youPaid && currencyField}
+
+            {type === 'TRANSFER' && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="transaction.accountId"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>From</FormLabel>
+                      <FormControl>
+                        <PaidWithPicker
+                          cash={false}
+                          cards={[]}
+                          accounts={accounts}
+                          value={{ cardId: null, accountId }}
+                          onChange={(next) => changeFrom(next.accountId!)}
+                          placeholder="Choose one"
+                        />
+                      </FormControl>
+                      {!accounts.length && <p className="text-muted-foreground text-sm">Add an account first.</p>}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="transaction.toAccountId"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>To</FormLabel>
+                      <FormControl>
+                        <PaidWithPicker
+                          cash={false}
+                          cards={creditCards}
+                          accounts={accounts.filter((account) => account.id !== accountId)}
+                          value={{ cardId, accountId: toAccountId }}
+                          onChange={(next) => changeDestination((next.cardId ?? next.accountId)!)}
+                          placeholder="Choose one"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
+
+            {type === 'ADJUSTMENT' && (
               <FormField
                 control={form.control}
                 name="transaction.accountId"
                 render={() => (
                   <FormItem>
-                    <FormLabel>From</FormLabel>
-                    <FormControl>
-                      <PaidWithPicker
-                        cash={false}
-                        cards={[]}
-                        accounts={accounts}
-                        value={{ cardId: null, accountId }}
-                        onChange={(next) => changeFrom(next.accountId!)}
-                        placeholder="Choose one"
-                      />
-                    </FormControl>
-                    {!accounts.length && <p className="text-muted-foreground text-sm">Add an account first.</p>}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="transaction.toAccountId"
-                render={() => (
-                  <FormItem>
-                    <FormLabel>To</FormLabel>
+                    <FormLabel>Card or account</FormLabel>
                     <FormControl>
                       <PaidWithPicker
                         cash={false}
                         cards={creditCards}
-                        accounts={accounts.filter((account) => account.id !== accountId)}
-                        value={{ cardId, accountId: toAccountId }}
-                        onChange={(next) => changeDestination((next.cardId ?? next.accountId)!)}
+                        accounts={accounts}
+                        value={{ cardId, accountId }}
+                        onChange={(next) => changeAdjusted((next.cardId ?? next.accountId)!)}
                         placeholder="Choose one"
                       />
                     </FormControl>
@@ -430,125 +438,110 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                   </FormItem>
                 )}
               />
-            </>
-          )}
+            )}
+          </div>
 
-          {type === 'ADJUSTMENT' && (
+          {!move && youPaid && paidWithChosen && !cardId && !accountId && currencyField}
+
+          {converts(transaction) && (
             <FormField
               control={form.control}
-              name="transaction.accountId"
-              render={() => (
+              name="transaction.toAmount"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Card or account</FormLabel>
-                  <FormControl>
-                    <PaidWithPicker
-                      cash={false}
-                      cards={creditCards}
-                      accounts={accounts}
-                      value={{ cardId, accountId }}
-                      onChange={(next) => changeAdjusted((next.cardId ?? next.accountId)!)}
-                      placeholder="Choose one"
-                    />
-                  </FormControl>
+                  <FormLabel>Amount received</FormLabel>
+                  <div className="[&_span]:text-sm">
+                    <FormControl>
+                      <AmountInput
+                        value={Number.isNaN(field.value) ? null : field.value}
+                        onChange={(next) => set('transaction.toAmount', next ?? NaN)}
+                        currency={destinationCurrency(transaction)!}
+                        aria-label={`Amount received in ${destinationCurrency(transaction)}`}
+                        className={smallAmount}
+                      />
+                    </FormControl>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
             />
           )}
+
+          {type === 'ADJUSTMENT' && (
+            <>
+              <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
+                {[false, true].map((option) => (
+                  <Button
+                    key={String(option)}
+                    type="button"
+                    variant={lower === option ? 'default' : 'outline'}
+                    aria-pressed={lower === option}
+                    className="h-auto whitespace-normal"
+                    onClick={() => setLower(option)}
+                  >
+                    {cardId
+                      ? `${option ? 'Raise' : 'Lower'} what you owe`
+                      : `${option ? 'Lower' : 'Raise'} the balance`}
+                  </Button>
+                ))}
+              </div>
+              {notesField}
+            </>
+          )}
+
+          {!move && ownSplit && (
+            <div className="grid gap-2">
+              <Label htmlFor="transaction-categories">Categories</Label>
+              <MultiSelect
+                id="transaction-categories"
+                addLabel="Category"
+                searchPlaceholder="Search categories…"
+                emptyText="No categories found."
+                options={categories.map(({ id, name }) => ({ value: id, label: name }))}
+                value={ownSplit.categoryIds}
+                onChange={(categoryIds) =>
+                  set(
+                    'transaction.splits',
+                    splits.map((split) => (split === ownSplit ? { ...split, categoryIds } : split)),
+                  )
+                }
+              />
+            </div>
+          )}
+
+          {!move && (
+            <div className="grid gap-2">
+              <SplitEditor
+                value={splits}
+                onChange={(next) => set('transaction.splits', next)}
+                total={amount}
+                currency={currency}
+                selfId={selfId}
+                persons={people}
+                advanced={advanced}
+                othersOweYou={type === 'EXPENSE' && youPaid}
+                aria-invalid={!!splitError}
+              />
+              {splitError && !Number.isNaN(amount) && <p className="text-destructive text-sm">{splitError}</p>}
+            </div>
+          )}
+
+          {type !== 'ADJUSTMENT' && (
+            <Button
+              type="button"
+              variant="link"
+              className="justify-self-start has-[>svg]:px-0"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced(!advanced)}
+            >
+              <ChevronDown className={cn(advanced && 'rotate-180')} />
+              Advanced options
+            </Button>
+          )}
         </div>
 
-        {!move && youPaid && paidWithChosen && !cardId && !accountId && currencyField}
-
-        {converts(transaction) && (
-          <FormField
-            control={form.control}
-            name="transaction.toAmount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Amount received</FormLabel>
-                <div className="[&_span]:text-sm">
-                  <FormControl>
-                    <AmountInput
-                      value={Number.isNaN(field.value) ? null : field.value}
-                      onChange={(next) => set('transaction.toAmount', next ?? NaN)}
-                      currency={destinationCurrency(transaction)!}
-                      aria-label={`Amount received in ${destinationCurrency(transaction)}`}
-                      className={smallAmount}
-                    />
-                  </FormControl>
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-
-        {type === 'ADJUSTMENT' && (
-          <>
-            <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
-              {[false, true].map((option) => (
-                <Button
-                  key={String(option)}
-                  type="button"
-                  variant={lower === option ? 'default' : 'outline'}
-                  aria-pressed={lower === option}
-                  className="h-auto whitespace-normal"
-                  onClick={() => setLower(option)}
-                >
-                  {cardId ? `${option ? 'Raise' : 'Lower'} what you owe` : `${option ? 'Lower' : 'Raise'} the balance`}
-                </Button>
-              ))}
-            </div>
-            {notesField}
-          </>
-        )}
-
-        {!move && ownSplit && (
-          <div className="grid gap-2">
-            <Label htmlFor="transaction-categories">Categories</Label>
-            <MultiSelect
-              id="transaction-categories"
-              addLabel="Category"
-              searchPlaceholder="Search categories…"
-              emptyText="No categories found."
-              options={categories.map(({ id, name }) => ({ value: id, label: name }))}
-              value={ownSplit.categoryIds}
-              onChange={(categoryIds) =>
-                set(
-                  'transaction.splits',
-                  splits.map((split) => (split === ownSplit ? { ...split, categoryIds } : split)),
-                )
-              }
-            />
-          </div>
-        )}
-
-        {!move && (
-          <div className="grid gap-2">
-            <SplitEditor
-              value={splits}
-              onChange={(next) => set('transaction.splits', next)}
-              total={amount}
-              currency={currency}
-              selfId={selfId}
-              persons={people}
-              advanced={advanced}
-              othersOweYou={type === 'EXPENSE' && youPaid}
-              aria-invalid={!!splitError}
-            />
-            {splitError && !Number.isNaN(amount) && <p className="text-destructive text-sm">{splitError}</p>}
-          </div>
-        )}
-
-        {type !== 'ADJUSTMENT' && (
-          <Button type="button" variant="ghost" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
-            <ChevronDown className={cn(advanced && 'rotate-180')} />
-            Advanced options
-          </Button>
-        )}
-
-        {type !== 'ADJUSTMENT' && advanced && (
-          <>
+        {showAdvanced && (
+          <div data-advanced className="grid min-w-0 grid-cols-1 content-start gap-4">
             {!move && (
               <FormField
                 control={form.control}
@@ -769,10 +762,10 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
             )}
 
             {notesField}
-          </>
+          </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="col-span-full">
           <DialogClose asChild>
             <Button type="button" variant="outline">
               <X aria-hidden />

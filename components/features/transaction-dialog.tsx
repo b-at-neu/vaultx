@@ -22,7 +22,10 @@ export function TransactionDialog({ options }: { options: Promise<TransactionOpt
           <span className="hidden sm:inline">New transaction</span>
         </Button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl md:has-data-advanced:max-w-4xl"
+      >
         <DialogHeader>
           <DialogTitle>New transaction</DialogTitle>
         </DialogHeader>
@@ -41,12 +44,12 @@ function LoadedForm({ options, onClose }: { options: Promise<TransactionOptions>
 function FormSkeleton() {
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-4 gap-2">
-        {Array.from({ length: 4 }, (_, index) => (
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {Array.from({ length: 5 }, (_, index) => (
           <Skeleton key={index} className="h-9" />
         ))}
       </div>
-      <Skeleton className="h-16" />
+      <Skeleton className="h-20" />
       <Skeleton className="h-9" />
       <div className="grid gap-4 sm:grid-cols-2">
         <Skeleton className="h-9" />
