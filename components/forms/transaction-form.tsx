@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type Path, type PathValue, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
-import { Check, ChevronDown, Plus, X } from 'lucide-react';
+import { ArrowLeft, Check, Coins, Plus, Repeat, Settings2, Tags, Users, X } from 'lucide-react';
 
 import type { TransactionOptions } from '@/prisma/data/transaction';
 import { createRecurringPayment } from '@/prisma/services/recurring-payment';
@@ -14,7 +14,6 @@ import { createTransaction } from '@/prisma/services/transaction';
 import currencies from '@/lib/currencies.json';
 import { DEFAULT_CURRENCY, isSplitEvenly, splitEvenly } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
-import { cn } from '@/lib/utils';
 import {
   type RecurringPaymentInput,
   type TransactionFormInput,
@@ -31,6 +30,7 @@ import { MultiSelect } from '@/components/forms/multi-select';
 import { PaidWithPicker } from '@/components/forms/paid-with-picker';
 import { SplitEditor } from '@/components/forms/split-editor';
 import { SubmitButton } from '@/components/forms/submit-button';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -59,7 +59,9 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
   const { selfId, people, cards, accounts, categories, vendors } = options;
   const creditCards = cards.filter((card) => card.type === 'CREDIT');
 
-  const [advanced, setAdvanced] = useState(false);
+  // The optional extras are on a second page, so that neither page needs to scroll.
+  const [more, setMore] = useState(false);
+  const [section, setSection] = useState('');
   const [vendorPicked, setVendorPicked] = useState(false);
   const [lower, setLower] = useState(false);
 
@@ -119,7 +121,6 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
   const { type, amount, currency, paidById, cardId, accountId, toAccountId, merchantCurrency, splits } = transaction;
 
   const move = isMove(type);
-  const showAdvanced = advanced && type !== 'ADJUSTMENT';
   const purchase = type === 'EXPENSE' || type === 'REFUND';
   const youPaid = paidById === selfId;
   const ownSplit = splits.find(({ personId }) => personId === selfId);
@@ -219,10 +220,22 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
       onClose();
       if (repeats) await createSchedule(result.id, repeats);
     },
+    // Shows the page that has the error, preferring the first one.
     (errors) => {
-      const { paidById, vendorId, merchantAmount, merchantCurrency, notes } = errors.transaction ?? {};
-      if (paidById || vendorId || merchantAmount || merchantCurrency || notes || errors.repeats) setAdvanced(true);
+      const { splits, merchantAmount, merchantCurrency, ...details } = errors.transaction ?? {};
+      const failed = splits ? 'split' : merchantAmount || merchantCurrency ? 'foreign' : errors.repeats && 'repeats';
+
+      setMore(!!failed && !Object.keys(details).length && !errors.paidWithChosen);
+      if (failed) setSection(failed);
     },
+  );
+
+  const sectionTrigger = (icon: ReactNode, title: string, summary?: string) => (
+    <AccordionTrigger>
+      {icon}
+      {title}
+      <span className="text-muted-foreground ml-auto font-normal">{summary}</span>
+    </AccordionTrigger>
   );
 
   const currencyField = (
@@ -241,301 +254,92 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
     />
   );
 
-  const notesField = (
-    <FormField
-      control={form.control}
-      name="transaction.notes"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{type === 'ADJUSTMENT' ? 'Note' : 'Notes'}</FormLabel>
-          <FormControl>
-            <Textarea {...field} value={field.value ?? ''} />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
-
   return (
     <Form {...form}>
-      {/* One grid for every field, so the two columns line up row by row. */}
-      <form onSubmit={submit} noValidate className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-2">
-        <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
-            <Button
-              key={option}
-              type="button"
-              variant={type === option ? 'default' : 'outline'}
-              aria-pressed={type === option}
-              onClick={() => changeType(option)}
-            >
-              {typeLabels[option]}
-            </Button>
-          ))}
-        </div>
-
-        <FormField
-          control={form.control}
-          name="transaction.amount"
-          render={({ field }) => (
-            <FormItem className="col-span-full">
-              <FormControl>
-                <AmountInput
-                  ref={field.ref}
-                  autoFocus
-                  value={Number.isNaN(field.value) ? null : field.value}
-                  onChange={(next) => changeAmount(next ?? NaN)}
-                  onBlur={field.onBlur}
-                  currency={currency}
-                  className="py-4"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="transaction.description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>What was it for?</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="Dinner at Nopa"
-                  {...field}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    if (!vendorPicked)
-                      set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
-                  }}
-                />
-              </FormControl>
-              {purchase && !vendorPicked && vendor && (
-                <p className="text-muted-foreground flex items-center gap-1 text-sm">
-                  <Check aria-hidden className="size-4" />
-                  Vendor matched: {vendor.name}
-                </p>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="transaction.transactionDate"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Date</FormLabel>
-              <FormControl>
-                <DatePicker
-                  value={parseISO(field.value)}
-                  onChange={(date) => date && field.onChange(format(date, 'yyyy-MM-dd'))}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {!move && youPaid && (
-          <FormField
-            control={form.control}
-            name="paidWithChosen"
-            render={() => (
-              <FormItem>
-                <FormLabel>
-                  {type === 'INCOME' ? 'Received into' : type === 'REFUND' ? 'Refunded to' : 'Paid with'}
-                </FormLabel>
-                <FormControl>
-                  <PaidWithPicker
-                    cards={cards}
-                    accounts={accounts}
-                    value={paidWithChosen ? { cardId, accountId } : null}
-                    onChange={changeSource}
-                    placeholder={type === 'EXPENSE' ? undefined : 'Choose where it went'}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-        {!move && !youPaid && currencyField}
-
-        {type === 'TRANSFER' && (
+      {/* One grid for every field, so the columns line up row by row. */}
+      <form onSubmit={submit} noValidate className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-3">
+        {!more && (
           <>
-            <FormField
-              control={form.control}
-              name="transaction.accountId"
-              render={() => (
-                <FormItem>
-                  <FormLabel>From</FormLabel>
-                  <FormControl>
-                    <PaidWithPicker
-                      cash={false}
-                      cards={[]}
-                      accounts={accounts}
-                      value={{ cardId: null, accountId }}
-                      onChange={(next) => changeFrom(next.accountId!)}
-                      placeholder="Choose one"
-                    />
-                  </FormControl>
-                  {!accounts.length && <p className="text-muted-foreground text-sm">Add an account first.</p>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="transaction.toAccountId"
-              render={() => (
-                <FormItem>
-                  <FormLabel>To</FormLabel>
-                  <FormControl>
-                    <PaidWithPicker
-                      cash={false}
-                      cards={creditCards}
-                      accounts={accounts.filter((account) => account.id !== accountId)}
-                      value={{ cardId, accountId: toAccountId }}
-                      onChange={(next) => changeDestination((next.cardId ?? next.accountId)!)}
-                      placeholder="Choose one"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
-        )}
-
-        {type === 'ADJUSTMENT' && (
-          <>
-            <FormField
-              control={form.control}
-              name="transaction.accountId"
-              render={() => (
-                <FormItem>
-                  <FormLabel>Card or account</FormLabel>
-                  <FormControl>
-                    <PaidWithPicker
-                      cash={false}
-                      cards={creditCards}
-                      accounts={accounts}
-                      value={{ cardId, accountId }}
-                      onChange={(next) => changeAdjusted((next.cardId ?? next.accountId)!)}
-                      placeholder="Choose one"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid gap-2">
-              <Label>Direction</Label>
-              <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
-                {[false, true].map((option) => (
-                  <Button
-                    key={String(option)}
-                    type="button"
-                    variant={lower === option ? 'default' : 'outline'}
-                    aria-pressed={lower === option}
-                    className="h-auto min-h-9 whitespace-normal"
-                    onClick={() => setLower(option)}
-                  >
-                    {cardId
-                      ? `${option ? 'Raise' : 'Lower'} what you owe`
-                      : `${option ? 'Lower' : 'Raise'} the balance`}
-                  </Button>
-                ))}
-              </div>
+            <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
+                <Button
+                  key={option}
+                  type="button"
+                  variant={type === option ? 'default' : 'outline'}
+                  aria-pressed={type === option}
+                  onClick={() => changeType(option)}
+                >
+                  {typeLabels[option]}
+                </Button>
+              ))}
             </div>
-            <div className="col-span-full">{notesField}</div>
-          </>
-        )}
 
-        {!move && ownSplit && (
-          <div className="grid gap-2">
-            <Label htmlFor="transaction-categories">Categories</Label>
-            <MultiSelect
-              id="transaction-categories"
-              className="min-h-9"
-              addLabel="Category"
-              searchPlaceholder="Search categories…"
-              emptyText="No categories found."
-              options={categories.map(({ id, name }) => ({ value: id, label: name }))}
-              value={ownSplit.categoryIds}
-              onChange={(categoryIds) =>
-                set(
-                  'transaction.splits',
-                  splits.map((split) => (split === ownSplit ? { ...split, categoryIds } : split)),
-                )
-              }
-            />
-          </div>
-        )}
-
-        {!move && youPaid && paidWithChosen && !cardId && !accountId && currencyField}
-
-        {converts(transaction) && (
-          <FormField
-            control={form.control}
-            name="transaction.toAmount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Amount received</FormLabel>
-                <div className="[&_span]:text-sm">
+            <FormField
+              control={form.control}
+              name="transaction.amount"
+              render={({ field }) => (
+                <FormItem className="col-span-full">
                   <FormControl>
                     <AmountInput
+                      ref={field.ref}
+                      autoFocus
                       value={Number.isNaN(field.value) ? null : field.value}
-                      onChange={(next) => set('transaction.toAmount', next ?? NaN)}
-                      currency={destinationCurrency(transaction)!}
-                      aria-label={`Amount received in ${destinationCurrency(transaction)}`}
-                      className={smallAmount}
+                      onChange={(next) => changeAmount(next ?? NaN)}
+                      onBlur={field.onBlur}
+                      currency={currency}
+                      className="py-4"
                     />
                   </FormControl>
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
-
-        {!move && (
-          <div className="col-span-full grid gap-2">
-            <SplitEditor
-              value={splits}
-              onChange={(next) => set('transaction.splits', next)}
-              total={amount}
-              currency={currency}
-              selfId={selfId}
-              persons={people}
-              advanced={advanced}
-              othersOweYou={type === 'EXPENSE' && youPaid}
-              aria-invalid={!!splitError}
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            {splitError && !Number.isNaN(amount) && <p className="text-destructive text-sm">{splitError}</p>}
-          </div>
-        )}
 
-        {type !== 'ADJUSTMENT' && (
-          <Button
-            type="button"
-            variant="link"
-            className="col-span-full justify-self-start has-[>svg]:px-0"
-            aria-expanded={advanced}
-            onClick={() => setAdvanced(!advanced)}
-          >
-            <ChevronDown className={cn(advanced && 'rotate-180')} />
-            Advanced options
-          </Button>
-        )}
+            <FormField
+              control={form.control}
+              name="transaction.description"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <FormLabel>What was it for?</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Dinner at Nopa"
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        if (!vendorPicked)
+                          set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
+                      }}
+                    />
+                  </FormControl>
+                  {purchase && !vendorPicked && vendor && (
+                    <p className="text-muted-foreground flex items-center gap-1 text-sm">
+                      <Check aria-hidden className="size-4" />
+                      Vendor matched: {vendor.name}
+                    </p>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        {showAdvanced && (
-          <>
+            <FormField
+              control={form.control}
+              name="transaction.transactionDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date</FormLabel>
+                  <FormControl>
+                    <DatePicker
+                      value={parseISO(field.value)}
+                      onChange={(date) => date && field.onChange(format(date, 'yyyy-MM-dd'))}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {!move && (
               <FormField
                 control={form.control}
@@ -566,71 +370,282 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               />
             )}
 
+            {!move && youPaid && (
+              <FormField
+                control={form.control}
+                name="paidWithChosen"
+                render={() => (
+                  <FormItem>
+                    <FormLabel>
+                      {type === 'INCOME' ? 'Received into' : type === 'REFUND' ? 'Refunded to' : 'Paid with'}
+                    </FormLabel>
+                    <FormControl>
+                      <PaidWithPicker
+                        cards={cards}
+                        accounts={accounts}
+                        value={paidWithChosen ? { cardId, accountId } : null}
+                        onChange={changeSource}
+                        placeholder={type === 'EXPENSE' ? undefined : 'Choose where it went'}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {!move && !youPaid && currencyField}
+
             {purchase && (
+              <FormField
+                control={form.control}
+                name="transaction.vendorId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vendor</FormLabel>
+                    <Select
+                      value={field.value ?? 'none'}
+                      onValueChange={(next) => {
+                        setVendorPicked(true);
+                        field.onChange(next === 'none' ? null : next);
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">No vendor</SelectItem>
+                        {vendors.map(({ id, name }) => (
+                          <SelectItem key={id} value={id}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {type === 'TRANSFER' && (
               <>
                 <FormField
                   control={form.control}
-                  name="transaction.vendorId"
-                  render={({ field }) => (
+                  name="transaction.accountId"
+                  render={() => (
                     <FormItem>
-                      <FormLabel>Vendor</FormLabel>
-                      <Select
-                        value={field.value ?? 'none'}
-                        onValueChange={(next) => {
-                          setVendorPicked(true);
-                          field.onChange(next === 'none' ? null : next);
-                        }}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">No vendor</SelectItem>
-                          {vendors.map(({ id, name }) => (
-                            <SelectItem key={id} value={id}>
-                              {name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>From</FormLabel>
+                      <FormControl>
+                        <PaidWithPicker
+                          cash={false}
+                          cards={[]}
+                          accounts={accounts}
+                          value={{ cardId: null, accountId }}
+                          onChange={(next) => changeFrom(next.accountId!)}
+                          placeholder="Choose one"
+                        />
+                      </FormControl>
+                      {!accounts.length && <p className="text-muted-foreground text-sm">Add an account first.</p>}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                <FormField
+                  control={form.control}
+                  name="transaction.toAccountId"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>To</FormLabel>
+                      <FormControl>
+                        <PaidWithPicker
+                          cash={false}
+                          cards={creditCards}
+                          accounts={accounts.filter((account) => account.id !== accountId)}
+                          value={{ cardId, accountId: toAccountId }}
+                          onChange={(next) => changeDestination((next.cardId ?? next.accountId)!)}
+                          placeholder="Choose one"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
 
-                {merchantCurrency === null ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="self-end"
-                    onClick={() => {
-                      set('transaction.merchantCurrency', currency === 'EUR' ? DEFAULT_CURRENCY : 'EUR');
-                      set('transaction.merchantAmount', NaN);
-                    }}
-                  >
-                    <Plus />
-                    Add merchant amount
-                  </Button>
-                ) : (
-                  <div className="grid grid-cols-[1fr_7rem_auto] items-start gap-2">
+            {type === 'ADJUSTMENT' && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="transaction.accountId"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>Card or account</FormLabel>
+                      <FormControl>
+                        <PaidWithPicker
+                          cash={false}
+                          cards={creditCards}
+                          accounts={accounts}
+                          value={{ cardId, accountId }}
+                          onChange={(next) => changeAdjusted((next.cardId ?? next.accountId)!)}
+                          placeholder="Choose one"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label>Direction</Label>
+                  <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
+                    {[false, true].map((option) => (
+                      <Button
+                        key={String(option)}
+                        type="button"
+                        variant={lower === option ? 'default' : 'outline'}
+                        aria-pressed={lower === option}
+                        className="h-auto min-h-9 whitespace-normal"
+                        onClick={() => setLower(option)}
+                      >
+                        {cardId
+                          ? `${option ? 'Raise' : 'Lower'} what you owe`
+                          : `${option ? 'Lower' : 'Raise'} the balance`}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {!move && youPaid && paidWithChosen && !cardId && !accountId && currencyField}
+
+            {converts(transaction) && (
+              <FormField
+                control={form.control}
+                name="transaction.toAmount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Amount received</FormLabel>
+                    <div className="[&_span]:text-sm">
+                      <FormControl>
+                        <AmountInput
+                          value={Number.isNaN(field.value) ? null : field.value}
+                          onChange={(next) => set('transaction.toAmount', next ?? NaN)}
+                          currency={destinationCurrency(transaction)!}
+                          aria-label={`Amount received in ${destinationCurrency(transaction)}`}
+                          className={smallAmount}
+                        />
+                      </FormControl>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+          </>
+        )}
+
+        {more && (
+          <Accordion type="single" collapsible value={section} onValueChange={setSection} className="col-span-full">
+            {!move && (
+              <AccordionItem value="split">
+                {sectionTrigger(
+                  <Users aria-hidden className="size-4" />,
+                  'Split with others',
+                  splits.some(({ personId }) => personId !== selfId) ? `${splits.length} people` : undefined,
+                )}
+                <AccordionContent className="space-y-3">
+                  <SplitEditor
+                    value={splits}
+                    onChange={(next) => set('transaction.splits', next)}
+                    total={amount}
+                    currency={currency}
+                    selfId={selfId}
+                    persons={people}
+                    othersOweYou={type === 'EXPENSE' && youPaid}
+                    aria-invalid={!!splitError}
+                  />
+                  {splitError && !Number.isNaN(amount) && <p className="text-destructive">{splitError}</p>}
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            {!move && ownSplit && (
+              <AccordionItem value="categories">
+                {sectionTrigger(
+                  <Tags aria-hidden className="size-4" />,
+                  'Categories',
+                  ownSplit.categoryIds.length ? `${ownSplit.categoryIds.length} selected` : undefined,
+                )}
+                <AccordionContent>
+                  <MultiSelect
+                    addLabel="Category"
+                    searchPlaceholder="Search categories…"
+                    emptyText="No categories found."
+                    options={categories.map(({ id, name }) => ({ value: id, label: name }))}
+                    value={ownSplit.categoryIds}
+                    onChange={(categoryIds) =>
+                      set(
+                        'transaction.splits',
+                        splits.map((split) => (split === ownSplit ? { ...split, categoryIds } : split)),
+                      )
+                    }
+                  />
+                </AccordionContent>
+              </AccordionItem>
+            )}
+
+            <AccordionItem value="repeats">
+              {sectionTrigger(<Repeat aria-hidden className="size-4" />, 'Repeats', repeats ? 'On' : undefined)}
+              <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
+                <Label className="col-span-full justify-between">
+                  Repeat this transaction
+                  <Switch
+                    checked={!!repeats}
+                    onCheckedChange={(next) =>
+                      set('repeats', next ? { interval: 1, unit: 'MONTH', endDate: null } : null)
+                    }
+                  />
+                </Label>
+
+                {repeats && (
+                  <>
                     <FormField
                       control={form.control}
-                      name="transaction.merchantAmount"
+                      name="repeats.interval"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Merchant amount</FormLabel>
-                          <div className="[&_span]:text-sm">
+                          <FormLabel>Repeats every</FormLabel>
+                          <div className="flex gap-2">
                             <FormControl>
-                              <AmountInput
-                                value={Number.isNaN(field.value) ? null : field.value}
-                                onChange={(next) => set('transaction.merchantAmount', next ?? NaN)}
-                                currency={merchantCurrency}
-                                aria-label={`Merchant amount in ${merchantCurrency}`}
-                                className={smallAmount}
+                              <Input
+                                type="number"
+                                min={1}
+                                max={365}
+                                className="w-20"
+                                {...field}
+                                value={Number.isNaN(field.value) ? '' : field.value}
+                                onChange={(event) => field.onChange(event.target.valueAsNumber)}
                               />
                             </FormControl>
+                            <Select
+                              value={repeats.unit}
+                              onValueChange={(next) => set('repeats.unit', next as RecurringPaymentInput['unit'])}
+                            >
+                              <SelectTrigger aria-label="Unit" className="flex-1">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {recurringPaymentSchema.shape.unit.options.map((unit) => (
+                                  <SelectItem key={unit} value={unit}>
+                                    {unit.toLowerCase()}
+                                    {repeats.interval !== 1 && 's'}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
                           <FormMessage />
                         </FormItem>
@@ -638,129 +653,150 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                     />
                     <FormField
                       control={form.control}
-                      name="transaction.merchantCurrency"
-                      render={() => (
+                      name="repeats.endDate"
+                      render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Currency</FormLabel>
-                          <FormControl>
-                            <CurrencySelect
-                              value={merchantCurrency}
-                              onChange={(next) => {
-                                set('transaction.merchantCurrency', next);
-                                set('transaction.merchantAmount', NaN);
-                              }}
-                            />
-                          </FormControl>
+                          <FormLabel>End date (optional)</FormLabel>
+                          <div className="flex gap-2">
+                            <FormControl>
+                              <DatePicker
+                                placeholder="Never"
+                                value={field.value ? parseISO(field.value) : undefined}
+                                onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : null)}
+                                className="flex-1"
+                              />
+                            </FormControl>
+                            {field.value && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Clear end date"
+                                onClick={() => field.onChange(null)}
+                              >
+                                <X />
+                              </Button>
+                            )}
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                  </>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+
+            {purchase && (
+              <AccordionItem value="foreign">
+                {sectionTrigger(
+                  <Coins aria-hidden className="size-4" />,
+                  'Charged in another currency',
+                  merchantCurrency ?? undefined,
+                )}
+                <AccordionContent className="space-y-3">
+                  <p className="text-muted-foreground">
+                    Use this when the merchant charged in a different currency from the one you paid in, such as a
+                    purchase abroad.
+                  </p>
+
+                  {merchantCurrency === null ? (
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Remove merchant amount"
-                      className="mt-5.5"
+                      variant="outline"
+                      size="sm"
                       onClick={() => {
-                        set('transaction.merchantCurrency', null);
-                        set('transaction.merchantAmount', null);
+                        set('transaction.merchantCurrency', currency === 'EUR' ? DEFAULT_CURRENCY : 'EUR');
+                        set('transaction.merchantAmount', NaN);
                       }}
                     >
-                      <X />
+                      <Plus />
+                      Add the merchant&apos;s amount
                     </Button>
-                  </div>
-                )}
-              </>
-            )}
-
-            <Label className="h-9 justify-between self-end">
-              Repeats
-              <Switch
-                checked={!!repeats}
-                onCheckedChange={(next) => set('repeats', next ? { interval: 1, unit: 'MONTH', endDate: null } : null)}
-              />
-            </Label>
-
-            {repeats && (
-              <>
-                <FormField
-                  control={form.control}
-                  name="repeats.interval"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Repeats every</FormLabel>
-                      <div className="flex gap-2">
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            max={365}
-                            className="w-20"
-                            {...field}
-                            value={Number.isNaN(field.value) ? '' : field.value}
-                            onChange={(event) => field.onChange(event.target.valueAsNumber)}
-                          />
-                        </FormControl>
-                        <Select
-                          value={repeats.unit}
-                          onValueChange={(next) => set('repeats.unit', next as RecurringPaymentInput['unit'])}
-                        >
-                          <SelectTrigger aria-label="Unit" className="flex-1">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {recurringPaymentSchema.shape.unit.options.map((unit) => (
-                              <SelectItem key={unit} value={unit}>
-                                {unit.toLowerCase()}
-                                {repeats.interval !== 1 && 's'}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="repeats.endDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End date (optional)</FormLabel>
-                      <div className="flex gap-2">
-                        <FormControl>
-                          <DatePicker
-                            placeholder="Never"
-                            value={field.value ? parseISO(field.value) : undefined}
-                            onChange={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : null)}
-                            className="flex-1"
-                          />
-                        </FormControl>
-                        {field.value && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Clear end date"
-                            onClick={() => field.onChange(null)}
-                          >
-                            <X />
-                          </Button>
+                  ) : (
+                    <div className="grid grid-cols-[1fr_7rem_auto] items-start gap-2">
+                      <FormField
+                        control={form.control}
+                        name="transaction.merchantAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Amount the merchant charged</FormLabel>
+                            <div className="[&_span]:text-sm">
+                              <FormControl>
+                                <AmountInput
+                                  value={Number.isNaN(field.value) ? null : field.value}
+                                  onChange={(next) => set('transaction.merchantAmount', next ?? NaN)}
+                                  currency={merchantCurrency}
+                                  aria-label={`Amount the merchant charged in ${merchantCurrency}`}
+                                  className={smallAmount}
+                                />
+                              </FormControl>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
                         )}
-                      </div>
-                      <FormMessage />
-                    </FormItem>
+                      />
+                      <FormField
+                        control={form.control}
+                        name="transaction.merchantCurrency"
+                        render={() => (
+                          <FormItem>
+                            <FormLabel>Currency</FormLabel>
+                            <FormControl>
+                              <CurrencySelect
+                                value={merchantCurrency}
+                                onChange={(next) => {
+                                  set('transaction.merchantCurrency', next);
+                                  set('transaction.merchantAmount', NaN);
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove the merchant's amount"
+                        className="mt-5.5"
+                        onClick={() => {
+                          set('transaction.merchantCurrency', null);
+                          set('transaction.merchantAmount', null);
+                        }}
+                      >
+                        <X />
+                      </Button>
+                    </div>
                   )}
-                />
-              </>
+                </AccordionContent>
+              </AccordionItem>
             )}
-
-            <div className="col-span-full">{notesField}</div>
-          </>
+          </Accordion>
         )}
 
+        <FormField
+          control={form.control}
+          name="transaction.notes"
+          render={({ field }) => (
+            <FormItem className="col-span-full">
+              <FormLabel>{type === 'ADJUSTMENT' ? 'Note' : 'Notes'}</FormLabel>
+              <FormControl>
+                <Textarea {...field} value={field.value ?? ''} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <DialogFooter className="col-span-full">
+          {type !== 'ADJUSTMENT' && (
+            <Button type="button" variant="link" className="has-[>svg]:px-0 sm:mr-auto" onClick={() => setMore(!more)}>
+              {more ? <ArrowLeft aria-hidden /> : <Settings2 aria-hidden />}
+              {more ? 'Back' : 'More options'}
+            </Button>
+          )}
           <DialogClose asChild>
             <Button type="button" variant="outline">
               <X aria-hidden />

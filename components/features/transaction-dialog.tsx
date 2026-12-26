@@ -50,7 +50,8 @@ function FormSkeleton() {
         ))}
       </div>
       <Skeleton className="h-20" />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Skeleton className="h-14 sm:col-span-2" />
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-14" />
         ))}

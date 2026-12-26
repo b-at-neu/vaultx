@@ -10,7 +10,7 @@ vi.mock('@/prisma/services/recurring-payment', () => ({ createRecurringPayment: 
 
 const options = { selfId: 'me', people: [], cards: [], accounts: [], categories: [], vendors: [] };
 
-it('starts as an expense in the simple view', () => {
+it('starts as an expense on the first page', () => {
   const markup = renderToStaticMarkup(
     <Dialog>
       <TransactionForm options={options} onClose={() => {}} />
@@ -19,8 +19,6 @@ it('starts as an expense in the simple view', () => {
 
   for (const text of ['Expense', 'Income', 'Transfer', 'Refund', 'Adjustment', 'What was it for?', 'Paid with'])
     expect(markup).toContain(text);
-  expect(markup).toContain('Categories');
-  expect(markup).toContain('Amount in USD');
-  expect(markup).toContain('Advanced options');
-  expect(markup).not.toContain('Paid by');
+  for (const text of ['Paid by', 'Vendor', 'Notes', 'More options', 'Amount in USD']) expect(markup).toContain(text);
+  expect(markup).not.toContain('Split with others');
 });
