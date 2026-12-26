@@ -13,7 +13,7 @@ import { monthRange } from '@/lib/utils';
  * @param userId - The id of the viewing user.
  * @returns The transaction with everything the viewer may not see removed.
  */
-function toViewerTransaction(
+export function toViewerTransaction(
   row: Prisma.TransactionGetPayload<{
     include: {
       paidBy: true;
