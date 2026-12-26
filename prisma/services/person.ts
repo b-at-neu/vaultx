@@ -14,20 +14,6 @@ import type { PersonInput } from '@/lib/validations';
 import { personSchema } from '@/lib/validations';
 
 /**
- * Builds the filter for link requests pending for a user.
- *
- * @param user - The recipient's `id` and `email`.
- * @returns A filter for other users' Persons carrying that email and not actively linked.
- */
-function pendingRequest(user: { id: string; email: string }) {
-  return {
-    email: user.email.toLowerCase(),
-    userId: { not: user.id },
-    OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
-  };
-}
-
-/**
  * Creates a new person for the signed-in user.
  *
  * @param input - The person's `name` and `email` (`null` for none).
@@ -145,7 +131,12 @@ export async function acceptLinkRequest(requestId: string, personId: string | nu
   if (personId !== null && !z.uuid().safeParse(personId).success) return { error: 'That person could not be found.' };
 
   const request = await db.person.findFirst({
-    where: { id: requestId, ...pendingRequest(user) },
+    where: {
+      id: requestId,
+      email: user.email.toLowerCase(),
+      userId: { not: user.id },
+      OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
+    },
     select: { userId: true, user: { select: { name: true, email: true } } },
   });
   if (!request) return { error: 'That link request is no longer available.' };
@@ -184,7 +175,12 @@ export async function acceptLinkRequest(requestId: string, personId: string | nu
   const link = { linkedUserId: request.userId, unlinkedAt: null, email, updatedById: user.id };
   const [, , person] = await db.$transaction([
     db.person.update({
-      where: { id: requestId, ...pendingRequest(user) },
+      where: {
+        id: requestId,
+        email: user.email.toLowerCase(),
+        userId: { not: user.id },
+        OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
+      },
       data: { linkedUserId: user.id, unlinkedAt: null, updatedById: user.id },
     }),
     db.person.updateMany({
@@ -212,7 +208,12 @@ export async function declineLinkRequest(requestId: string): Promise<ErrorType |
   if (!z.uuid().safeParse(requestId).success) return { error: 'That link request is no longer available.' };
 
   const { count } = await db.person.updateMany({
-    where: { id: requestId, ...pendingRequest(user) },
+    where: {
+      id: requestId,
+      email: user.email.toLowerCase(),
+      userId: { not: user.id },
+      OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
+    },
     data: { email: null, updatedById: user.id },
   });
   if (count === 0) return { error: 'That link request is no longer available.' };
