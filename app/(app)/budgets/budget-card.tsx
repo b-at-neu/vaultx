@@ -63,12 +63,7 @@ export function BudgetCard({
               : (period === 'DAY' || period === 'WEEK') && (
                   <>
                     {` · ${period === 'WEEK' ? 'week of ' : ''}`}
-                    <FormattedDate
-                      date={cycle.start}
-                      month="short"
-                      day="numeric"
-                      year={cycle.start.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
-                    />
+                    <FormattedDate date={cycle.start} variant="short" />
                   </>
                 )}
           </p>

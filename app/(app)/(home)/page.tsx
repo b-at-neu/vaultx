@@ -13,9 +13,9 @@ import { monthSchema } from '@/lib/validations';
 import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
+import { FormattedDate } from '@/components/features/formatted-date';
 import { MonthSwitcher } from '@/components/features/month-switcher';
 import { PersonAvatar } from '@/components/features/person-avatar';
-import { ShortDate } from '@/components/features/short-date';
 import { StatCard } from '@/components/features/stat-card';
 import { TransactionAmount, isMoneyIn } from '@/components/features/transaction-amount';
 import { SplitSummary, categoryNames, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
@@ -25,9 +25,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 type Dashboard = Awaited<ReturnType<typeof getDashboard>>;
-
-const green = 'text-green-700 dark:text-green-400';
-const red = 'text-red-700 dark:text-red-400';
 
 function Section({
   title,
@@ -127,7 +124,12 @@ function BudgetsSection({ title, budgets }: { title: string; budgets: Dashboard[
           <div className="flex justify-between gap-2 text-sm">
             <span className="truncate font-medium">{name}</span>
             <span className="text-muted-foreground shrink-0">
-              <span className={cn('font-semibold', health === 'over' ? red : 'text-foreground')}>
+              <span
+                className={cn(
+                  'font-semibold',
+                  health === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
+                )}
+              >
                 <Money amount={spent} currency={currency} />
               </span>{' '}
               of <Money amount={limit} currency={currency} />
@@ -165,7 +167,7 @@ function RecentRow({ transaction }: { transaction: Dashboard['recentTransactions
         <p className="truncate text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">
           {[kind, source].filter(Boolean).map((part) => `${part} · `)}
-          <ShortDate date={transactionDate} />
+          <FormattedDate date={transactionDate} variant="short" />
         </p>
       </div>
       <div className="text-right text-sm">
@@ -214,7 +216,10 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
                   </div>
                   <div className="text-right text-sm font-medium">
                     {balances.map(({ currency, amount }) => (
-                      <p key={currency} className={amount > 0 ? green : red}>
+                      <p
+                        key={currency}
+                        className={amount > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}
+                      >
                         {amount > 0 ? 'owes you' : 'you owe'} <Money amount={Math.abs(amount)} currency={currency} />
                       </p>
                     ))}
@@ -250,7 +255,7 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
         <ul className="divide-y border-t">
           {accounts.map(({ id, name, currency, balance }) => (
             <Row key={id} name={name} detail={`Account · ${currency}`}>
-              <span className={cn(balance < 0 && red)}>
+              <span className={cn(balance < 0 && 'text-red-700 dark:text-red-400')}>
                 <Money amount={balance} currency={currency} />
               </span>
             </Row>
@@ -260,7 +265,9 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
               {type === 'DEBIT' ? (
                 <span className="text-muted-foreground">{account ? `Uses ${account.name}` : 'No account linked'}</span>
               ) : (
-                <span className={cn(owed > 0 && red, owed === 0 && 'text-muted-foreground')}>
+                <span
+                  className={cn(owed > 0 && 'text-red-700 dark:text-red-400', owed === 0 && 'text-muted-foreground')}
+                >
                   <Money amount={Math.abs(owed)} currency={currency} /> {owed < 0 ? 'in credit' : 'owed'}
                 </span>
               )}
@@ -293,7 +300,7 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
                 name={transactionTitle(transaction) ?? ''}
                 detail={
                   <>
-                    {repeatLabel(schedule)} · <ShortDate date={schedule.nextDueDate} />
+                    {repeatLabel(schedule)} · <FormattedDate date={schedule.nextDueDate} variant="short" />
                     {type === 'TRANSFER'
                       ? ' · transfer'
                       : type !== 'SETTLEMENT' &&
@@ -302,7 +309,11 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
                   </>
                 }
               >
-                <span className={cn(type === 'TRANSFER' ? 'text-muted-foreground' : moneyIn && green)}>
+                <span
+                  className={cn(
+                    type === 'TRANSFER' ? 'text-muted-foreground' : moneyIn && 'text-green-700 dark:text-green-400',
+                  )}
+                >
                   <Money amount={amount} currency={currency} showSign={moneyIn} />
                 </span>
               </Row>

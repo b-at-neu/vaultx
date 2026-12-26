@@ -47,13 +47,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                   <TableCell className="font-semibold">
                     <FormattedDate
                       date={start}
-                      month={period === 'YEAR' ? undefined : 'short'}
-                      day={period === 'DAY' || period === 'WEEK' ? 'numeric' : undefined}
-                      year={
-                        period !== 'YEAR' && start.getUTCFullYear() === new Date().getUTCFullYear()
-                          ? undefined
-                          : 'numeric'
-                      }
+                      variant={period === 'YEAR' ? 'year' : period === 'MONTH' ? 'short-month' : 'short'}
                     />
                   </TableCell>
                   <TableCell>

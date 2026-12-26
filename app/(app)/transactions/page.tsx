@@ -43,7 +43,7 @@ function NoTransactions({ month, filtered }: { month: string; filtered: boolean 
       icon={ArrowLeftRight}
       title={
         <>
-          Nothing in <FormattedDate date={month} month="long" year="numeric" />
+          Nothing in <FormattedDate date={month} variant="long-month" />
         </>
       }
       description="Pick another month or look at everything."

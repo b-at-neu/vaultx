@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
-import { ShortDate } from '@/components/features/short-date';
 import { StatCard } from '@/components/features/stat-card';
 import { isMoneyIn } from '@/components/features/transaction-amount';
 import {
@@ -73,7 +72,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
           {status === 'active' && (
             <>
               {' '}
-              · next <ShortDate date={nextDueDate} />
+              · next <FormattedDate date={nextDueDate} variant="short" />
             </>
           )}
         </p>
@@ -82,12 +81,12 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
         {repeatLabel(schedule)}
         {endDate && (
           <p className="text-muted-foreground text-xs">
-            until <FormattedDate date={endDate} month="short" day="numeric" year="numeric" />
+            until <FormattedDate date={endDate} variant="medium" />
           </p>
         )}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        {status === 'active' ? <ShortDate date={nextDueDate} /> : '—'}
+        {status === 'active' ? <FormattedDate date={nextDueDate} variant="short" /> : '—'}
       </TableCell>
       <TableCell className="hidden md:table-cell">
         {transaction ? <PaidWith transaction={transaction} /> : '—'}
@@ -162,7 +161,7 @@ export default async function RepeatingPage() {
             />
             <StatCard
               label="Next up"
-              value={next ? <ShortDate date={next.nextDueDate} /> : '—'}
+              value={next ? <FormattedDate date={next.nextDueDate} variant="short" /> : '—'}
               subline={
                 next?.transaction ? (
                   <>

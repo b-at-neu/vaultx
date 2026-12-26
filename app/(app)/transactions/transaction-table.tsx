@@ -37,14 +37,7 @@ export function TransactionTable({ transactions }: { transactions: ViewerTransac
           {transactions.map((transaction) => (
             <TransactionRow key={transaction.id} details={<TransactionDetails transaction={transaction} />}>
               <TableCell>
-                <FormattedDate
-                  date={transaction.transactionDate}
-                  month="short"
-                  day="numeric"
-                  year={
-                    transaction.transactionDate.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'
-                  }
-                />
+                <FormattedDate date={transaction.transactionDate} variant="short" />
               </TableCell>
               <TableCell className="whitespace-normal">
                 <DialogTrigger asChild>

@@ -47,7 +47,7 @@ function MonthPicker({
       <PopoverTrigger asChild>
         <Button variant="outline">
           <CalendarDays aria-hidden />
-          {month === 'all' ? 'All time' : <FormattedDate date={month} month="long" year="numeric" />}
+          {month === 'all' ? 'All time' : <FormattedDate date={month} variant="long-month" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64">
@@ -69,7 +69,7 @@ function MonthPicker({
               aria-pressed={month === value}
               onClick={() => pick(value)}
             >
-              <FormattedDate date={value} month="short" />
+              <FormattedDate date={value} variant="month" />
             </Button>
           ))}
         </div>

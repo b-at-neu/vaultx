@@ -25,8 +25,6 @@ export function PersonLedger({
       />
     );
 
-  const year = new Date().getUTCFullYear();
-
   return (
     <Card>
       <CardHeader>
@@ -40,12 +38,7 @@ export function PersonLedger({
           return (
             <div key={item.id} className="flex items-start gap-3 py-3">
               <p className="text-muted-foreground w-14 shrink-0 text-xs">
-                <FormattedDate
-                  date={item.transactionDate}
-                  month="short"
-                  day="numeric"
-                  year={item.transactionDate.getUTCFullYear() === year ? undefined : 'numeric'}
-                />
+                <FormattedDate date={item.transactionDate} variant="short" />
               </p>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">

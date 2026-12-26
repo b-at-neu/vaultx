@@ -139,13 +139,7 @@ export function TransactionDetails({ transaction }: { transaction: ViewerTransac
         <div className="min-w-0 flex-1">
           <DialogTitle className="leading-snug break-words">{transactionTitle(transaction)}</DialogTitle>
           <DialogDescription>
-            <FormattedDate
-              date={transaction.transactionDate}
-              weekday="short"
-              month="short"
-              day="numeric"
-              year="numeric"
-            />
+            <FormattedDate date={transaction.transactionDate} variant="weekday" />
           </DialogDescription>
         </div>
         <TransactionBadge type={transaction.type} />
