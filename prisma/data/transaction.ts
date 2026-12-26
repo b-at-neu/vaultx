@@ -165,6 +165,41 @@ export async function getTransaction(userId: string, id: string) {
 }
 
 /**
+ * Lists what a user can choose from when recording a transaction.
+ *
+ * @param userId - The id of the user.
+ * @returns The user's own person id, other people, usable cards, accounts, categories and vendors, ordered by name.
+ */
+export async function getTransactionOptions(userId: string) {
+  const orderBy = { name: 'asc' } as const;
+  const [people, cards, accounts, categories, vendors] = await Promise.all([
+    db.person.findMany({ where: { userId }, orderBy }),
+    // A debit card whose account was deleted can't be saved.
+    db.card.findMany({ where: { userId, OR: [{ type: 'CREDIT' }, { account: { deletedAt: null } }] }, orderBy }),
+    db.account.findMany({ where: { userId }, orderBy }),
+    db.category.findMany({ where: { userId }, orderBy }),
+    db.vendor.findMany({ where: { userId }, orderBy }),
+  ]);
+
+  const self = people.find((person) => person.linkedUserId === userId);
+  if (!self) throw new Error(`User ${userId} has no self-Person`);
+
+  return {
+    selfId: self.id,
+    people: people
+      .filter((person) => person !== self)
+      .map(({ id, name, linkedUserId, unlinkedAt }) => ({ id, name, isLinked: !!linkedUserId && !unlinkedAt })),
+    cards,
+    accounts,
+    categories,
+    vendors,
+  };
+}
+
+/** The choices from {@link getTransactionOptions}. */
+export type TransactionOptions = Awaited<ReturnType<typeof getTransactionOptions>>;
+
+/**
  * Totals a user's spending in a month from their splits, expenses minus refunds.
  *
  * @param userId - The id of the user.

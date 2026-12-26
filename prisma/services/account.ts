@@ -27,7 +27,7 @@ export async function createAccount(input: AccountInput): Promise<ErrorType | { 
     select: { id: true },
   });
 
-  revalidatePath('/accounts');
+  revalidatePath('/', 'layout');
   return { id };
 }
 
@@ -59,7 +59,7 @@ export async function updateAccount(
     select: { id: true, name: true, currency: true },
   });
 
-  revalidatePath('/accounts');
+  revalidatePath('/', 'layout');
   return updated;
 }
 
@@ -78,5 +78,5 @@ export async function deleteAccount(id: string): Promise<ErrorType | void> {
   const { count } = await db.account.deleteMany({ where: { id: parsed, userId: user.id } });
 
   if (count === 0) return { error: 'Account not found.' };
-  revalidatePath('/accounts');
+  revalidatePath('/', 'layout');
 }

@@ -1,10 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { getSpending, getTransaction, listTransactions } from '@/prisma/data/transaction';
+import { getSpending, getTransaction, getTransactionOptions, listTransactions } from '@/prisma/data/transaction';
 
 const db = vi.hoisted(() => ({
   transaction: { findMany: vi.fn(), findFirst: vi.fn() },
   transactionSplit: { findMany: vi.fn() },
+  person: { findMany: vi.fn() },
+  card: { findMany: vi.fn() },
+  account: { findMany: vi.fn() },
+  category: { findMany: vi.fn() },
+  vendor: { findMany: vi.fn() },
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ db }));
@@ -161,4 +166,15 @@ it('subtracts refunds and keeps currencies separate', async () => {
     { currency: 'EUR', amount: 20 },
     { currency: 'USD', amount: 70 },
   ]);
+});
+
+it('lists the user as selfId, apart from the other people', async () => {
+  db.person.findMany.mockResolvedValue([person('alex', 'alex-user'), person('me', 'viewer')]);
+  for (const model of [db.card, db.account, db.category, db.vendor]) model.findMany.mockResolvedValue([]);
+
+  const options = await getTransactionOptions('viewer');
+
+  expect(options.selfId).toBe('me');
+  expect(options.people).toEqual([{ id: 'alex', name: 'alex', isLinked: true }]);
+  expect(db.vendor.findMany).toHaveBeenCalledWith({ where: { userId: 'viewer' }, orderBy: { name: 'asc' } });
 });
