@@ -10,10 +10,11 @@ import { ArrowLeftRight, X } from 'lucide-react';
 import { createTransaction } from '@/prisma/services/transaction';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, digitsFor, parseCurrency } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, parseCurrency } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type PaybackInput, paybackSchema } from '@/lib/validations';
 
+import { CurrencySelect } from '@/components/forms/currency-select';
 import { DatePicker } from '@/components/forms/date-picker';
 import { PaidWithPicker } from '@/components/forms/paid-with-picker';
 import { SubmitButton } from '@/components/forms/submit-button';
@@ -74,7 +75,7 @@ function PaybackForm({
   // Only a linked person can record what they paid.
   const youPaid = person.isLinked || !headline || headline.amount < 0;
   const currency = headline?.currency ?? DEFAULT_CURRENCY;
-  const digits = digitsFor(currency)!;
+  const { digits } = currencies.find(({ code }) => code === currency)!;
   const initialText =
     headline && !(person.isLinked && headline.amount > 0)
       ? (Math.abs(headline.amount) / 10 ** digits).toFixed(digits)
@@ -169,29 +170,18 @@ function PaybackForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Currency</FormLabel>
-                <Select
-                  value={field.value}
-                  onValueChange={(next) => {
-                    field.onChange(next);
-                    form.setValue('amount', parseCurrency(text, next) ?? NaN, {
-                      shouldValidate: form.formState.isSubmitted,
-                    });
-                    form.setValue('accountId', null);
-                  }}
-                >
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {currencies.map(({ code }) => (
-                      <SelectItem key={code} value={code}>
-                        {code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FormControl>
+                  <CurrencySelect
+                    value={field.value}
+                    onChange={(next) => {
+                      field.onChange(next);
+                      form.setValue('amount', parseCurrency(text, next) ?? NaN, {
+                        shouldValidate: form.formState.isSubmitted,
+                      });
+                      form.setValue('accountId', null);
+                    }}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

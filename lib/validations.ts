@@ -150,24 +150,21 @@ export const recurringPaymentSchema = z.object({
 
 export type RecurringPaymentInput = z.infer<typeof recurringPaymentSchema>;
 
-const transactionDescription = z
-  .string()
-  .trim()
-  .min(1, 'Enter a description.')
-  .max(200, 'Description must be 200 characters or fewer.');
-const positiveAmount = z
-  .int('Enter a valid amount.')
-  .positive('Enter an amount above zero.')
-  .max(2_147_483_647, 'Amount is too large.');
-
 export const paybackSchema = z.object({
   youPaid: z.boolean(),
   // A form holds `NaN` for text that is not an amount.
-  amount: positiveAmount,
+  amount: z
+    .int('Enter a valid amount.')
+    .positive('Enter an amount above zero.')
+    .max(2_147_483_647, 'Amount is too large.'),
   currency: currencyCode,
   transactionDate: z.iso.date('Choose a date.'),
   accountId: z.uuid('Choose an account.').nullable(),
-  description: transactionDescription,
+  description: z
+    .string()
+    .trim()
+    .min(1, 'Enter a description.')
+    .max(200, 'Description must be 200 characters or fewer.'),
 });
 
 export type PaybackInput = z.infer<typeof paybackSchema>;
@@ -176,7 +173,11 @@ export type PaybackInput = z.infer<typeof paybackSchema>;
 export const transactionSchema = z
   .object({
     type: z.enum(['EXPENSE', 'REFUND', 'INCOME', 'TRANSFER', 'ADJUSTMENT', 'SETTLEMENT']),
-    description: transactionDescription,
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Enter a description.')
+      .max(200, 'Description must be 200 characters or fewer.'),
     amount: z
       .int('Enter a valid amount.')
       .min(-2_147_483_647, 'Amount is too large.')
@@ -194,14 +195,25 @@ export const transactionSchema = z
     cardId: z.uuid('Choose a card.').nullable(),
     accountId: z.uuid('Choose an account.').nullable(),
     toAccountId: z.uuid('Choose an account.').nullable(),
-    toAmount: positiveAmount.nullable(),
-    merchantAmount: positiveAmount.nullable(),
+    toAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
+    merchantAmount: z
+      .int('Enter a valid amount.')
+      .positive('Enter an amount above zero.')
+      .max(2_147_483_647, 'Amount is too large.')
+      .nullable(),
     merchantCurrency: currencyCode.nullable(),
     splits: z.array(
       z.object({
         id: z.uuid().optional(),
         personId: z.uuid('Choose a person.'),
-        amount: positiveAmount,
+        amount: z
+          .int('Enter a valid amount.')
+          .positive('Enter an amount above zero.')
+          .max(2_147_483_647, 'Amount is too large.'),
         description: z
           .string()
           .trim()

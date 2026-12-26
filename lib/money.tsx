@@ -3,8 +3,7 @@ import currencies from '@/lib/currencies.json';
 /** Currency used when none is specified. */
 export const DEFAULT_CURRENCY = 'USD';
 
-/** The number of fraction digits of a currency, or `undefined` for an unknown code. */
-export const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
+const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
 
 /**
  * Parses user input such as `"1,234.50"` into an integer amount in minor units, ready for math and storage.
