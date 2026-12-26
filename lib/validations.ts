@@ -9,7 +9,9 @@ const currencyCode = z
   .toUpperCase()
   .refine((c) => currencies.some(({ code }) => code === c), 'Choose a valid currency.');
 
-export const cardSchema = z.discriminatedUnion('type', [
+export const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+export const cardSchema =z.discriminatedUnion('type', [
   z.object({ type: z.literal('CREDIT'), name: cardName, currency: currencyCode }),
   z.object({ type: z.literal('DEBIT'), name: cardName, accountId: z.uuid('Choose an account.') }),
 ]);
