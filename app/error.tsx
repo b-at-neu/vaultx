@@ -5,7 +5,7 @@ import { RotateCw, TriangleAlert } from 'lucide-react';
 import { EmptyState } from '@/components/features/empty-state';
 import { Button } from '@/components/ui/button';
 
-export default function ErrorPage({ retry }: { retry: () => void }) {
+export default function ErrorPage() {
   return (
     <main className="flex min-h-screen p-4">
       <EmptyState
@@ -13,7 +13,7 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
         title="Something went wrong"
         description="Please try again."
         action={
-          <Button onClick={retry}>
+          <Button onClick={() => window.location.reload()}>
             <RotateCw />
             Try again
           </Button>

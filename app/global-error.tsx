@@ -4,11 +4,11 @@ import ErrorPage from '@/app/error';
 
 import './globals.css';
 
-export default function GlobalError({ retry }: { retry: () => void }) {
+export default function GlobalError() {
   return (
     <html lang="en">
       <body className="antialiased">
-        <ErrorPage retry={retry} />
+        <ErrorPage />
       </body>
     </html>
   );
