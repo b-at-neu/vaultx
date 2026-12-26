@@ -11,7 +11,14 @@ import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { getNextDueDate } from '@/lib/recurring-payments';
 import { type RecurringPaymentInput, recurringPaymentSchema } from '@/lib/validations';
 
-// Never repeats the first payment, keeps what is still owed, and skips dates missed while paused or ended.
+/**
+ * Works out the next due date of an existing schedule under a new rhythm.
+ * Never repeats the first payment, keeps what is still owed, and skips dates missed while paused or ended.
+ *
+ * @param schedule - The schedule as currently stored.
+ * @param rhythm - The interval and unit to follow from now on.
+ * @returns The next due date.
+ */
 function recalculateNextDueDate(
   { startDate, nextDueDate, endDate, active }: RecurringPayment,
   { interval, unit }: Pick<RecurringPayment, 'interval' | 'unit'>,
