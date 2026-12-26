@@ -294,6 +294,27 @@ export const transactionFormSchema = z
   .refine(({ transaction, repeats }) => !repeats?.endDate || repeats.endDate > transaction.transactionDate, {
     path: ['repeats', 'endDate'],
     message: 'The end date must be after the first payment.',
+  })
+  // `transactionSchema`'s own checks wait until every field is valid, so these repeat them to show on the first Save.
+  .refine(({ transaction: t }) => t.type !== 'TRANSFER' || t.accountId, {
+    path: ['transaction', 'accountId'],
+    message: 'Choose an account.',
+    when: () => true,
+  })
+  .refine(({ transaction: t }) => t.type !== 'TRANSFER' || t.toAccountId || t.cardId, {
+    path: ['transaction', 'toAccountId'],
+    message: 'Choose one destination.',
+    when: () => true,
+  })
+  .refine(({ transaction: t }) => t.type !== 'ADJUSTMENT' || t.accountId || t.cardId, {
+    path: ['transaction', 'accountId'],
+    message: 'Choose a card or an account.',
+    when: () => true,
+  })
+  .refine(({ transaction: t }) => t.type !== 'ADJUSTMENT' || t.notes?.trim(), {
+    path: ['transaction', 'notes'],
+    message: 'Add a note.',
+    when: () => true,
   });
 
 export type TransactionFormInput = z.infer<typeof transactionFormSchema>;

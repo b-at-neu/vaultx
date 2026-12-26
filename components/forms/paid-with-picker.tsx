@@ -26,6 +26,7 @@ export function PaidWithPicker({
   className,
   disabled,
   placeholder = 'Choose how you paid',
+  cash = true,
   ...props
 }: {
   cards: { id: string; name: string; currency: string; accountId: string | null }[];
@@ -33,6 +34,7 @@ export function PaidWithPicker({
   value: { cardId: string | null; accountId: string | null } | null;
   onChange: (next: { cardId: string | null; accountId: string | null }) => void;
   placeholder?: string;
+  cash?: boolean;
 } & Pick<ComponentProps<typeof SelectTrigger>, 'id' | 'disabled' | 'className' | 'aria-invalid' | 'aria-describedby'>) {
   const groups = [
     { label: 'Cards', Icon: CreditCard, options: cards },
@@ -48,7 +50,7 @@ export function PaidWithPicker({
   );
 
   const key = value ? (value.cardId ?? value.accountId ?? 'cash') : '';
-  let selected = key === 'cash' ? row(Banknote, 'Cash') : null;
+  let selected = cash && key === 'cash' ? row(Banknote, 'Cash') : null;
   for (const { Icon, options } of groups) {
     const match = options.find(({ id }) => id === key);
     if (match) selected = row(Icon, match.name, match.currency);
@@ -79,8 +81,8 @@ export function PaidWithPicker({
             ))}
           </SelectGroup>
         ))}
-        {groups.length > 0 && <SelectSeparator />}
-        <SelectItem value="cash">{row(Banknote, 'Cash')}</SelectItem>
+        {cash && groups.length > 0 && <SelectSeparator />}
+        {cash && <SelectItem value="cash">{row(Banknote, 'Cash')}</SelectItem>}
       </SelectContent>
     </Select>
   );

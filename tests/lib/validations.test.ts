@@ -95,6 +95,16 @@ describe('transactionSchema', () => {
       'The end date must be after the first payment.',
     );
   });
+
+  it.each([
+    [{ ...transfer, accountId: null, toAccountId: null }, ['accountId', 'toAccountId']],
+    [{ ...adjustment, accountId: null, notes: '' }, ['accountId', 'notes']],
+  ])('reports what a $type is missing while other fields are still invalid', (input, fields) => {
+    const form = { transaction: { ...input, description: '' }, paidWithChosen: true, repeats: null };
+    const paths = transactionFormSchema.safeParse(form).error?.issues.map(({ path }) => path.join('.'));
+
+    expect(paths).toEqual(expect.arrayContaining(fields.map((field) => `transaction.${field}`)));
+  });
 });
 
 describe('personSchema', () => {

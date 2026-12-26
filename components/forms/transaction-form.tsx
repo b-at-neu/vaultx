@@ -1,11 +1,11 @@
 'use client';
 
-import { type ComponentProps, useState } from 'react';
+import { useState } from 'react';
 import { type Path, type PathValue, useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
-import { Check, ChevronDown, CreditCard, Landmark, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, Plus, X } from 'lucide-react';
 
 import type { TransactionOptions } from '@/prisma/data/transaction';
 import { createRecurringPayment } from '@/prisma/services/recurring-payment';
@@ -43,15 +43,7 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -404,7 +396,14 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                   <FormItem>
                     <FormLabel>From</FormLabel>
                     <FormControl>
-                      <SourceSelect accounts={accounts} value={accountId} onChange={changeFrom} />
+                      <PaidWithPicker
+                        cash={false}
+                        cards={[]}
+                        accounts={accounts}
+                        value={{ cardId: null, accountId }}
+                        onChange={(next) => changeFrom(next.accountId!)}
+                        placeholder="Choose one"
+                      />
                     </FormControl>
                     {!accounts.length && <p className="text-muted-foreground text-sm">Add an account first.</p>}
                     <FormMessage />
@@ -418,11 +417,13 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                   <FormItem>
                     <FormLabel>To</FormLabel>
                     <FormControl>
-                      <SourceSelect
+                      <PaidWithPicker
+                        cash={false}
                         cards={creditCards}
                         accounts={accounts.filter((account) => account.id !== accountId)}
-                        value={toAccountId ?? cardId}
-                        onChange={changeDestination}
+                        value={{ cardId, accountId: toAccountId }}
+                        onChange={(next) => changeDestination((next.cardId ?? next.accountId)!)}
+                        placeholder="Choose one"
                       />
                     </FormControl>
                     <FormMessage />
@@ -440,11 +441,13 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                 <FormItem>
                   <FormLabel>Card or account</FormLabel>
                   <FormControl>
-                    <SourceSelect
+                    <PaidWithPicker
+                      cash={false}
                       cards={creditCards}
                       accounts={accounts}
-                      value={accountId ?? cardId}
-                      onChange={changeAdjusted}
+                      value={{ cardId, accountId }}
+                      onChange={(next) => changeAdjusted((next.cardId ?? next.accountId)!)}
+                      placeholder="Choose one"
                     />
                   </FormControl>
                   <FormMessage />
@@ -469,6 +472,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                       value={Number.isNaN(field.value) ? null : field.value}
                       onChange={(next) => set('transaction.toAmount', next ?? NaN)}
                       currency={destinationCurrency(transaction)!}
+                      aria-label={`Amount received in ${destinationCurrency(transaction)}`}
                       className={smallAmount}
                     />
                   </FormControl>
@@ -635,6 +639,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                                 value={Number.isNaN(field.value) ? null : field.value}
                                 onChange={(next) => set('transaction.merchantAmount', next ?? NaN)}
                                 currency={merchantCurrency}
+                                aria-label={`Merchant amount in ${merchantCurrency}`}
                                 className={smallAmount}
                               />
                             </FormControl>
@@ -780,46 +785,5 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
         </DialogFooter>
       </form>
     </Form>
-  );
-}
-
-/** A picker for accounts and credit cards, without the cash choice of `PaidWithPicker`. */
-function SourceSelect({
-  cards = [],
-  accounts,
-  value,
-  onChange,
-  ...props
-}: {
-  cards?: { id: string; name: string; currency: string }[];
-  accounts: { id: string; name: string; currency: string }[];
-  value: string | null;
-  onChange: (id: string) => void;
-} & Omit<ComponentProps<typeof SelectTrigger>, 'value' | 'onChange'>) {
-  const groups = [
-    { label: 'Cards', Icon: CreditCard, options: cards },
-    { label: 'Accounts', Icon: Landmark, options: accounts },
-  ].filter(({ options }) => options.length > 0);
-
-  return (
-    <Select value={value ?? ''} onValueChange={onChange}>
-      <SelectTrigger {...props} className="w-full min-w-0">
-        <SelectValue placeholder="Choose one" />
-      </SelectTrigger>
-      <SelectContent position="popper" className="max-w-(--radix-select-trigger-width)">
-        {groups.map(({ label, Icon, options }) => (
-          <SelectGroup key={label}>
-            <SelectLabel>{label}</SelectLabel>
-            {options.map(({ id, name, currency }) => (
-              <SelectItem key={id} value={id} textValue={name}>
-                <Icon aria-hidden />
-                <span className="truncate">{name}</span>
-                <span className="text-muted-foreground text-xs">{currency}</span>
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
