@@ -30,6 +30,6 @@ export async function listCards(userId: string) {
   ).map(({ account, transactions, ...card }) => ({
     ...card,
     account: account && !account.deletedAt ? { id: account.id, name: account.name } : null,
-    lastActivity: transactions[0]?.transactionDate ?? null,
+    lastActivity: transactions.at(0)?.transactionDate ?? null,
   }));
 }

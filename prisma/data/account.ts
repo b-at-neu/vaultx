@@ -27,6 +27,7 @@ export async function listAccounts(userId: string) {
     lastActivity:
       [...transactions, ...incomingTransfers]
         .map((t) => t.transactionDate)
-        .sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
+        .sort((a, b) => b.getTime() - a.getTime())
+        .at(0) ?? null,
   }));
 }
