@@ -24,7 +24,7 @@ export function TransactionDialog({ options }: { options: Promise<TransactionOpt
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl md:has-data-advanced:max-w-4xl"
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl lg:max-w-3xl"
       >
         <DialogHeader>
           <DialogTitle>New transaction</DialogTitle>
@@ -50,12 +50,11 @@ function FormSkeleton() {
         ))}
       </div>
       <Skeleton className="h-20" />
-      <Skeleton className="h-9" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-9" />
-        <Skeleton className="h-9" />
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-14" />
+        ))}
       </div>
-      <Skeleton className="h-9" />
       <Skeleton className="h-14" />
     </div>
   );
