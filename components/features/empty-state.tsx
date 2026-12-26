@@ -13,7 +13,7 @@ export function EmptyState({
   className,
 }: {
   icon: LucideIcon;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   action?: React.ReactNode;
   className?: string;

@@ -44,6 +44,7 @@ function toViewerTransaction(
         ...split,
         person: { id: split.person.id, name: split.person.name },
         isYou: isViewer(split.person),
+        isLinked: !!split.person.linkedUserId && !split.person.unlinkedAt,
         categories: split.categories.filter((category) => category.userId === userId),
       })),
     card,
@@ -65,6 +66,9 @@ function toViewerTransaction(
     }),
   };
 }
+
+/** A transaction from {@link listTransactions}. */
+export type ViewerTransaction = Awaited<ReturnType<typeof listTransactions>>[number];
 
 /**
  * Lists the transactions a user can see: their own, and others' with a split for them.
