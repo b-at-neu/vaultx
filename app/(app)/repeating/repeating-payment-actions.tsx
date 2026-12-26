@@ -147,9 +147,8 @@ function RepeatingPaymentForm({ schedule, name, onClose }: { schedule: Schedule;
                 />
               </div>
               <FormDescription>
-                Counted from the first payment on{' '}
-                <FormattedDate date={schedule.startDate} month="short" day="numeric" year="numeric" />. Past payments
-                don&apos;t change.
+                Counted from the first payment on <FormattedDate date={schedule.startDate} variant="medium" />. Past
+                payments don&apos;t change.
               </FormDescription>
               <FormMessage />
             </FormItem>

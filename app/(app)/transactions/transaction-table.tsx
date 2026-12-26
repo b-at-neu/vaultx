@@ -1,10 +1,10 @@
-import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
 import { TransactionDetails } from '@/app/(app)/transactions/transaction-details';
 import { TransactionRow } from '@/app/(app)/transactions/transaction-row';
 
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 
 import { FormattedDate } from '@/components/features/formatted-date';
+import { TransactionAmount } from '@/components/features/transaction-amount';
 import {
   PaidWith,
   SplitSummary,
@@ -37,14 +37,7 @@ export function TransactionTable({ transactions }: { transactions: ViewerTransac
           {transactions.map((transaction) => (
             <TransactionRow key={transaction.id} details={<TransactionDetails transaction={transaction} />}>
               <TableCell>
-                <FormattedDate
-                  date={transaction.transactionDate}
-                  month="short"
-                  day="numeric"
-                  year={
-                    transaction.transactionDate.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'
-                  }
-                />
+                <FormattedDate date={transaction.transactionDate} variant="short" />
               </TableCell>
               <TableCell className="whitespace-normal">
                 <DialogTrigger asChild>

@@ -1,11 +1,11 @@
 import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
-import { BudgetProgress, ConversionNotes } from '@/app/(app)/budgets/budget-progress';
 
 import type { listBudgets } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -63,12 +63,7 @@ export function BudgetCard({
               : (period === 'DAY' || period === 'WEEK') && (
                   <>
                     {` · ${period === 'WEEK' ? 'week of ' : ''}`}
-                    <FormattedDate
-                      date={cycle.start}
-                      month="short"
-                      day="numeric"
-                      year={cycle.start.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
-                    />
+                    <FormattedDate date={cycle.start} variant="short" />
                   </>
                 )}
           </p>

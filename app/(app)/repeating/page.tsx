@@ -4,12 +4,14 @@ import { Pencil, Plus, Repeat } from 'lucide-react';
 import { getRecurringPayments } from '@/prisma/data/recurring-payment';
 import { requireUser } from '@/prisma/data/session';
 
-import { DEFAULT_CURRENCY, Money } from '@/lib/money';
+import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
+import { isMoneyIn } from '@/components/features/transaction-amount';
 import {
   PaidWith,
   SplitSummary,
@@ -26,25 +28,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 type Schedule = Awaited<ReturnType<typeof getRecurringPayments>>['schedules'][number];
 
-function Totals({ totals }: { totals: { currency: string; amount: number }[] }) {
-  return (totals.length ? totals : [{ currency: DEFAULT_CURRENCY, amount: 0 }]).map(({ currency, amount }) => (
-    <div key={currency}>
-      <Money amount={amount} currency={currency} />
-    </div>
-  ));
-}
-
-function NextDate({ date }: { date: Date }) {
-  return (
-    <FormattedDate
-      date={date}
-      month="short"
-      day="numeric"
-      year={date.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
-    />
-  );
-}
-
 function PaymentDetail({ transaction }: { transaction: NonNullable<Schedule['transaction']> }) {
   const { type, paidBy } = transaction;
   if (type === 'TRANSFER')
@@ -60,12 +43,8 @@ function PaymentDetail({ transaction }: { transaction: NonNullable<Schedule['tra
 
 function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
   if (!transaction) return '—';
-  const { type, paidBy, amount, currency } = transaction;
-  const moneyIn =
-    type === 'INCOME' ||
-    type === 'REFUND' ||
-    (type === 'ADJUSTMENT' && amount > 0) ||
-    (type === 'SETTLEMENT' && !paidBy.isYou);
+  const { type, amount, currency } = transaction;
+  const moneyIn = isMoneyIn(transaction);
   const muted = type === 'TRANSFER' || status !== 'active';
 
   return (
@@ -93,7 +72,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
           {status === 'active' && (
             <>
               {' '}
-              · next <NextDate date={nextDueDate} />
+              · next <FormattedDate date={nextDueDate} variant="short" />
             </>
           )}
         </p>
@@ -102,12 +81,12 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
         {repeatLabel(schedule)}
         {endDate && (
           <p className="text-muted-foreground text-xs">
-            until <FormattedDate date={endDate} month="short" day="numeric" year="numeric" />
+            until <FormattedDate date={endDate} variant="medium" />
           </p>
         )}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        {status === 'active' ? <NextDate date={nextDueDate} /> : '—'}
+        {status === 'active' ? <FormattedDate date={nextDueDate} variant="short" /> : '—'}
       </TableCell>
       <TableCell className="hidden md:table-cell">
         {transaction ? <PaidWith transaction={transaction} /> : '—'}
@@ -168,21 +147,21 @@ export default async function RepeatingPage() {
           <div className="mb-4 grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Going out this month"
-              value={<Totals totals={monthly.out} />}
+              value={<CurrencyTotals totals={monthly.out} />}
               subline="Your share, transfers excluded"
             />
             <StatCard
               label="Coming in this month"
               value={
                 <div className="text-green-700 dark:text-green-400">
-                  <Totals totals={monthly.in} />
+                  <CurrencyTotals totals={monthly.in} />
                 </div>
               }
               subline="Your share of repeating income"
             />
             <StatCard
               label="Next up"
-              value={next ? <NextDate date={next.nextDueDate} /> : '—'}
+              value={next ? <FormattedDate date={next.nextDueDate} variant="short" /> : '—'}
               subline={
                 next?.transaction ? (
                   <>
