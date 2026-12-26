@@ -90,6 +90,12 @@ it('shows every split and the private fields on an own transaction', async () =>
   expect(transaction).toMatchObject({ isOwner: true, notes: 'private', card: { id: 'c1' } });
 });
 
+it('hides a deleted schedule from the owner', async () => {
+  db.transaction.findFirst.mockResolvedValue({ ...row, recurringPayment: { deletedAt: new Date('2026-04-01') } });
+
+  expect(await getTransaction('owner', 't1')).toMatchObject({ recurringPayment: null, recurringPaymentId: null });
+});
+
 it('does not treat an unlinked Person as the viewer', async () => {
   const unlinked = { ...person('p1', 'viewer'), unlinkedAt: new Date('2026-04-01') };
   db.transaction.findFirst.mockResolvedValue({ ...row, splits: [{ ...split('s1', 'viewer'), person: unlinked }] });

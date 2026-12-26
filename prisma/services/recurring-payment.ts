@@ -119,11 +119,7 @@ export async function setRecurringPaymentActive(id: string, active: boolean): Pr
 
   const schedule = await db.recurringPayment.update({
     where: { id },
-    data: {
-      active,
-      ...(active && { nextDueDate: recalculateNextDueDate(existing, existing) }),
-      updatedById: user.id,
-    },
+    data: { active, ...(active && { nextDueDate: recalculateNextDueDate(existing, existing) }), updatedById: user.id },
   });
   revalidatePath('/', 'layout');
   return schedule;
