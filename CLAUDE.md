@@ -53,9 +53,11 @@ When asked to work on a ticket:
 
 ## Architecture & Patterns
 
+See [docs/ENGINEERING.md](docs/ENGINEERING.md) for the patterns inside actions, queries, pages, forms and dialogs.
+
 ### API Layer
 
-- **NEVER use API routes** (`app/api/` directory)
+- **NEVER use API routes** (`app/api/` directory); the scheduled job route is the only exception
 - **ALWAYS use Server Actions** for data mutations
 - **Use server components** for data fetching with Prisma calls
 - Import Prisma queries from separate service/repository files
@@ -209,7 +211,7 @@ tests/
 
 ## Code Style Preferences
 
-- Use named exports over default exports in all cases
+- Use named exports; use default exports only where Next.js or a tool requires them
 - Use absolute imports (`@/...`) everywhere
 - Prefer functional components with hooks
 - Use async/await over promises
