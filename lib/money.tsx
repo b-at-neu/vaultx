@@ -41,6 +41,34 @@ export function totalByCurrency(amounts: { currency: string; amount: number }[])
 }
 
 /**
+ * Splits a total into even whole minor-unit amounts, giving leftover units to the first splits.
+ *
+ * @param splits - Splits to assign amounts to.
+ * @param total - Total in minor units, or `NaN` while empty.
+ * @returns Copies of the splits with their new amounts, all `NaN` for a `NaN` total.
+ */
+export function splitEvenly<T extends { amount: number }>(splits: T[], total: number): T[] {
+  const share = Math.floor(total / splits.length);
+  const leftover = total - share * splits.length;
+  return splits.map((split, index) => ({ ...split, amount: share + (index < leftover ? 1 : 0) }));
+}
+
+/**
+ * Tells whether the splits share the total evenly, in any order.
+ *
+ * @param splits - Splits with amounts in minor units, `NaN` while empty.
+ * @param total - Total in minor units, or `NaN` while empty.
+ * @returns `true` if the amounts add up and differ by at most one unit, or if all of them and the total are empty.
+ */
+export function isSplitEvenly(splits: { amount: number }[], total: number): boolean {
+  const amounts = splits.map(({ amount }) => amount);
+  if (Number.isNaN(total)) return amounts.every(Number.isNaN);
+
+  const sum = amounts.reduce((sum, amount) => sum + amount, 0);
+  return sum === total && Math.max(...amounts) - Math.min(...amounts) <= 1;
+}
+
+/**
  * Displays an amount given in minor units inline, e.g. `<Money amount={1999} currency="USD" />` renders `$19.99`.
  *
  * @param amount - Integer amount in minor units (e.g. cents).
