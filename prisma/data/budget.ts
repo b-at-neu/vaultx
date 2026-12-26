@@ -1,20 +1,10 @@
 import 'server-only';
 
-import type { Prisma } from '@/prisma/generated/client';
+import type { Budget, BudgetHistory } from '@/prisma/generated/client';
 
 import { isErrorType } from '@/lib/action';
 import { db } from '@/lib/db';
 import { convertCurrency } from '@/lib/exchange-rates';
-
-const budgetSelect = {
-  id: true,
-  name: true,
-  period: true,
-  currency: true,
-  amount: true,
-  category: { select: { id: true, name: true } },
-  history: { select: { cycleStart: true, amount: true }, orderBy: { createdAt: 'asc' } },
-} satisfies Prisma.BudgetSelect;
 
 /**
  * Builds a budget's cycles with the user's spending and the limit of each.
@@ -28,7 +18,10 @@ const budgetSelect = {
  */
 async function getCycles(
   userId: string,
-  budget: Prisma.BudgetGetPayload<{ select: typeof budgetSelect }>,
+  budget: Pick<Budget, 'period' | 'currency' | 'amount'> & {
+    category: { id: string } | null;
+    history: Pick<BudgetHistory, 'cycleStart' | 'amount'>[];
+  },
   from: Date,
   to: Date,
   upcoming: number,
@@ -108,7 +101,19 @@ async function getCycles(
  * @returns The budgets by name, each with its spent and limit for that cycle.
  */
 export async function listBudgets(userId: string, date = new Date().toISOString().slice(0, 10)) {
-  const budgets = await db.budget.findMany({ where: { userId }, select: budgetSelect, orderBy: { name: 'asc' } });
+  const budgets = await db.budget.findMany({
+    where: { userId },
+    select: {
+      id: true,
+      name: true,
+      period: true,
+      currency: true,
+      amount: true,
+      category: { select: { id: true, name: true } },
+      history: { select: { cycleStart: true, amount: true }, orderBy: { createdAt: 'asc' } },
+    },
+    orderBy: { name: 'asc' },
+  });
   const day = new Date(date);
 
   return Promise.all(
@@ -127,7 +132,19 @@ export async function listBudgets(userId: string, date = new Date().toISOString(
  * @returns The budget with its cycles, oldest first, or null when it is missing, deleted or not the user's.
  */
 export async function getBudgetHistory(userId: string, id: string) {
-  const found = await db.budget.findFirst({ where: { id, userId }, select: { ...budgetSelect, createdAt: true } });
+  const found = await db.budget.findFirst({
+    where: { id, userId },
+    select: {
+      id: true,
+      name: true,
+      period: true,
+      currency: true,
+      amount: true,
+      category: { select: { id: true, name: true } },
+      history: { select: { cycleStart: true, amount: true }, orderBy: { createdAt: 'asc' } },
+      createdAt: true,
+    },
+  });
   if (!found) return null;
 
   const { createdAt, history, ...budget } = found;
