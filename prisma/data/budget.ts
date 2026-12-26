@@ -3,6 +3,7 @@ import 'server-only';
 import type { Budget, BudgetHistory } from '@/prisma/generated/client';
 
 import { isErrorType } from '@/lib/action';
+import { getCycleStart } from '@/lib/budgets';
 import { db } from '@/lib/db';
 import { convertCurrency } from '@/lib/exchange-rates';
 
@@ -28,11 +29,7 @@ async function getCycles(
 ) {
   const today = new Date(new Date().toISOString().slice(0, 10));
 
-  const first = new Date(from.toISOString().slice(0, 10));
-  if (budget.period === 'WEEK') first.setUTCDate(first.getUTCDate() - ((first.getUTCDay() + 6) % 7));
-  if (budget.period === 'MONTH') first.setUTCDate(1);
-  if (budget.period === 'YEAR') first.setUTCMonth(0, 1);
-
+  const first = getCycleStart(budget.period, from);
   const [years, months, days] = { DAY: [0, 0, 1], WEEK: [0, 0, 7], MONTH: [0, 1, 0], YEAR: [1, 0, 0] }[budget.period];
   const ranges: { start: Date; end: Date }[] = [];
   let start = first;
