@@ -14,7 +14,6 @@ import {
   LogOut,
   Menu,
   PiggyBank,
-  Plus,
   Repeat,
   Settings,
   Store,
@@ -24,9 +23,11 @@ import {
   Wallet,
 } from 'lucide-react';
 
+import type { TransactionOptions } from '@/prisma/data/transaction';
 import { signOut } from '@/prisma/services/auth-actions';
 
 import { Logo } from '@/components/features/logo';
+import { TransactionDialog } from '@/components/features/transaction-dialog';
 import { ThemeSubmenu } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
 import {
@@ -61,7 +62,13 @@ const nav = [
   },
 ] as const;
 
-export function AppHeader({ user }: { user: { name: string; email: string } }) {
+export function AppHeader({
+  user,
+  transactionOptions,
+}: {
+  user: { name: string; email: string };
+  transactionOptions: Promise<TransactionOptions>;
+}) {
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -124,12 +131,7 @@ export function AppHeader({ user }: { user: { name: string; email: string } }) {
 
         <div className="flex-1" />
 
-        <Button asChild size="sm" aria-label="New transaction">
-          <Link href="/transactions?new=1">
-            <Plus />
-            <span className="hidden sm:inline">New transaction</span>
-          </Link>
-        </Button>
+        <TransactionDialog options={transactionOptions} />
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

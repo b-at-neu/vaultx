@@ -61,7 +61,8 @@ export function MultiSelect({
           </Button>
         </Badge>
       ))}
-      <Popover open={open} onOpenChange={setOpen}>
+      {/* Modal, so the list can still scroll when the picker sits inside a dialog. */}
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button id={id} type="button" variant="outline" size="sm" disabled={disabled} aria-invalid={ariaInvalid}>
             <Plus aria-hidden={true} />

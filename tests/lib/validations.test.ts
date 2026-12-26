@@ -6,6 +6,7 @@ import {
   paybackSchema,
   personSchema,
   signUpSchema,
+  transactionFormSchema,
   transactionSchema,
   vendorSchema,
 } from '@/lib/validations';
@@ -80,6 +81,29 @@ describe('transactionSchema', () => {
     [{ ...transfer, toAccountId: id(3) }, 'Choose two different accounts.'],
   ])('rejects invalid input (%#)', (input, message) => {
     expect(transactionSchema.safeParse(input).error?.issues[0]?.message).toBe(message);
+  });
+
+  it('checks that how it was paid is chosen and that a schedule ends later', () => {
+    const form = { transaction: expense, paidWithChosen: true, repeats: null };
+    const repeats = { interval: 1, unit: 'MONTH', endDate: expense.transactionDate };
+
+    expect(transactionFormSchema.safeParse(form).success).toBe(true);
+    expect(transactionFormSchema.safeParse({ ...form, paidWithChosen: false }).error?.issues[0]?.message).toBe(
+      'Choose a card, an account or cash.',
+    );
+    expect(transactionFormSchema.safeParse({ ...form, repeats }).error?.issues[0]?.message).toBe(
+      'The end date must be after the first payment.',
+    );
+  });
+
+  it.each([
+    [{ ...transfer, accountId: null, toAccountId: null }, ['accountId', 'toAccountId']],
+    [{ ...adjustment, accountId: null, notes: '' }, ['accountId', 'notes']],
+  ])('reports what a $type is missing while other fields are still invalid', (input, fields) => {
+    const form = { transaction: { ...input, description: '' }, paidWithChosen: true, repeats: null };
+    const paths = transactionFormSchema.safeParse(form).error?.issues.map(({ path }) => path.join('.'));
+
+    expect(paths).toEqual(expect.arrayContaining(fields.map((field) => `transaction.${field}`)));
   });
 });
 

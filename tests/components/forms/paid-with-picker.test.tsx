@@ -31,6 +31,14 @@ describe('PaidWithPicker', () => {
     expect(html).not.toContain('Choose how you paid');
   });
 
+  it('shows the placeholder rather than Cash when cash is off', () => {
+    const value = { cardId: null, accountId: null };
+    const html = renderToString(
+      <PaidWithPicker cash={false} cards={cards} accounts={accounts} value={value} onChange={() => {}} />,
+    );
+    expect(html).toContain('Choose how you paid');
+  });
+
   it.each([
     ['credit', { cardId: 'credit', accountId: null }],
     ['debit', { cardId: 'debit', accountId: 'checking' }],

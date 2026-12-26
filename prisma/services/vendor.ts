@@ -38,7 +38,7 @@ export async function createVendor(input: unknown): Promise<ErrorType | void> {
     },
   });
 
-  revalidatePath('/vendors');
+  revalidatePath('/', 'layout');
 }
 
 /**
@@ -69,7 +69,7 @@ export async function updateVendor(id: string, input: unknown): Promise<ErrorTyp
   });
   if (count === 0) return { error: 'That vendor could not be found.' };
 
-  revalidatePath('/vendors');
+  revalidatePath('/', 'layout');
 }
 
 /**
@@ -87,5 +87,5 @@ export async function deleteVendor(id: string): Promise<ErrorType | void> {
   const { count } = await db.vendor.deleteMany({ where: { id: parsed.data, userId: user.id } });
   if (count === 0) return { error: 'That vendor could not be found.' };
 
-  revalidatePath('/vendors');
+  revalidatePath('/', 'layout');
 }
