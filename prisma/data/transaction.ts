@@ -3,6 +3,7 @@ import 'server-only';
 import type { Prisma, TransactionType } from '@/prisma/generated/client';
 
 import { db } from '@/lib/db';
+import { totalByCurrency } from '@/lib/money';
 import { monthRange } from '@/lib/utils';
 
 /**
@@ -177,13 +178,10 @@ export async function getSpending(userId: string, month: string) {
     include: { transaction: true },
   });
 
-  const totals = new Map<string, number>();
-  for (const { amount, transaction } of splits)
-    totals.set(
-      transaction.currency,
-      (totals.get(transaction.currency) ?? 0) + (transaction.type === 'REFUND' ? -amount : amount),
-    );
-  return [...totals]
-    .map(([currency, amount]) => ({ currency, amount }))
-    .sort((a, b) => a.currency.localeCompare(b.currency));
+  return totalByCurrency(
+    splits.map(({ amount, transaction }) => ({
+      currency: transaction.currency,
+      amount: transaction.type === 'REFUND' ? -amount : amount,
+    })),
+  );
 }

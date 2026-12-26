@@ -6,6 +6,7 @@ import { isErrorType } from '@/lib/action';
 import { getCycleStart } from '@/lib/budgets';
 import { db } from '@/lib/db';
 import { convertCurrency } from '@/lib/exchange-rates';
+import { totalByCurrency } from '@/lib/money';
 
 /**
  * Builds a budget's cycles with the user's spending and the limit of each.
@@ -68,13 +69,6 @@ async function getCycles(
     }),
   );
 
-  const totalByCurrency = (originals: ({ currency: string; amount: number } | undefined)[]) => {
-    const totals = new Map<string, number>();
-    for (const original of originals)
-      if (original) totals.set(original.currency, (totals.get(original.currency) ?? 0) + original.amount);
-    return [...totals].map(([currency, amount]) => ({ currency, amount }));
-  };
-
   return ranges.map(({ start, end }) => {
     const inCycle = amounts.filter(({ date }) => date >= start && date < end);
     const override = budget.history.findLast(({ cycleStart }) => cycleStart >= start && cycleStart < end);
@@ -84,8 +78,8 @@ async function getCycles(
       limit: override?.amount ?? budget.amount,
       status: end <= today ? 'frozen' : start <= today ? 'current' : override ? 'override' : 'default',
       spent: inCycle.reduce((sum, { value }) => sum + value, 0),
-      converted: totalByCurrency(inCycle.map(({ converted }) => converted)),
-      unconverted: totalByCurrency(inCycle.map(({ unconverted }) => unconverted)),
+      converted: totalByCurrency(inCycle.flatMap(({ converted }) => converted ?? [])),
+      unconverted: totalByCurrency(inCycle.flatMap(({ unconverted }) => unconverted ?? [])),
     };
   });
 }
