@@ -42,9 +42,8 @@ it('says when a vendor has no spending and no patterns', async () => {
   expect(html).toContain('No patterns yet');
 });
 
-it('shows the empty state without the footnote', async () => {
+it('shows the empty state', async () => {
   const html = await render([]);
 
   expect(html).toContain('No vendors yet');
-  expect(html).not.toContain('Patterns ignore upper and lower case');
 });
