@@ -8,7 +8,7 @@ type Budget = Awaited<ReturnType<typeof listBudgets>>[number];
 
 export function budgetStatus(spent: number, limit: number) {
   if (spent > limit) return 'over';
-  return spent * 100 >= limit * 85 ? 'close' : 'on-track';
+  return spent > 0 && spent * 100 >= limit * 85 ? 'close' : 'on-track';
 }
 
 export function budgetSubtitle({ category, period, currency }: Pick<Budget, 'category' | 'period' | 'currency'>) {

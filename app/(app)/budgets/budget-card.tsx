@@ -64,7 +64,8 @@ export function BudgetCard({
             <Money amount={Math.abs(limit - spent)} currency={currency} /> {spent > limit ? 'over' : 'left'}
             {cycle.status === 'current'
               ? ` · ${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go`
-              : period === 'WEEK' && ` · week of ${cycleName(cycle.start, period)}`}
+              : (period === 'DAY' || period === 'WEEK') &&
+                ` · ${period === 'WEEK' ? 'week of ' : ''}${cycleName(cycle.start, period)}`}
           </p>
           <ConversionNotes converted={cycle.converted} unconverted={cycle.unconverted} />
         </div>
