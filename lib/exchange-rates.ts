@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { isErrorType, type ErrorType } from '@/lib/action';
+import { type ErrorType, isErrorType } from '@/lib/action';
 import currencies from '@/lib/currencies.json';
 
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1';
