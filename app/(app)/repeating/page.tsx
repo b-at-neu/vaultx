@@ -10,7 +10,9 @@ import { cn } from '@/lib/utils';
 import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
+import { ShortDate } from '@/components/features/short-date';
 import { StatCard } from '@/components/features/stat-card';
+import { isMoneyIn } from '@/components/features/transaction-amount';
 import {
   PaidWith,
   SplitSummary,
@@ -27,17 +29,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 type Schedule = Awaited<ReturnType<typeof getRecurringPayments>>['schedules'][number];
 
-function NextDate({ date }: { date: Date }) {
-  return (
-    <FormattedDate
-      date={date}
-      month="short"
-      day="numeric"
-      year={date.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
-    />
-  );
-}
-
 function PaymentDetail({ transaction }: { transaction: NonNullable<Schedule['transaction']> }) {
   const { type, paidBy } = transaction;
   if (type === 'TRANSFER')
@@ -53,12 +44,8 @@ function PaymentDetail({ transaction }: { transaction: NonNullable<Schedule['tra
 
 function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
   if (!transaction) return '—';
-  const { type, paidBy, amount, currency } = transaction;
-  const moneyIn =
-    type === 'INCOME' ||
-    type === 'REFUND' ||
-    (type === 'ADJUSTMENT' && amount > 0) ||
-    (type === 'SETTLEMENT' && !paidBy.isYou);
+  const { type, amount, currency } = transaction;
+  const moneyIn = isMoneyIn(transaction);
   const muted = type === 'TRANSFER' || status !== 'active';
 
   return (
@@ -86,7 +73,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
           {status === 'active' && (
             <>
               {' '}
-              · next <NextDate date={nextDueDate} />
+              · next <ShortDate date={nextDueDate} />
             </>
           )}
         </p>
@@ -100,7 +87,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
         )}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        {status === 'active' ? <NextDate date={nextDueDate} /> : '—'}
+        {status === 'active' ? <ShortDate date={nextDueDate} /> : '—'}
       </TableCell>
       <TableCell className="hidden md:table-cell">
         {transaction ? <PaidWith transaction={transaction} /> : '—'}
@@ -175,7 +162,7 @@ export default async function RepeatingPage() {
             />
             <StatCard
               label="Next up"
-              value={next ? <NextDate date={next.nextDueDate} /> : '—'}
+              value={next ? <ShortDate date={next.nextDueDate} /> : '—'}
               subline={
                 next?.transaction ? (
                   <>

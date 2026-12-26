@@ -155,6 +155,16 @@ function AdjustmentAmount({ transaction, large }: Props) {
   );
 }
 
+/** Whether a payment's stored amount comes to you, shown green with a plus. */
+export function isMoneyIn({ type, paidBy, amount }: Pick<ViewerTransaction, 'type' | 'paidBy' | 'amount'>) {
+  return (
+    type === 'INCOME' ||
+    type === 'REFUND' ||
+    (type === 'ADJUSTMENT' && amount > 0) ||
+    (type === 'SETTLEMENT' && !paidBy.isYou)
+  );
+}
+
 export function TransactionAmount(props: Props) {
   const { type, paidBy } = props.transaction;
   if (type === 'SETTLEMENT') return <PaybackAmount {...props} />;

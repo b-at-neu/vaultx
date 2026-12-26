@@ -13,11 +13,11 @@ import { monthSchema } from '@/lib/validations';
 import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
-import { FormattedDate } from '@/components/features/formatted-date';
 import { MonthSwitcher } from '@/components/features/month-switcher';
 import { PersonAvatar } from '@/components/features/person-avatar';
+import { ShortDate } from '@/components/features/short-date';
 import { StatCard } from '@/components/features/stat-card';
-import { TransactionAmount } from '@/components/features/transaction-amount';
+import { TransactionAmount, isMoneyIn } from '@/components/features/transaction-amount';
 import { SplitSummary, categoryNames, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -65,17 +65,6 @@ function Row({ name, detail, children }: { name: string; detail: React.ReactNode
       </div>
       <div className="shrink-0 text-right text-sm font-medium">{children}</div>
     </li>
-  );
-}
-
-function ShortDate({ date }: { date: Date }) {
-  return (
-    <FormattedDate
-      date={date}
-      month="short"
-      day="numeric"
-      year={date.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric'}
-    />
   );
 }
 
@@ -296,7 +285,7 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
             const others = [
               ...new Map(splits.filter((s) => !s.isYou).map((s) => [s.person.id, s.person.name])).values(),
             ];
-            const moneyIn = type === 'INCOME' || type === 'REFUND';
+            const moneyIn = isMoneyIn(transaction);
 
             return (
               <Row
@@ -307,7 +296,8 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
                     {repeatLabel(schedule)} · <ShortDate date={schedule.nextDueDate} />
                     {type === 'TRANSFER'
                       ? ' · transfer'
-                      : others.length > 0 &&
+                      : type !== 'SETTLEMENT' &&
+                        others.length > 0 &&
                         ` · shared with ${others.length === 1 ? others[0] : `${others.length} people`}`}
                   </>
                 }

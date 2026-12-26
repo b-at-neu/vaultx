@@ -91,6 +91,27 @@ it('describes each kind of card', async () => {
   for (const text of ['$1,560.00 owed', '$20.00 in credit', 'Uses Checking']) expect(html).toContain(text);
 });
 
+it.each([
+  [false, '+$40.00'],
+  [true, '$40.00'],
+])('signs a repeating payback you sent: %s', async (sent, amount) => {
+  const transaction = {
+    type: 'SETTLEMENT',
+    description: 'Payback',
+    paidBy: { isYou: sent },
+    splits: [{ isYou: !sent, person: { id: 'p1', name: 'Alex' } }],
+    amount: 4000,
+    currency: 'USD',
+  };
+  const schedule = { id: 's1', interval: 1, unit: 'MONTH', nextDueDate: new Date('2026-12-20'), transaction };
+  getDashboard.mockResolvedValue({ ...empty, comingUp: [schedule] });
+  const html = await render();
+
+  expect(html.includes('+$40.00')).toBe(!sent);
+  expect(html).toContain(amount);
+  expect(html).not.toContain('shared with');
+});
+
 it('shows every empty state to a new user', async () => {
   const html = await render();
 
