@@ -4,9 +4,10 @@ import { Pencil, Plus, Repeat } from 'lucide-react';
 import { getRecurringPayments } from '@/prisma/data/recurring-payment';
 import { requireUser } from '@/prisma/data/session';
 
-import { DEFAULT_CURRENCY, Money } from '@/lib/money';
+import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
@@ -25,14 +26,6 @@ import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type Schedule = Awaited<ReturnType<typeof getRecurringPayments>>['schedules'][number];
-
-function Totals({ totals }: { totals: { currency: string; amount: number }[] }) {
-  return (totals.length ? totals : [{ currency: DEFAULT_CURRENCY, amount: 0 }]).map(({ currency, amount }) => (
-    <div key={currency}>
-      <Money amount={amount} currency={currency} />
-    </div>
-  ));
-}
 
 function NextDate({ date }: { date: Date }) {
   return (
@@ -168,14 +161,14 @@ export default async function RepeatingPage() {
           <div className="mb-4 grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Going out this month"
-              value={<Totals totals={monthly.out} />}
+              value={<CurrencyTotals totals={monthly.out} />}
               subline="Your share, transfers excluded"
             />
             <StatCard
               label="Coming in this month"
               value={
                 <div className="text-green-700 dark:text-green-400">
-                  <Totals totals={monthly.in} />
+                  <CurrencyTotals totals={monthly.in} />
                 </div>
               }
               subline="Your share of repeating income"
