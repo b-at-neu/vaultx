@@ -17,8 +17,8 @@ export function BudgetProgress({ spent, limit, health }: Pick<Budget['cycle'], '
       className={
         {
           'on-track': undefined,
-          close: '*:data-[slot=progress-indicator]:bg-orange-600',
-          over: '*:data-[slot=progress-indicator]:bg-red-600',
+          close: '*:data-[slot=progress-indicator]:bg-warning',
+          over: '*:data-[slot=progress-indicator]:bg-destructive',
         }[health]
       }
     />

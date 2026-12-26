@@ -96,10 +96,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   </div>
                   <div className="text-right text-sm">
                     {balances.map(({ currency, amount }) => (
-                      <p
-                        key={currency}
-                        className={amount > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}
-                      >
+                      <p key={currency} className={amount > 0 ? 'text-success' : 'text-destructive'}>
                         <Money amount={amount} currency={currency} showSign />
                       </p>
                     ))}
@@ -159,7 +156,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                     <p
                       className={cn(
                         'text-3xl font-semibold',
-                        headline.amount > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400',
+                        headline.amount > 0 ? 'text-success' : 'text-destructive',
                       )}
                     >
                       <Money amount={Math.abs(headline.amount)} currency={headline.currency} />

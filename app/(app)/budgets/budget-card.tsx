@@ -32,23 +32,14 @@ export function BudgetCard({
         </div>
         {
           {
-            'on-track': (
-              <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">On track</Badge>
-            ),
-            close: (
-              <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300">Close</Badge>
-            ),
-            over: <Badge className="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">Over</Badge>,
+            'on-track': <Badge className="bg-success-muted text-success">On track</Badge>,
+            close: <Badge className="bg-warning-muted text-warning">Close</Badge>,
+            over: <Badge className="bg-destructive-muted text-destructive">Over</Badge>,
           }[health]
         }
       </div>
       <p className="text-muted-foreground text-sm">
-        <span
-          className={cn(
-            'text-2xl font-semibold',
-            health === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
-          )}
-        >
+        <span className={cn('text-2xl font-semibold', health === 'over' ? 'text-destructive' : 'text-foreground')}>
           <Money amount={spent} currency={currency} />
         </span>{' '}
         of <Money amount={limit} currency={currency} />

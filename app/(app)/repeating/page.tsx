@@ -48,9 +48,7 @@ function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
   const muted = type === 'TRANSFER' || status !== 'active';
 
   return (
-    <span
-      className={cn('font-medium', muted ? 'text-muted-foreground' : moneyIn && 'text-green-600 dark:text-green-400')}
-    >
+    <span className={cn('font-medium', muted ? 'text-muted-foreground' : moneyIn && 'text-success')}>
       <Money amount={amount} currency={currency} showSign={moneyIn} />
     </span>
   );
@@ -99,13 +97,7 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          <Badge
-            className={
-              status === 'active'
-                ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
-                : 'bg-muted text-muted-foreground'
-            }
-          >
+          <Badge className={status === 'active' ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}>
             {{ active: 'Active', paused: 'Paused', ended: 'Ended' }[status]}
           </Badge>
           {status !== 'ended' && <PauseButton id={id} name={name} active={status === 'active'} />}
@@ -153,7 +145,7 @@ export default async function RepeatingPage() {
             <StatCard
               label="Coming in this month"
               value={
-                <div className="text-green-700 dark:text-green-400">
+                <div className="text-success">
                   <CurrencyTotals totals={monthly.in} />
                 </div>
               }
