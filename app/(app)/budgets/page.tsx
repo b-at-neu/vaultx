@@ -8,7 +8,7 @@ import { requireUser } from '@/prisma/data/session';
 
 import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { budgetIdSchema, monthSchema } from '@/lib/validations';
+import { monthSchema } from '@/lib/validations';
 
 import { EmptyState } from '@/components/features/empty-state';
 import { MonthSwitcher } from '@/components/features/month-switcher';
@@ -24,7 +24,7 @@ export default async function BudgetsPage({
   const currentMonth = today.slice(0, 7);
   const params = await searchParams;
   const month = monthSchema.safeParse(params.month).data ?? currentMonth;
-  const budgetId = budgetIdSchema.safeParse(params.budget).data;
+  const budgetId = typeof params.budget === 'string' ? params.budget : undefined;
   const user = await requireUser();
   const [budgets, history] = await Promise.all([
     // The day decides which week a weekly budget shows.

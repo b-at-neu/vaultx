@@ -1,10 +1,10 @@
 import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
-import { BudgetProgress, ConversionNotes, cycleName } from '@/app/(app)/budgets/budget-progress';
+import { BudgetProgress, ConversionNotes } from '@/app/(app)/budgets/budget-progress';
 
 import type { listBudgets } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
-import { cn } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -60,7 +60,7 @@ export function BudgetCard({
             {cycle.status === 'current'
               ? ` · ${daysToGo} ${daysToGo === 1 ? 'day' : 'days'} to go`
               : (period === 'DAY' || period === 'WEEK') &&
-                ` · ${period === 'WEEK' ? 'week of ' : ''}${cycleName(cycle.start, period)}`}
+                ` · ${period === 'WEEK' ? 'week of ' : ''}${formatDate(cycle.start, period)}`}
           </p>
           <ConversionNotes converted={cycle.converted} unconverted={cycle.unconverted} />
         </div>

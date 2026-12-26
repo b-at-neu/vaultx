@@ -6,16 +6,6 @@ import { Progress } from '@/components/ui/progress';
 
 type Budget = Awaited<ReturnType<typeof listBudgets>>[number];
 
-export function cycleName(start: Date, period: Budget['period']) {
-  if (period === 'YEAR') return String(start.getUTCFullYear());
-  return start.toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: period === 'MONTH' ? undefined : 'numeric',
-    year: start.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric',
-  });
-}
-
 export function BudgetProgress({ spent, limit, health }: Pick<Budget['cycle'], 'spent' | 'limit' | 'health'>) {
   // Without a limit any spending fills the bar.
   const percent = limit > 0 ? (spent / limit) * 100 : spent > 0 ? 100 : 0;
