@@ -204,7 +204,7 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
             .slice(0, 5)
             .map(({ id, name, email, isLinked, balances }) => (
               <li key={id}>
-                <Link href={`/people?person=${id}`} className="hover:bg-accent flex items-center gap-3 rounded-md py-2">
+                <Link href={`/people?person=${id}`} className="hover:bg-accent flex items-center gap-3 rounded-md p-2">
                   <PersonAvatar name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{name}</p>
