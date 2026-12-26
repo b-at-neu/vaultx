@@ -6,6 +6,8 @@ import currencies from '@/lib/currencies.json';
 import { parseCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
+
 /** Large currency-aware amount field whose value is an integer in minor units, or `null` while empty. */
 export function AmountInput({
   value,
@@ -33,23 +35,22 @@ export function AmountInput({
     .find(({ type }) => type === 'currency')?.value;
 
   return (
-    <div className="border-input focus-within:border-ring has-aria-invalid:border-destructive flex items-baseline gap-2 border-b pb-2 has-disabled:opacity-50">
+    <InputGroup className="h-auto" data-disabled={props.disabled}>
       {symbol !== currency && (
-        <span aria-hidden className="text-muted-foreground text-4xl font-semibold">
-          {symbol}
-        </span>
+        <InputGroupAddon>
+          <InputGroupText aria-hidden className="text-3xl font-semibold">
+            {symbol}
+          </InputGroupText>
+        </InputGroupAddon>
       )}
 
-      <input
+      <InputGroupInput
         inputMode="decimal"
         autoComplete="off"
         aria-label={`Amount in ${currency}`}
         placeholder={toText(0)}
         {...props}
-        className={cn(
-          'placeholder:text-muted-foreground/50 min-w-0 flex-1 bg-transparent text-5xl font-bold tabular-nums outline-none disabled:cursor-not-allowed',
-          className,
-        )}
+        className={cn('h-auto text-4xl font-bold tabular-nums md:text-4xl', className)}
         value={text}
         onChange={(event) => {
           const next = event.target.value.replaceAll(',', '');
@@ -68,9 +69,9 @@ export function AmountInput({
         }}
       />
 
-      <span aria-hidden className="text-muted-foreground text-sm font-medium">
-        {currency}
-      </span>
-    </div>
+      <InputGroupAddon align="inline-end">
+        <InputGroupText aria-hidden>{currency}</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
