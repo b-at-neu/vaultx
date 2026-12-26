@@ -88,6 +88,16 @@ export async function listPeople(userId: string) {
 }
 
 /**
+ * Gets the Person that stands for a user themself.
+ *
+ * @param userId - The id of the user.
+ * @returns The user's own Person; throws if there is none.
+ */
+export async function getSelfPerson(userId: string) {
+  return db.person.findFirstOrThrow({ where: { userId, linkedUserId: userId } });
+}
+
+/**
  * Lists the pending requests from other users to link with a user.
  *
  * @param user - The signed-in user's `id` and `email`.
