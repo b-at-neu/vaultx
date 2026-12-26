@@ -150,6 +150,10 @@ describe('categorySchema', () => {
     if (result.success) expect(result.data.description).toBeNull();
   });
 
+  it('accepts a null description, as the action receives it from the form', () => {
+    expect(categorySchema.parse({ name: 'Groceries', description: null }).description).toBeNull();
+  });
+
   it('maps blank description to null', () => {
     const result = categorySchema.safeParse({ name: 'Groceries', description: '   ' });
     expect(result.success).toBe(true);

@@ -72,7 +72,7 @@ export const categorySchema = z.object({
     .string()
     .trim()
     .max(500, 'Description must be 500 characters or fewer.')
-    .optional()
+    .nullish()
     .transform((s) => s?.replace(/\s+/g, ' ') || null),
 });
 
