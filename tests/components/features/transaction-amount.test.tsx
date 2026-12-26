@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
 import { describe, expect, it } from 'vitest';
+
+import { TransactionAmount } from '@/components/features/transaction-amount';
 
 const you = { id: 'me', name: 'Sam', isYou: true };
 const alex = { id: 'alex', name: 'Alex', isYou: false };

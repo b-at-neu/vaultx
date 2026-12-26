@@ -1,10 +1,9 @@
-import { BudgetProgress, ConversionNotes } from '@/app/(app)/budgets/budget-progress';
-
 import type { getBudgetHistory } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

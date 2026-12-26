@@ -1,10 +1,10 @@
-import { TransactionAmount } from '@/app/(app)/transactions/transaction-amount';
 import { TransactionDetails } from '@/app/(app)/transactions/transaction-details';
 import { TransactionRow } from '@/app/(app)/transactions/transaction-row';
 
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 
 import { FormattedDate } from '@/components/features/formatted-date';
+import { TransactionAmount } from '@/components/features/transaction-amount';
 import {
   PaidWith,
   SplitSummary,
