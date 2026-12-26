@@ -6,6 +6,17 @@ import { db } from '@/lib/db';
 import { totalByCurrency } from '@/lib/money';
 import { monthRange } from '@/lib/utils';
 
+/** The relations {@link toViewerTransaction} needs. */
+export const transactionInclude = {
+  paidBy: true,
+  vendor: true,
+  card: true,
+  account: true,
+  toAccount: true,
+  recurringPayment: true,
+  splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
+} satisfies Prisma.TransactionInclude;
+
 /**
  * The only place that decides what a viewer may see: every private field has to be overridden here.
  *
@@ -13,18 +24,8 @@ import { monthRange } from '@/lib/utils';
  * @param userId - The id of the viewing user.
  * @returns The transaction with everything the viewer may not see removed.
  */
-function toViewerTransaction(
-  row: Prisma.TransactionGetPayload<{
-    include: {
-      paidBy: true;
-      vendor: true;
-      card: true;
-      account: true;
-      toAccount: true;
-      recurringPayment: true;
-      splits: { include: { person: true; categories: true } };
-    };
-  }>,
+export function toViewerTransaction(
+  row: Prisma.TransactionGetPayload<{ include: typeof transactionInclude }>,
   userId: string,
 ) {
   const isOwner = row.userId === userId;
@@ -124,15 +125,7 @@ export async function listTransactions(
   return (
     await db.transaction.findMany({
       where: { AND: filters },
-      include: {
-        paidBy: true,
-        vendor: true,
-        card: true,
-        account: true,
-        toAccount: true,
-        recurringPayment: true,
-        splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
-      },
+      include: transactionInclude,
       orderBy: [{ transactionDate: 'desc' }, { id: 'desc' }],
     })
   ).map((row) => toViewerTransaction(row, userId));
@@ -148,15 +141,7 @@ export async function listTransactions(
 export async function getTransaction(userId: string, id: string) {
   const row = await db.transaction.findFirst({
     where: { id, OR: [{ userId }, { splits: { some: { person: { linkedUserId: userId, unlinkedAt: null } } } }] },
-    include: {
-      paidBy: true,
-      vendor: true,
-      card: true,
-      account: true,
-      toAccount: true,
-      recurringPayment: true,
-      splits: { include: { person: true, categories: true }, orderBy: { id: 'asc' } },
-    },
+    include: transactionInclude,
   });
   return row && toViewerTransaction(row, userId);
 }
