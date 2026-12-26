@@ -77,6 +77,17 @@ it('subtracts refunds, shares the merchant amount and sets conversions aside', a
   expect(db.transactionSplit.findMany.mock.calls[0][0].where).not.toHaveProperty('categories');
 });
 
+it.each([
+  [8400, 'on-track'],
+  [8500, 'close'],
+  [10000, 'close'],
+  [10001, 'over'],
+])('rates %i spent of 10000 as %s', async (spent, health) => {
+  db.transactionSplit.findMany.mockResolvedValue([split(spent)]);
+
+  expect(await cycleOf({ amount: 10000 }, '2026-03-15')).toMatchObject({ health });
+});
+
 it('filters by the category when the budget has one', async () => {
   await cycleOf({ category: { id: 'c1', name: 'Food' } }, '2026-03-15');
 

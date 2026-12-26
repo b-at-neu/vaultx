@@ -16,7 +16,7 @@ import { totalByCurrency } from '@/lib/money';
  * @param from - A day in the first cycle.
  * @param to - A day in the last cycle.
  * @param upcoming - The minimum number of cycles after today to include.
- * @returns The cycles, oldest first.
+ * @returns The cycles, oldest first, each close to its limit from 85% spent.
  */
 async function getCycles(
   userId: string,
@@ -72,12 +72,15 @@ async function getCycles(
   return ranges.map(({ start, end }) => {
     const inCycle = amounts.filter(({ date }) => date >= start && date < end);
     const override = budget.history.findLast(({ cycleStart }) => cycleStart >= start && cycleStart < end);
+    const limit = override?.amount ?? budget.amount;
+    const spent = inCycle.reduce((sum, { value }) => sum + value, 0);
     return {
       start,
       end,
-      limit: override?.amount ?? budget.amount,
+      limit,
       status: end <= today ? 'frozen' : start <= today ? 'current' : override ? 'override' : 'default',
-      spent: inCycle.reduce((sum, { value }) => sum + value, 0),
+      health: spent > limit ? 'over' : spent > 0 && spent * 100 >= limit * 85 ? 'close' : 'on-track',
+      spent,
       converted: totalByCurrency(inCycle.flatMap(({ converted }) => converted ?? [])),
       unconverted: totalByCurrency(inCycle.flatMap(({ unconverted }) => unconverted ?? [])),
     };
