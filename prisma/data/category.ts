@@ -11,8 +11,6 @@ import { monthRange } from '@/lib/utils';
  * @returns The categories with `spent` and `income` per currency in minor units, `splitCount` and `budgets`.
  */
 export async function listCategories(userId: string) {
-  const month = new Date().toISOString().slice(0, 7);
-
   return (
     await db.category.findMany({
       where: { userId },
@@ -32,7 +30,7 @@ export async function listCategories(userId: string) {
             transaction: {
               deletedAt: null,
               type: { in: ['EXPENSE', 'REFUND', 'INCOME'] },
-              transactionDate: monthRange(month),
+              transactionDate: monthRange(new Date().toISOString().slice(0, 7)),
             },
           },
           select: { amount: true, transaction: { select: { type: true, currency: true } } },
