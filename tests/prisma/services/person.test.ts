@@ -1,10 +1,20 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { createPerson, deletePerson, updatePerson } from '@/prisma/services/person';
+import {
+  acceptLinkRequest,
+  createPerson,
+  declineLinkRequest,
+  deletePerson,
+  unlinkPerson,
+  updatePerson,
+} from '@/prisma/services/person';
 
-const person = vi.hoisted(() => ({ findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() }));
+const { person, $transaction } = vi.hoisted(() => ({
+  person: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() },
+  $transaction: vi.fn((operations: unknown[]) => Promise.all(operations)),
+}));
 vi.mock('@/prisma/data/session', () => ({
-  requireUserDb: vi.fn(async () => ({ user: { id: 'u1', email: 'Me@Example.com' }, db: { person } })),
+  requireUserDb: vi.fn(async () => ({ user: { id: 'u1', email: 'Me@Example.com' }, db: { person, $transaction } })),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
@@ -75,4 +85,114 @@ it('deletes a linked person, scoped to the owner', async () => {
   person.delete.mockResolvedValue({ id });
   expect(await deletePerson(id)).toEqual({ id });
   expect(person.delete).toHaveBeenCalledWith({ where: { id, userId: 'u1' } });
+});
+
+const mineId = '019c0000-0000-7000-8000-000000000002';
+const request = { userId: 'u2', user: { name: 'Sam', email: 'Sam@Example.com' } };
+const pending = {
+  id,
+  email: 'me@example.com',
+  userId: { not: 'u1' },
+  OR: [{ linkedUserId: null }, { unlinkedAt: { not: null } }],
+};
+const link = { linkedUserId: 'u2', unlinkedAt: null, email: 'sam@example.com', updatedById: 'u1' };
+
+it('accepting with a chosen person links both sides', async () => {
+  person.findFirst
+    .mockResolvedValueOnce(request)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ linkedUserId: 'u2', unlinkedAt: new Date() });
+  person.update.mockResolvedValueOnce({ id }).mockResolvedValueOnce({ id: mineId });
+  expect(await acceptLinkRequest(id, mineId)).toEqual({ id: mineId });
+  expect(person.findFirst.mock.calls[0][0].where).toEqual(pending);
+  expect(person.update.mock.calls).toEqual([
+    [{ where: pending, data: { linkedUserId: 'u1', unlinkedAt: null, updatedById: 'u1' } }],
+    [{ where: { id: mineId, userId: 'u1' }, data: link }],
+  ]);
+  expect(person.updateMany).toHaveBeenCalledWith({
+    where: { userId: 'u1', email: 'sam@example.com', id: { not: mineId } },
+    data: { email: null, updatedById: 'u1' },
+  });
+});
+
+it('accepting with null creates a person, unless the name is taken', async () => {
+  person.findFirst
+    .mockResolvedValueOnce(request)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ id: mineId });
+  expect(await acceptLinkRequest(id, null)).toEqual({
+    error: 'You already have a person with that name. Choose them instead.',
+  });
+  expect($transaction).not.toHaveBeenCalled();
+
+  person.findFirst.mockResolvedValueOnce(request);
+  person.create.mockResolvedValue({ id: mineId });
+  expect(await acceptLinkRequest(id, null)).toEqual({ id: mineId });
+  expect(person.create).toHaveBeenCalledWith({ data: { ...link, userId: 'u1', name: 'Sam', createdById: 'u1' } });
+  expect(person.updateMany).toHaveBeenCalledWith({
+    where: { userId: 'u1', email: 'sam@example.com', id: { not: undefined } },
+    data: { email: null, updatedById: 'u1' },
+  });
+});
+
+it.each([
+  ['a request that is not pending', [null], 'That link request is no longer available.'],
+  [
+    'the self-person',
+    [request, null, null, { linkedUserId: 'u1', unlinkedAt: null }],
+    'Choose someone other than yourself.',
+  ],
+  [
+    'a requester already linked to the caller',
+    [request, null, { id: 'p4' }],
+    'They already have another person linked to you.',
+  ],
+  [
+    'a person linked to someone else',
+    [request, null, null, { linkedUserId: 'u3', unlinkedAt: null }],
+    'That person is already linked to someone else.',
+  ],
+  [
+    'a second person for a linked user',
+    [request, { id: 'p3' }],
+    'You already have a person linked to them. Choose that person instead.',
+  ],
+])('accept refuses %s without writing', async (_, found, error) => {
+  for (const result of found) person.findFirst.mockResolvedValueOnce(result);
+  expect(await acceptLinkRequest(id, mineId)).toEqual({ error });
+  expect($transaction).not.toHaveBeenCalled();
+});
+
+it('decline clears the email of a pending request, or returns an error when nothing matched', async () => {
+  person.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+  expect(await declineLinkRequest(id)).toBeUndefined();
+  expect(person.updateMany).toHaveBeenCalledWith({ where: pending, data: { email: null, updatedById: 'u1' } });
+  expect(await declineLinkRequest(id)).toEqual({ error: 'That link request is no longer available.' });
+});
+
+it('unlink updates both sides, deleted persons included', async () => {
+  person.findFirst.mockResolvedValue({ linkedUserId: 'u2' });
+  await unlinkPerson(id);
+  const { where, data } = person.updateMany.mock.calls[0][0];
+  expect(where).toStrictEqual({
+    deletedAt: undefined,
+    unlinkedAt: null,
+    OR: [
+      { userId: 'u1', linkedUserId: 'u2' },
+      { userId: 'u2', linkedUserId: 'u1' },
+    ],
+  });
+  expect(data).toEqual({ unlinkedAt: expect.any(Date), email: null, updatedById: 'u1' });
+});
+
+it.each([
+  ['the self-person', { linkedUserId: 'u1' }],
+  ['an unlinked person', { linkedUserId: null }],
+  ['an already unlinked person', null],
+])('unlink refuses %s', async (_, found) => {
+  person.findFirst.mockResolvedValue(found);
+  expect(await unlinkPerson(id)).toEqual({ error: 'That person is not linked.' });
+  expect(person.updateMany).not.toHaveBeenCalled();
 });
