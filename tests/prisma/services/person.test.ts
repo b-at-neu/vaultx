@@ -101,6 +101,7 @@ it('accepting with a chosen person links both sides', async () => {
   person.findFirst
     .mockResolvedValueOnce(request)
     .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
     .mockResolvedValueOnce({ linkedUserId: 'u2', unlinkedAt: new Date() });
   person.update.mockResolvedValueOnce({ id }).mockResolvedValueOnce({ id: mineId });
   expect(await acceptLinkRequest(id, mineId)).toEqual({ id: mineId });
@@ -109,10 +110,18 @@ it('accepting with a chosen person links both sides', async () => {
     [{ where: pending, data: { linkedUserId: 'u1', unlinkedAt: null, updatedById: 'u1' } }],
     [{ where: { id: mineId, userId: 'u1' }, data: link }],
   ]);
+  expect(person.updateMany).toHaveBeenCalledWith({
+    where: { userId: 'u1', email: 'sam@example.com', id: { not: mineId } },
+    data: { email: null, updatedById: 'u1' },
+  });
 });
 
 it('accepting with null creates a person, unless the name is taken', async () => {
-  person.findFirst.mockResolvedValueOnce(request).mockResolvedValueOnce(null).mockResolvedValueOnce({ id: mineId });
+  person.findFirst
+    .mockResolvedValueOnce(request)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ id: mineId });
   expect(await acceptLinkRequest(id, null)).toEqual({
     error: 'You already have a person with that name. Choose them instead.',
   });
@@ -122,14 +131,27 @@ it('accepting with null creates a person, unless the name is taken', async () =>
   person.create.mockResolvedValue({ id: mineId });
   expect(await acceptLinkRequest(id, null)).toEqual({ id: mineId });
   expect(person.create).toHaveBeenCalledWith({ data: { ...link, userId: 'u1', name: 'Sam', createdById: 'u1' } });
+  expect(person.updateMany).toHaveBeenCalledWith({
+    where: { userId: 'u1', email: 'sam@example.com', id: { not: undefined } },
+    data: { email: null, updatedById: 'u1' },
+  });
 });
 
 it.each([
   ['a request that is not pending', [null], 'That link request is no longer available.'],
-  ['the self-person', [request, null, { linkedUserId: 'u1', unlinkedAt: null }], 'Choose someone other than yourself.'],
+  [
+    'the self-person',
+    [request, null, null, { linkedUserId: 'u1', unlinkedAt: null }],
+    'Choose someone other than yourself.',
+  ],
+  [
+    'a requester already linked to the caller',
+    [request, null, { id: 'p4' }],
+    'They already have another person linked to you.',
+  ],
   [
     'a person linked to someone else',
-    [request, null, { linkedUserId: 'u3', unlinkedAt: null }],
+    [request, null, null, { linkedUserId: 'u3', unlinkedAt: null }],
     'That person is already linked to someone else.',
   ],
   [

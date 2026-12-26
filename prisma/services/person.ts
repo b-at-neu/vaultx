@@ -13,7 +13,12 @@ import { isErrorType, parseInput } from '@/lib/action';
 import type { PersonInput } from '@/lib/validations';
 import { personSchema } from '@/lib/validations';
 
-// Another user's Person carrying the caller's email, not actively linked.
+/**
+ * Builds the filter for link requests pending for a user.
+ *
+ * @param user - The recipient's `id` and `email`.
+ * @returns A filter for other users' Persons carrying that email and not actively linked.
+ */
 function pendingRequest(user: { id: string; email: string }) {
   return {
     email: user.email.toLowerCase(),
@@ -151,6 +156,12 @@ export async function acceptLinkRequest(requestId: string, personId: string | nu
   });
   if (alreadyLinked && alreadyLinked.id !== personId)
     return { error: 'You already have a person linked to them. Choose that person instead.' };
+
+  const linkedToCaller = await db.person.findFirst({
+    where: { userId: request.userId, linkedUserId: user.id, unlinkedAt: null },
+    select: { id: true },
+  });
+  if (linkedToCaller) return { error: 'They already have another person linked to you.' };
 
   if (personId) {
     const chosen = await db.person.findFirst({
