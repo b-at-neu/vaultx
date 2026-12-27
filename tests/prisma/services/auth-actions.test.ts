@@ -13,9 +13,7 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({
-  auth: {
-    api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail, signInAs: m.signInAs, signOut: m.signOut },
-  },
+  auth: { api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail, signInAs: m.signInAs, signOut: m.signOut } },
 }));
 vi.mock('@/lib/db', () => ({ db: { user: { findUnique: m.findUnique } } }));
 vi.mock('@/prisma/seed', () => ({ seedDemoData: m.seedDemoData }));

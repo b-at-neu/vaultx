@@ -1,3 +1,4 @@
+import type { User } from '@/prisma/generated/client';
 import type { SeedUser } from '@/prisma/seed/user';
 
 /**
@@ -12,8 +13,8 @@ import type { SeedUser } from '@/prisma/seed/user';
 export async function seedPeople(
   demo: SeedUser,
   friend: SeedUser,
-  demoDetails: { name: string; email: string },
-  friendDetails: { name: string; email: string },
+  demoDetails: Pick<User, 'name' | 'email'>,
+  friendDetails: Pick<User, 'name' | 'email'>,
 ) {
   const { db } = demo;
   const owned = { userId: demo.id, ...demo.audit };

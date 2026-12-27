@@ -1,3 +1,5 @@
+import type { User } from '@/prisma/generated/client';
+
 import { auth } from '@/lib/auth';
 import { dbAs, rawDb } from '@/lib/db';
 
@@ -8,7 +10,7 @@ import { dbAs, rawDb } from '@/lib/db';
  * @param password - The password they can log in with.
  * @returns The user's id, write client, audit columns, own person id and category ids by name.
  */
-export async function seedUser(user: { name: string; email: string }, password: string) {
+export async function seedUser(user: Pick<User, 'name' | 'email'>, password: string) {
   const { id } = (await auth.api.signUpEmail({ body: { ...user, password } })).user;
   // Nobody uses the session sign-up opens, and its cookie must not outlive a failed seeding.
   await rawDb.session.deleteMany({ where: { userId: id } });

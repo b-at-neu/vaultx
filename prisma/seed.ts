@@ -1,3 +1,4 @@
+import type { User } from '@/prisma/generated/client';
 import { seedAccounts } from '@/prisma/seed/account';
 import { seedBudgets } from '@/prisma/seed/budget';
 import { seedCards } from '@/prisma/seed/card';
@@ -17,7 +18,7 @@ export const DEMO_PASSWORD = 'vaultx-demo';
  * @param friend - The name and email of the friend.
  * @returns The demo user's id.
  */
-export async function seedDemoData(demo: { name: string; email: string }, friend: { name: string; email: string }) {
+export async function seedDemoData(demo: Pick<User, 'name' | 'email'>, friend: Pick<User, 'name' | 'email'>) {
   const dates = seedDates();
   const demoUser = await seedUser(demo, DEMO_PASSWORD);
   const friendUser = await seedUser(friend, DEMO_PASSWORD);
