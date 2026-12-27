@@ -1,7 +1,7 @@
 import { TransactionDetails } from '@/app/(app)/transactions/transaction-details';
 import { TransactionRow } from '@/app/(app)/transactions/transaction-row';
 
-import type { ViewerTransaction } from '@/prisma/data/transaction';
+import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transaction';
 
 import { FormattedDate } from '@/components/features/formatted-date';
 import { TransactionAmount } from '@/components/features/transaction-amount';
@@ -18,7 +18,13 @@ import { Card } from '@/components/ui/card';
 import { DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-export function TransactionTable({ transactions }: { transactions: ViewerTransaction[] }) {
+export function TransactionTable({
+  transactions,
+  options,
+}: {
+  transactions: ViewerTransaction[];
+  options: Promise<TransactionOptions>;
+}) {
   return (
     <Card className="py-2">
       <Table>
@@ -35,7 +41,10 @@ export function TransactionTable({ transactions }: { transactions: ViewerTransac
         </TableHeader>
         <TableBody>
           {transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} details={<TransactionDetails transaction={transaction} />}>
+            <TransactionRow
+              key={transaction.id}
+              details={<TransactionDetails transaction={transaction} options={options} />}
+            >
               <TableCell>
                 <FormattedDate date={transaction.transactionDate} variant="short" />
               </TableCell>

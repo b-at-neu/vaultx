@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { type Path, type PathValue, useForm, useWatch } from 'react-hook-form';
 
@@ -7,9 +8,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
 import { ArrowLeft, Check, Coins, Plus, Repeat, Settings2, Tags, Users, X } from 'lucide-react';
 
-import type { TransactionOptions } from '@/prisma/data/transaction';
+import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transaction';
 import { createRecurringPayment } from '@/prisma/services/recurring-payment';
-import { createTransaction } from '@/prisma/services/transaction';
+import { createTransaction, updateTransaction } from '@/prisma/services/transaction';
 
 import currencies from '@/lib/currencies.json';
 import { DEFAULT_CURRENCY, Money, isSplitEvenly, splitEvenly } from '@/lib/money';
@@ -24,6 +25,7 @@ import {
 } from '@/lib/validations';
 import { matchVendor } from '@/lib/vendor-match';
 
+import { repeatLabel } from '@/components/features/transaction-fields';
 import { AmountInput } from '@/components/forms/amount-input';
 import { CurrencySelect } from '@/components/forms/currency-select';
 import { DatePicker } from '@/components/forms/date-picker';
@@ -64,12 +66,20 @@ export function TransactionForm({
   onClose,
   repeating = false,
   start,
+  transaction: saved,
+  duplicate = false,
 }: {
   options: TransactionOptions;
   onClose: () => void;
   repeating?: boolean;
   start?: Partial<TransactionInput> & { balance?: number };
+  transaction?: ViewerTransaction;
+  duplicate?: boolean;
 }) {
+  const edited = duplicate ? undefined : saved;
+  // A second schedule can't be added to a transaction that already repeats.
+  const schedule = edited?.recurringPayment;
+
   // With a `balance`, the amount field holds the correct balance and the adjustment is the difference.
   const { balance, ...initial } = start ?? {};
   const { selfId, people, cards, accounts, categories, vendors } = options;
@@ -78,15 +88,106 @@ export function TransactionForm({
   // The optional extras are on a second page, so that neither page needs to scroll.
   const [more, setMore] = useState(repeating);
   const [section, setSection] = useState(repeating ? 'repeats' : '');
-  const [vendorPicked, setVendorPicked] = useState(false);
+  const [vendorPicked, setVendorPicked] = useState(!!saved);
   // Takes money off the balance, or with a correct balance, means it is overdrawn.
-  const [lower, setLower] = useState((balance ?? 0) < 0);
+  const [lower, setLower] = useState((balance ?? (saved?.type === 'ADJUSTMENT' ? saved.amount : 0)) < 0);
   const difference = (entered: number) => (lower ? -entered : entered) - balance!;
 
   const destinationCurrency = ({ toAccountId, cardId }: TransactionInput) =>
     [...accounts, ...creditCards].find(({ id }) => id === (toAccountId ?? cardId))?.currency;
   const converts = (transaction: TransactionInput) =>
     transaction.type === 'TRANSFER' && ![undefined, transaction.currency].includes(destinationCurrency(transaction));
+
+  // What the form starts with: a saved transaction, or a blank expense.
+  const own = { personId: selfId, amount: NaN, description: null, categoryIds: [] };
+  const defaults: TransactionInput = saved
+    ? {
+        type: saved.type,
+        description: saved.description,
+        amount: saved.type === 'ADJUSTMENT' ? Math.abs(saved.amount) : saved.amount,
+        currency: saved.currency,
+        transactionDate: duplicate
+          ? format(new Date(), 'yyyy-MM-dd')
+          : saved.transactionDate.toISOString().slice(0, 10),
+        notes: saved.notes,
+        paidById: saved.paidById,
+        vendorId: saved.vendorId,
+        cardId: saved.cardId,
+        accountId: saved.accountId,
+        toAccountId: saved.toAccountId,
+        toAmount: saved.toAmount,
+        merchantAmount: saved.merchantAmount,
+        merchantCurrency: saved.merchantCurrency,
+        splits: saved.splits.length
+          ? saved.splits.map(({ id, personId, amount, description, categories }) => ({
+              id,
+              personId,
+              amount,
+              description,
+              categoryIds: categories.map(({ id }) => id),
+            }))
+          : [{ ...own, amount: Math.abs(saved.amount) }],
+      }
+    : {
+        type: 'EXPENSE',
+        description: '',
+        amount: NaN,
+        currency: DEFAULT_CURRENCY,
+        transactionDate: format(new Date(), 'yyyy-MM-dd'),
+        notes: null,
+        paidById: selfId,
+        vendorId: null,
+        cardId: null,
+        accountId: null,
+        toAccountId: null,
+        toAmount: null,
+        merchantAmount: null,
+        merchantCurrency: null,
+        splits: [own],
+        ...initial,
+      };
+  let chosen = !!saved || !!start;
+
+  // A duplicate is a new transaction, so it can't use anything that was deleted since.
+  if (saved && duplicate) {
+    const { type, amount, currency } = defaults;
+    if (!vendors.some(({ id }) => id === defaults.vendorId)) defaults.vendorId = null;
+
+    const card = cards.find(({ id }) => id === defaults.cardId);
+    const account = accounts.find(({ id }) => id === defaults.accountId);
+    const cardChanged =
+      !!defaults.cardId &&
+      (!card ||
+        (type !== 'TRANSFER' && card.currency !== currency) ||
+        (!isMove(type) && card.accountId !== saved.accountId));
+    const accountChanged = !!defaults.accountId && account?.currency !== currency;
+
+    if (isMove(type)) {
+      if (cardChanged) Object.assign(defaults, { cardId: null, toAmount: null });
+      if (accountChanged) defaults.accountId = null;
+      if (defaults.toAccountId && !accounts.some(({ id }) => id === defaults.toAccountId))
+        Object.assign(defaults, { toAccountId: null, toAmount: null });
+    } else if (cardChanged || accountChanged) {
+      Object.assign(defaults, { cardId: null, accountId: null });
+      chosen = false;
+    }
+
+    if (defaults.paidById !== selfId && !people.some(({ id }) => id === defaults.paidById)) {
+      Object.assign(defaults, { paidById: selfId, cardId: null, accountId: null });
+      chosen = false;
+    }
+
+    const copies = defaults.splits.map(({ personId, amount, description, categoryIds }) => ({
+      personId,
+      amount,
+      description,
+      categoryIds: categoryIds.filter((id) => categories.some((category) => category.id === id)),
+    }));
+    const kept = copies.filter(({ personId }) => personId === selfId || people.some(({ id }) => id === personId));
+    if (kept.length === copies.length) defaults.splits = copies;
+    else if (!kept.length) defaults.splits = [{ ...own, amount }];
+    else defaults.splits = isSplitEvenly(copies, amount) || kept.length === 1 ? splitEvenly(kept, amount) : kept;
+  }
 
   const resolve = zodResolver(transactionFormSchema);
   const form = useForm<TransactionFormInput>({
@@ -111,28 +212,7 @@ export function TransactionForm({
         resolverOptions,
       );
     },
-    defaultValues: {
-      transaction: {
-        type: 'EXPENSE',
-        description: '',
-        amount: NaN,
-        currency: DEFAULT_CURRENCY,
-        transactionDate: format(new Date(), 'yyyy-MM-dd'),
-        notes: null,
-        paidById: selfId,
-        vendorId: null,
-        cardId: null,
-        accountId: null,
-        toAccountId: null,
-        toAmount: null,
-        merchantAmount: null,
-        merchantCurrency: null,
-        splits: [{ personId: selfId, amount: NaN, description: null, categoryIds: [] }],
-        ...initial,
-      },
-      paidWithChosen: !!start,
-      repeats: repeating ? monthly : null,
-    },
+    defaultValues: { transaction: defaults, paidWithChosen: chosen, repeats: repeating ? monthly : null },
   });
   const [transaction, paidWithChosen, repeats] = useWatch({
     control: form.control,
@@ -242,14 +322,15 @@ export function TransactionForm({
 
   const submit = form.handleSubmit(
     async ({ transaction, repeats }) => {
-      const result = await createTransaction({
+      const input = {
         ...transaction,
         // A correct balance has already become a signed difference.
         amount:
           transaction.type === 'ADJUSTMENT' && lower && balance === undefined
             ? -transaction.amount
             : transaction.amount,
-      });
+      };
+      const result = await (edited ? updateTransaction(edited.id, input) : createTransaction(input));
       if (!toastResult(result, { success: 'Transaction saved' })) return;
 
       // Closed first, so a failed schedule can't lead to saving the transaction twice.
@@ -663,12 +744,26 @@ export function TransactionForm({
             )}
 
             <AccordionItem value="repeats">
-              {sectionTrigger(<Repeat aria-hidden className="size-4" />, 'Repeats', repeats ? 'On' : undefined)}
+              {sectionTrigger(
+                <Repeat aria-hidden className="size-4" />,
+                'Repeats',
+                schedule ? repeatLabel(schedule) : repeats ? 'On' : undefined,
+              )}
               <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
-                <Label className="col-span-full cursor-pointer justify-between">
-                  Repeat this transaction
-                  <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
-                </Label>
+                {schedule ? (
+                  <p className="text-muted-foreground col-span-full">
+                    This transaction repeats. Later payments copy the newest one. Change or stop it under{' '}
+                    <Link href="/repeating" className="text-foreground underline">
+                      Repeating payments
+                    </Link>
+                    .
+                  </p>
+                ) : (
+                  <Label className="col-span-full cursor-pointer justify-between">
+                    Repeat this transaction
+                    <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
+                  </Label>
+                )}
 
                 {repeats && (
                   <>

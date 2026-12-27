@@ -7,7 +7,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { listAccounts } from '@/prisma/data/account';
 import { listCards } from '@/prisma/data/card';
 import { requireUser } from '@/prisma/data/session';
-import { listTransactions } from '@/prisma/data/transaction';
+import { getTransactionOptions, listTransactions } from '@/prisma/data/transaction';
 
 import { monthSchema } from '@/lib/validations';
 
@@ -80,6 +80,8 @@ export default async function TransactionsPage({
   };
   const month = filters.month ?? currentMonth;
   const user = await requireUser();
+  // Not awaited: only the edit and duplicate forms need it.
+  const options = getTransactionOptions(user.id);
   const [transactions, accounts, cards] = await Promise.all([
     listTransactions(user.id, {
       search: filters.q,
@@ -104,7 +106,7 @@ export default async function TransactionsPage({
         accounts={accounts.map(({ id, name }) => ({ id, name }))}
       />
       {transactions.length ? (
-        <TransactionTable transactions={transactions} />
+        <TransactionTable transactions={transactions} options={options} />
       ) : (
         <NoTransactions month={month} filtered={!!(filters.q || filters.type || filters.account)} />
       )}
