@@ -16,4 +16,21 @@ describe('MonthSwitcher', () => {
     expect(renderToString(<MonthSwitcher month="2026-12" />)).toContain('href="?month=2027-01"');
     expect(renderToString(<MonthSwitcher month="2026-01" />)).toContain('href="?month=2025-12"');
   });
+
+  it('disables both arrows for all time', () => {
+    const html = renderToString(<MonthSwitcher month="all" onChange={() => {}} />);
+    expect(html).toContain('All time');
+    expect(html.match(/disabled=""/g)).toHaveLength(2);
+  });
+
+  it('shows a custom label between arrows that are buttons', () => {
+    const html = renderToString(
+      <MonthSwitcher month="2026-06" onChange={() => {}}>
+        Pick a month
+      </MonthSwitcher>,
+    );
+    expect(html).toContain('Pick a month');
+    expect(html).not.toContain('June 2026');
+    expect(html).not.toContain('href=');
+  });
 });

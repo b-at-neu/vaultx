@@ -177,6 +177,9 @@ Look for an existing type, function, component or library built-in first.
 | Enter an amount       | `AmountInput`                             |
 | Confirm an action     | `ConfirmDialog`                           |
 | Submit a form         | `SubmitButton`                            |
+| Change the month      | `MonthSwitcher`                           |
+| Choose one option     | `ToggleGroup`                             |
+| Show a removable tag  | `RemovableTag`                            |
 | Currency digits       | one exported lookup in `lib/money.tsx`    |
 | Name and amount rules | the shared fields in `lib/validations.ts` |
 

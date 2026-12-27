@@ -31,6 +31,7 @@ import { MultiSelect } from '@/components/forms/multi-select';
 import { PaidWithPicker } from '@/components/forms/paid-with-picker';
 import { SplitEditor } from '@/components/forms/split-editor';
 import { SubmitButton } from '@/components/forms/submit-button';
+import { ToggleGroup } from '@/components/forms/toggle-group';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
@@ -292,26 +293,23 @@ export function TransactionForm({
   const directionField = (
     <div className={cn('grid gap-2', balance === undefined ? 'sm:col-span-2' : 'col-span-full')}>
       <Label>Direction</Label>
-      <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
-        {[false, true].map((option) => (
-          <Button
-            key={String(option)}
-            type="button"
-            variant={lower === option ? 'default' : 'outline'}
-            aria-pressed={lower === option}
-            className="h-auto min-h-9 whitespace-normal"
-            onClick={() => setLower(option)}
-          >
-            {balance !== undefined
-              ? option
+      <ToggleGroup
+        label="Direction"
+        className="grid grid-cols-2 gap-2"
+        options={(['raise', 'lower'] as const).map((value) => ({
+          value,
+          label:
+            balance !== undefined
+              ? value === 'lower'
                 ? 'Overdrawn'
                 : 'Money in it'
               : cardId
-                ? `${option ? 'Raise' : 'Lower'} what you owe`
-                : `${option ? 'Lower' : 'Raise'} the balance`}
-          </Button>
-        ))}
-      </div>
+                ? `${value === 'lower' ? 'Raise' : 'Lower'} what you owe`
+                : `${value === 'lower' ? 'Lower' : 'Raise'} the balance`,
+        }))}
+        value={lower ? 'lower' : 'raise'}
+        onChange={(value) => setLower(value === 'lower')}
+      />
     </div>
   );
 
@@ -322,19 +320,16 @@ export function TransactionForm({
         {!more && (
           <>
             {!start && (
-              <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
-                  <Button
-                    key={option}
-                    type="button"
-                    variant={type === option ? 'default' : 'outline'}
-                    aria-pressed={type === option}
-                    onClick={() => changeType(option)}
-                  >
-                    {typeLabels[option]}
-                  </Button>
-                ))}
-              </div>
+              <ToggleGroup
+                label="Type"
+                className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5"
+                options={(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((value) => ({
+                  value,
+                  label: typeLabels[value],
+                }))}
+                value={type}
+                onChange={changeType}
+              />
             )}
 
             <FormField
