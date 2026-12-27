@@ -2,7 +2,7 @@
 
 How the code in this repository is structured. It extends `CLAUDE.md` and does not repeat the rules there.
 
-Rules marked **Decide** are proposals that still need a decision. The others describe how most of the code already works; #178 and #179 track the places that do not follow them yet.
+The rules describe how most of the code already works; #178 and #179 track the places that do not follow them yet.
 
 ## 1. Server actions (`prisma/services/`)
 
@@ -24,7 +24,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 - **Not-found errors read "That X could not be found."**
 - **Duplicate names are checked with a case-insensitive `findFirst`** that excludes the record itself on update.
 - **Ownership is always part of the query** (`userId: user.id`), including every related id the user submits.
-- **Functions that change data through Prisma live here, in a `'use server'` file, and check their caller first.** That is the session for users and the cron secret for functions only the daily job calls. Sign-in, sign-up and sign-out are the exception.
+- **Every function here checks its caller first.** Functions for users check the session. Functions for the daily job check the cron secret, because no user is signed in when it runs. Only sign-in, sign-up and sign-out have nothing to check.
 
 ## 2. Queries (`prisma/data/`)
 
@@ -34,7 +34,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 - **Filter `deletedAt: null` by hand on to-one relations.** The soft-delete extension only covers the model itself and to-many relations.
 - **Everything a viewer may see of another user's transaction goes through `toViewerTransaction`.**
 - **Total amounts with `totalByCurrency`**, never add across currencies.
-- **Decide: pass client components only the fields they use.** Everything passed to a `'use client'` component is sent to the browser, even if it is never shown. A query may load the full record on the server; the page then passes on only what the component needs, for example `{ id, name }`.
+- **Pass records to client components as they are.** Don't filter fields or create separate client types for a user's own data. Two things never reach the browser: secrets such as session tokens, and another user's data that the viewer may not see.
 
 ## 3. Pages
 
