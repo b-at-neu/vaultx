@@ -90,4 +90,4 @@ Promote `dev` to `main` to release:
 6. **Migrations must be backwards-compatible** (add first, remove in a later release). The deploy and the migration run at the same time, so the old code can briefly run against the new schema, and the new code against the old one.
 7. Rollback: Vercel → Deployments → promote the previous production deployment ("Instant Rollback"). Migrations are not rolled back automatically.
 
-See [CLAUDE.md](CLAUDE.md) for commit, branch and PR conventions.
+See [CLAUDE.md](CLAUDE.md) for commit, branch and PR conventions, and [docs/ENGINEERING.md](docs/ENGINEERING.md) for how the code is written.
