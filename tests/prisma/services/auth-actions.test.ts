@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { login, signUp } from '@/prisma/services/auth-actions';
+import { login, signOut, signUp } from '@/prisma/services/auth-actions';
 
-const m = vi.hoisted(() => ({ signInEmail: vi.fn(), signUpEmail: vi.fn(), redirect: vi.fn() }));
+const m = vi.hoisted(() => ({ signInEmail: vi.fn(), signUpEmail: vi.fn(), signOut: vi.fn(), redirect: vi.fn() }));
 
-vi.mock('@/lib/auth', () => ({ auth: { api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail } } }));
+vi.mock('@/lib/auth', () => ({
+  auth: { api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail, signOut: m.signOut } },
+}));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/navigation', () => ({ redirect: m.redirect }));
 
@@ -31,6 +33,11 @@ describe('login', () => {
     await login({ email: 'alice@example.com', password: 'correctpass' });
     expect(m.redirect).toHaveBeenCalledWith('/');
   });
+});
+
+it('signOut passes on unexpected errors', async () => {
+  m.signOut.mockRejectedValueOnce(new Error('boom'));
+  await expect(signOut()).rejects.toThrow('boom');
 });
 
 describe('signUp', () => {

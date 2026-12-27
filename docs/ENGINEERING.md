@@ -155,7 +155,7 @@ Tailwind classes without a prefix apply to every screen size, and `sm:`, `md:` a
 ### Validation
 
 - **Use [zod](https://zod.dev) for all validation**: forms, action inputs, URL parameters and external data.
-- **All schemas live in `lib/validations.ts`**, with their inferred types exported next to them.
+- **All schemas live in `lib/validations.ts`**, with their inferred types exported next to them. Rules that several schemas share are at the top as fields (`nameField`, `amountField`), and the schemas follow below. A rule used once stays in its schema.
 - **Client and server use the same schema**, so both validate identically.
 
 ## 7. Errors and pending state
@@ -169,16 +169,16 @@ Tailwind classes without a prefix apply to every screen size, and `sm:`, `md:` a
 
 Look for an existing type, function, component or library built-in first.
 
-| Need                   | Use                                            |
-| ---------------------- | ---------------------------------------------- |
-| Show a date            | `FormattedDate`                                |
-| Show initials          | `PersonAvatar`                                 |
-| Show money             | `Money`, `CurrencyTotals`                      |
-| Enter an amount        | `AmountInput`                                  |
-| Confirm an action      | `ConfirmDialog`                                |
-| Submit a form          | `SubmitButton`                                 |
-| Currency digits        | one exported lookup in `lib/money.tsx`         |
-| Name and amount fields | one shared schema each in `lib/validations.ts` |
+| Need                  | Use                                       |
+| --------------------- | ----------------------------------------- |
+| Show a date           | `FormattedDate`                           |
+| Show initials         | `PersonAvatar`                            |
+| Show money            | `Money`, `CurrencyTotals`                 |
+| Enter an amount       | `AmountInput`                             |
+| Confirm an action     | `ConfirmDialog`                           |
+| Submit a form         | `SubmitButton`                            |
+| Currency digits       | one exported lookup in `lib/money.tsx`    |
+| Name and amount rules | the shared fields in `lib/validations.ts` |
 
 ## 9. Dates and money
 

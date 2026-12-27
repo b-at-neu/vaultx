@@ -197,7 +197,7 @@ export async function acceptLinkRequest(requestId: string, personId: string | nu
 }
 
 /**
- * Declines a link request sent to the signed-in user, clearing its email.
+ * Declines a link request sent to the signed-in user, clearing its email. The Person belongs to the requester, so it is not returned.
  *
  * @param requestId - The requester's Person id.
  * @returns An error, or nothing on success.
@@ -218,16 +218,16 @@ export async function declineLinkRequest(requestId: string): Promise<ErrorType |
   });
   if (count === 0) return { error: 'That link request is no longer available.' };
 
-  revalidatePath('/', 'layout');
+  revalidatePath('/people');
 }
 
 /**
  * Unlinks the signed-in user from another user, on both of their Persons.
  *
  * @param id - The caller's Person id for the other user.
- * @returns An error, or nothing on success.
+ * @returns An error, or the caller's unlinked Person.
  */
-export async function unlinkPerson(id: string): Promise<ErrorType | void> {
+export async function unlinkPerson(id: string): Promise<ErrorType | Person> {
   const { user, db } = await requireUserDb();
 
   if (!z.uuid().safeParse(id).success) return { error: 'That person is not linked.' };
@@ -238,17 +238,22 @@ export async function unlinkPerson(id: string): Promise<ErrorType | void> {
   });
   if (!existing?.linkedUserId || existing.linkedUserId === user.id) return { error: 'That person is not linked.' };
 
-  await db.person.updateMany({
-    where: {
-      ...withDeleted,
-      unlinkedAt: null,
-      OR: [
-        { userId: user.id, linkedUserId: existing.linkedUserId },
-        { userId: existing.linkedUserId, linkedUserId: user.id },
-      ],
-    },
-    data: { unlinkedAt: new Date(), email: null, updatedById: user.id },
-  });
+  const data = { unlinkedAt: new Date(), email: null, updatedById: user.id };
+  const [person] = await db.$transaction([
+    db.person.update({ where: { id, userId: user.id, unlinkedAt: null }, data }),
+    db.person.updateMany({
+      where: {
+        ...withDeleted,
+        unlinkedAt: null,
+        OR: [
+          { userId: user.id, linkedUserId: existing.linkedUserId },
+          { userId: existing.linkedUserId, linkedUserId: user.id },
+        ],
+      },
+      data,
+    }),
+  ]);
 
   revalidatePath('/', 'layout');
+  return person;
 }

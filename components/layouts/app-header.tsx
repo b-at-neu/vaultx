@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
 import {
   ArrowLeftRight,
@@ -71,8 +71,7 @@ export function AppHeader({
   transactionOptions: Promise<TransactionOptions>;
 }) {
   const pathname = usePathname();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
@@ -205,22 +204,19 @@ export function AppHeader({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               disabled={pending}
-              onSelect={(e) => {
+              onSelect={async (e) => {
                 e.preventDefault();
-                startTransition(async () => {
-                  const result = await signOut();
-                  setError(result.error);
-                });
+                setPending(true);
+                try {
+                  await signOut();
+                } finally {
+                  setPending(false);
+                }
               }}
             >
               {pending ? <Loader2 className="animate-spin" /> : <LogOut />}
               {pending ? 'Signing out…' : 'Sign out'}
             </DropdownMenuItem>
-            {error ? (
-              <p role="alert" className="text-destructive px-2 py-1.5 text-xs">
-                {error}
-              </p>
-            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

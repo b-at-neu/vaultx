@@ -6,7 +6,7 @@ import { createDuePayments } from '@/prisma/services/recurring-payment';
 import { checkCronAuthorization } from '@/lib/cron';
 
 export async function GET(request: Request) {
-  if (!checkCronAuthorization(request)) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!checkCronAuthorization(request.headers)) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
   const [recurringPayments, budgets] = await Promise.all([listDueRecurringPayments(), listAllBudgets()]);
   const jobs = [

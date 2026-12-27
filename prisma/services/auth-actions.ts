@@ -7,7 +7,7 @@ import { APIError } from 'better-auth/api';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { auth } from '@/lib/auth';
-import { loginSchema, signUpSchema } from '@/lib/validations';
+import { type LoginInput, type SignUpInput, loginSchema, signUpSchema } from '@/lib/validations';
 
 /**
  * Logs in a user with email and password, then redirects to /.
@@ -15,7 +15,7 @@ import { loginSchema, signUpSchema } from '@/lib/validations';
  * @param input - Untrusted login payload `{ email, password }`.
  * @returns An `ErrorType` for expected failures, or redirects on success.
  */
-export async function login(input: unknown): Promise<ErrorType | never> {
+export async function login(input: LoginInput): Promise<ErrorType | never> {
   const parsed = parseInput(loginSchema, input);
   if (isErrorType(parsed)) return parsed;
 
@@ -35,7 +35,7 @@ export async function login(input: unknown): Promise<ErrorType | never> {
  * @param input - Untrusted sign-up payload `{ name, email, password }`.
  * @returns An `ErrorType` for expected failures, or redirects on success.
  */
-export async function signUp(input: unknown): Promise<ErrorType | never> {
+export async function signUp(input: SignUpInput): Promise<ErrorType | never> {
   const parsed = parseInput(signUpSchema, input);
   if (isErrorType(parsed)) return parsed;
 
@@ -55,13 +55,9 @@ export async function signUp(input: unknown): Promise<ErrorType | never> {
 
 /**
  * Signs the current user out and redirects to /login.
- * @returns `{ error }` if the auth API call fails.
+ * @returns Never; it always redirects.
  */
-export async function signOut(): Promise<{ error: string }> {
-  try {
-    await auth.api.signOut({ headers: await headers() });
-  } catch {
-    return { error: 'Could not sign out. Try again.' };
-  }
+export async function signOut(): Promise<never> {
+  await auth.api.signOut({ headers: await headers() });
   redirect('/login');
 }
