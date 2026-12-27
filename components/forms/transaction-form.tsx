@@ -50,18 +50,28 @@ const typeLabels = {
 
 const smallAmount = 'h-9 text-base font-normal md:text-sm';
 
+const monthly = { interval: 1, unit: 'MONTH', endDate: null } as const;
+
 const digitsOf = (currency: string) => currencies.find(({ code }) => code === currency)!.digits;
 
 /** Transfers and adjustments move money between your own cards and accounts, with no payer or splits. */
 const isMove = (type: TransactionInput['type']) => type === 'TRANSFER' || type === 'ADJUSTMENT';
 
-export function TransactionForm({ options, onClose }: { options: TransactionOptions; onClose: () => void }) {
+export function TransactionForm({
+  options,
+  onClose,
+  repeating = false,
+}: {
+  options: TransactionOptions;
+  onClose: () => void;
+  repeating?: boolean;
+}) {
   const { selfId, people, cards, accounts, categories, vendors } = options;
   const creditCards = cards.filter((card) => card.type === 'CREDIT');
 
   // The optional extras are on a second page, so that neither page needs to scroll.
-  const [more, setMore] = useState(false);
-  const [section, setSection] = useState('');
+  const [more, setMore] = useState(repeating);
+  const [section, setSection] = useState(repeating ? 'repeats' : '');
   const [vendorPicked, setVendorPicked] = useState(false);
   const [lower, setLower] = useState(false);
 
@@ -111,7 +121,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
         splits: [{ personId: selfId, amount: NaN, description: null, categoryIds: [] }],
       },
       paidWithChosen: false,
-      repeats: null,
+      repeats: repeating ? monthly : null,
     },
   });
   const [transaction, paidWithChosen, repeats] = useWatch({
@@ -602,12 +612,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
                 <Label className="col-span-full justify-between">
                   Repeat this transaction
-                  <Switch
-                    checked={!!repeats}
-                    onCheckedChange={(next) =>
-                      set('repeats', next ? { interval: 1, unit: 'MONTH', endDate: null } : null)
-                    }
-                  />
+                  <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
                 </Label>
 
                 {repeats && (

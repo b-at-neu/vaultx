@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import type { Prisma, TransactionType } from '@/prisma/generated/client';
 
 import { db } from '@/lib/db';
@@ -170,7 +172,7 @@ export async function getTransaction(userId: string, id: string) {
  * @param userId - The id of the user.
  * @returns The user's own person id, other people, usable cards, accounts, categories and vendors, ordered by name.
  */
-export async function getTransactionOptions(userId: string) {
+export const getTransactionOptions = cache(async (userId: string) => {
   const orderBy = { name: 'asc' } as const;
   const [people, cards, accounts, categories, vendors] = await Promise.all([
     db.person.findMany({ where: { userId }, orderBy }),
@@ -194,7 +196,7 @@ export async function getTransactionOptions(userId: string) {
     categories,
     vendors,
   };
-}
+});
 
 /** The choices from {@link getTransactionOptions}. */
 export type TransactionOptions = Awaited<ReturnType<typeof getTransactionOptions>>;

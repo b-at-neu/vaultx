@@ -22,3 +22,15 @@ it('starts as an expense on the first page', () => {
   for (const text of ['Paid by', 'Vendor', 'Notes', 'More options', 'Amount in USD']) expect(markup).toContain(text);
   expect(markup).not.toContain('Split with others');
 });
+
+it('starts a repeating payment on More options with Repeats on', () => {
+  const markup = renderToStaticMarkup(
+    <Dialog>
+      <TransactionForm options={options} onClose={() => {}} repeating />
+    </Dialog>,
+  );
+
+  for (const text of ['Repeat this transaction', 'aria-checked="true"', 'Repeats every', 'Never', 'Back'])
+    expect(markup).toContain(text);
+  expect(markup).not.toContain('What was it for?');
+});
