@@ -24,7 +24,6 @@ import { Card } from '@/components/ui/card';
 
 const tileGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
 const tile = 'gap-3 px-5 py-4';
-const tileName = 'text-foreground block h-auto min-w-0 shrink truncate p-0 text-left text-base font-semibold';
 
 export default async function AccountsPage() {
   const user = await requireUser();
@@ -135,7 +134,16 @@ export default async function AccountsPage() {
           icon={Landmark}
           title="No accounts yet"
           description="Add the places your money sits, such as checking or savings."
-          action={<AccountDialog trigger={<Button>Add account</Button>} />}
+          action={
+            <AccountDialog
+              trigger={
+                <Button>
+                  <Plus aria-hidden />
+                  Add account
+                </Button>
+              }
+            />
+          }
         />
       ) : (
         <div className={tileGrid}>
@@ -152,16 +160,17 @@ export default async function AccountsPage() {
 
             return (
               <Card key={account.id} className={tile}>
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="min-w-0 flex-1 truncate font-semibold">{account.name}</h3>
+                  <Badge variant="secondary">{account.currency}</Badge>
                   <AccountDialog
                     account={account}
                     trigger={
-                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${account.name}`}>
-                        {account.name}
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${account.name}`}>
+                        <Pencil aria-hidden />
                       </Button>
                     }
                   />
-                  <Badge variant="secondary">{account.currency}</Badge>
                 </div>
                 <div className={cn('text-2xl font-semibold', balance < 0 && 'text-destructive')}>
                   <Money amount={balance} currency={account.currency} />
@@ -208,7 +217,17 @@ export default async function AccountsPage() {
           icon={CreditCard}
           title="No cards yet"
           description="Add the credit and debit cards you pay with."
-          action={<CardDialog accounts={accounts} trigger={<Button>Add card</Button>} />}
+          action={
+            <CardDialog
+              accounts={accounts}
+              trigger={
+                <Button>
+                  <Plus aria-hidden />
+                  Add card
+                </Button>
+              }
+            />
+          }
         />
       ) : (
         <div className={tileGrid}>
@@ -217,17 +236,18 @@ export default async function AccountsPage() {
 
             return (
               <Card key={card.id} className={tile}>
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="min-w-0 flex-1 truncate font-semibold">{card.name}</h3>
+                  <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>
                   <CardDialog
                     accounts={accounts}
                     card={card}
                     trigger={
-                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${card.name}`}>
-                        {card.name}
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${card.name}`}>
+                        <Pencil aria-hidden />
                       </Button>
                     }
                   />
-                  <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>
                 </div>
                 {card.type === 'CREDIT' ? (
                   <>
@@ -263,7 +283,7 @@ export default async function AccountsPage() {
                       Activity
                     </Link>
                   </Button>
-                  {card.type === 'CREDIT' ? (
+                  {card.type === 'CREDIT' && (
                     <TransactionDialog
                       options={transactionOptions}
                       title="Pay off card"
@@ -278,17 +298,6 @@ export default async function AccountsPage() {
                         <Button variant="ghost" size="sm">
                           <ArrowRight aria-hidden />
                           Pay off
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <CardDialog
-                      accounts={accounts}
-                      card={card}
-                      trigger={
-                        <Button variant="ghost" size="sm">
-                          <Pencil aria-hidden />
-                          Edit
                         </Button>
                       }
                     />
