@@ -57,7 +57,7 @@ See [docs/ENGINEERING.md](docs/ENGINEERING.md) for the patterns inside actions, 
 
 ### API Layer
 
-- **NEVER use API routes** (`app/api/` directory); the scheduled job route is the only exception
+- **NEVER load or change the app's own data through API routes** (`app/api/`); they are only for external callers such as the cron job or provider webhooks
 - **ALWAYS use Server Actions** for data mutations
 - **Use server components** for data fetching with Prisma calls
 - Import Prisma queries from separate service/repository files
@@ -109,7 +109,7 @@ app/(app)/<route>/
 - Use TypeScript strict mode
 - Define proper types for all props and function parameters
 - Avoid `any` type
-- Always define props inline; the exception is a frequently used interface, which moves to `types/`
+- Define props inline; a shape used by more than one component moves to `types/`, unless a zod, Prisma or query type already covers it
 - Do not type a parameter as `unknown` unless it is completely unavoidable; type it with what is expected and still validate it
 - Re-use existing types wherever possible, especially the types inferred from zod schemas
 - Use Prisma-generated types where applicable
@@ -258,7 +258,7 @@ tests/
 
 4. **Performance**:
    - Leverage Next.js caching strategies
-   - Use `revalidatePath` or `revalidateTag` after mutations
+   - Revalidate the most specific path after mutations; use `revalidatePath('/', 'layout')` when the data appears on several pages
 
 5. **Security**:
    - Validate all inputs

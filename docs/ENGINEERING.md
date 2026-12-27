@@ -12,7 +12,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 2. Check ids: `if (!z.uuid().safeParse(id).success) return { error: 'That person could not be found.' };`
 3. `const parsed = parseInput(schema, input); if (isErrorType(parsed)) return parsed;`
 4. Load the record with `where: { id, userId: user.id }` and return the not-found error.
-5. Check the business rules, write, `revalidatePath('/', 'layout')`, return the record.
+5. Check the business rules, write, revalidate, return the record.
 
 **Rules**
 
@@ -20,7 +20,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 - **Check ids with `z.uuid()`.**
 - **Create, update and delete return the full record.**
 - **Change one record with find, then `update` or `delete`.** `updateMany`/`deleteMany` is for several records.
-- **Revalidate with `revalidatePath('/', 'layout')`**, because balances and names appear on many pages.
+- **Revalidate the most specific path that covers the change.** Data shown on one page uses that page, such as `revalidatePath('/profile')` for sessions. Data shown on several pages or in the header uses `revalidatePath('/', 'layout')`. The header's transaction dialog lists accounts, cards, people, categories and vendors, so changes to those use the layout.
 - **Not-found errors read "That X could not be found."**
 - **Duplicate names are checked with a case-insensitive `findFirst`** that excludes the record itself on update.
 - **Ownership is always part of the query** (`userId: user.id`), including every related id the user submits.
@@ -34,7 +34,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 - **Filter `deletedAt: null` by hand on to-one relations.** The soft-delete extension only covers the model itself and to-many relations.
 - **Everything a viewer may see of another user's transaction goes through `toViewerTransaction`.**
 - **Total amounts with `totalByCurrency`**, never add across currencies.
-- **Decide: pass client components only the fields they use.** Props are sent to the browser. This is the counterpart to `CLAUDE.md`'s "rely on the default selection": select everything on the server, narrow at the client boundary.
+- **Decide: pass client components only the fields they use.** Everything passed to a `'use client'` component is sent to the browser, even if it is never shown. A query may load the full record on the server; the page then passes on only what the component needs, for example `{ id, name }`.
 
 ## 3. Pages
 
@@ -49,7 +49,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 - **`XDialog` holds `open`; an inner `XForm` holds the form.** The form mounts on open, so it always starts fresh. One dialog handles both add and edit.
 - **`useForm` + `zodResolver`, then `toastResult(result, { success })`, then close.**
 - **Name the handler `onSubmit`**.
-- **Decide: set `noValidate` on every form**, so zod messages show instead of the browser's.
+- **Decide: set `noValidate` on every form.** It turns off the browser's own checks. Without it, a field like `type="email"` shows the browser's popup and blocks the submit before zod runs, so our message never appears. zod still validates everything.
 - **Decide: make `DialogContent` scroll by default** in `components/ui/dialog.tsx`. Long dialogs are otherwise cut off on phones.
 - **Cancel has `X`, Delete has `Trash2`, Save has `Check`, Add has `Plus`.**
 - **Destructive actions use the destructive color.**
@@ -58,7 +58,7 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 
 - **No `try`/`catch` for unexpected errors in components.** `try`/`finally` to reset state is fine.
 - **Only `lib/toast.ts` imports `sonner`.**
-- **Decide: call actions outside a form with `useState` + `try`/`finally`, not `useTransition`.** An error thrown inside a transition replaces the page with the error screen. `confirm-dialog.tsx` and `PauseButton` already do this for that reason. `useTransition` stays right for navigation.
+- **Decide: for a button that calls an action directly, track pending with `useState` + `try`/`finally`, not `useTransition`.** This covers buttons such as pause, decline and sign out; pending disables the button and shows the spinner. An unexpected error inside a transition replaces the whole page with the error screen; this way it shows a toast and the page stays. `ConfirmDialog` and `PauseButton` already do this. Forms use `formState.isSubmitting`, and `useTransition` stays right for navigation.
 - **An action rethrows what it doesn't expect.**
 
 ## 6. Reuse before writing
@@ -79,9 +79,9 @@ Rules marked **Decide** are proposals that still need a decision. The others des
 
 ## 8. Types, exports and tests
 
-- **Decide: a local `type` is allowed when two or more components in the same file share it.** Inlining would repeat the shape. Props used once stay inline.
+- **Reuse types; don't declare them in component files.** Start from the zod types in `lib/validations.ts`, the Prisma model types (`Pick<Vendor, 'id' | 'name'>`) or a query's exported result type (`ViewerTransaction`). A shape that none of these cover and that more than one component uses goes in `types/`. Props used once stay inline.
 - **Default exports only where Next.js or a tool requires them** (`page`, `layout`, `loading`, `error`, configs).
-- **The cron route is the only API route.**
+- **API routes are only for external callers**, such as the cron job or a provider's webhook. The app never loads its own data through them.
 - **Tests mirror the source path.**
 
 ## 9. Colors
