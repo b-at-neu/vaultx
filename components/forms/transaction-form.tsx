@@ -413,7 +413,7 @@ export function TransactionForm({
               name="transaction.transactionDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel className="cursor-pointer">Date</FormLabel>
                   <FormControl>
                     <DatePicker
                       value={parseISO(field.value)}
@@ -670,7 +670,7 @@ export function TransactionForm({
             <AccordionItem value="repeats">
               {sectionTrigger(<Repeat aria-hidden className="size-4" />, 'Repeats', repeats ? 'On' : undefined)}
               <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
-                <Label className="col-span-full justify-between">
+                <Label className="col-span-full cursor-pointer justify-between">
                   Repeat this transaction
                   <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
                 </Label>
@@ -721,7 +721,7 @@ export function TransactionForm({
                       name="repeats.endDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>End date (optional)</FormLabel>
+                          <FormLabel className="cursor-pointer">End date (optional)</FormLabel>
                           <div className="flex gap-2">
                             <FormControl>
                               <DatePicker
