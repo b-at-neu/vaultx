@@ -1,12 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { login, signOut, signUp } from '@/prisma/services/auth-actions';
+import { bypassLogin, createRandomUser, login, signOut, signUp } from '@/prisma/services/auth-actions';
 
-const m = vi.hoisted(() => ({ signInEmail: vi.fn(), signUpEmail: vi.fn(), signOut: vi.fn(), redirect: vi.fn() }));
+const m = vi.hoisted(() => ({
+  signInEmail: vi.fn(),
+  signUpEmail: vi.fn(),
+  signInAs: vi.fn(),
+  signOut: vi.fn(),
+  redirect: vi.fn(),
+  findUnique: vi.fn(),
+  seedDemoData: vi.fn(),
+}));
 
 vi.mock('@/lib/auth', () => ({
-  auth: { api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail, signOut: m.signOut } },
+  auth: {
+    api: { signInEmail: m.signInEmail, signUpEmail: m.signUpEmail, signInAs: m.signInAs, signOut: m.signOut },
+  },
 }));
+vi.mock('@/lib/db', () => ({ db: { user: { findUnique: m.findUnique } } }));
+vi.mock('@/prisma/seed', () => ({ seedDemoData: m.seedDemoData }));
+vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/navigation', () => ({ redirect: m.redirect }));
 
@@ -64,5 +77,48 @@ describe('signUp', () => {
     m.signUpEmail.mockResolvedValue({});
     await signUp({ name: 'Alice', email: 'alice@example.com', password: 'validpass123' });
     expect(m.redirect).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('bypass login', () => {
+  const userId = '0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('rejects both actions on production without touching anything', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const off = { error: 'Bypass login is turned off.' };
+
+    expect(await bypassLogin(userId)).toEqual(off);
+    expect(await createRandomUser()).toEqual(off);
+    expect(m.findUnique).not.toHaveBeenCalled();
+    expect(m.seedDemoData).not.toHaveBeenCalled();
+    expect(m.signInAs).not.toHaveBeenCalled();
+  });
+
+  it('returns an error for an unknown user', async () => {
+    m.findUnique.mockResolvedValue(null);
+    expect(await bypassLogin(userId)).toEqual({ error: 'That user could not be found.' });
+    expect(m.signInAs).not.toHaveBeenCalled();
+  });
+
+  it('signs in as the user and redirects to /', async () => {
+    m.findUnique.mockResolvedValue({ id: userId });
+    await bypassLogin(userId);
+    expect(m.signInAs).toHaveBeenCalledWith({ body: { userId }, headers: expect.any(Headers) });
+    expect(m.redirect).toHaveBeenCalledWith('/');
+  });
+
+  it('creates differently named users and signs in as the new one', async () => {
+    m.findUnique.mockResolvedValue({ id: userId });
+    m.seedDemoData.mockResolvedValue(userId);
+
+    await createRandomUser();
+    await createRandomUser();
+
+    const [first, second] = m.seedDemoData.mock.calls.map(([demo]) => demo.email);
+    expect(first).not.toBe(second);
+    expect(m.signInAs).toHaveBeenLastCalledWith(expect.objectContaining({ body: { userId } }));
   });
 });

@@ -12,5 +12,7 @@ export default defineConfig({
     url: 'http://localhost:3000/logo.svg',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Bypass login reads users on the login page, and CI has no database for e2e.
+    env: { VERCEL_ENV: 'production' },
   },
 });

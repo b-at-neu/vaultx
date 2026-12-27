@@ -54,6 +54,12 @@ The seed only runs against a local database and does nothing if the demo user ex
 
 The `preview` and `production` GitHub environments each need a `DATABASE_URL` secret. The DB Migration workflows run `prisma migrate deploy` against them on push to `dev` and `main`.
 
+## Bypass login
+
+For testing, the login page has a **Bypass Login** button that signs in as any existing user, or as a new random user with demo data, without a password. It is on locally, on the dev deployment and on PR previews, and off on Production. There is nothing to set: it is off when `VERCEL_ENV` is `production`, which Vercel sets while "Automatically expose System Environment Variables" is on (the default).
+
+**Security:** the dev domain and PR previews share the preview database. Anyone who can open one of those URLs can sign in as any user in that database, and create users in it. Keep only test data there, or turn on Vercel Deployment Protection for preview deployments.
+
 ## Deployment
 
 - `dev`: default branch. All feature PRs target it.
