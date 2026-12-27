@@ -27,6 +27,7 @@ export function PageSkeleton({
   );
 }
 
+/** The row of `StatCard`s while it loads. */
 export function StatCardsSkeleton({ count }: { count: 3 | 4 }) {
   return (
     <div className={cn('grid gap-4', count === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4')}>
@@ -37,13 +38,14 @@ export function StatCardsSkeleton({ count }: { count: 3 | 4 }) {
   );
 }
 
+/** A grid of cards while they load. */
 export function CardGridSkeleton({
   count,
   className,
   cardClassName,
 }: {
   count: number;
-  className: string;
+  className?: string;
   cardClassName: string;
 }) {
   return (
@@ -55,6 +57,7 @@ export function CardGridSkeleton({
   );
 }
 
+/** A `DataTable` in its card while it loads. */
 export function TableSkeleton({ rows }: { rows: number }) {
   return (
     <Card className="gap-0 divide-y p-0">

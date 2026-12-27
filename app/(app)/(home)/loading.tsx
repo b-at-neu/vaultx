@@ -10,7 +10,7 @@ export default function HomeLoading() {
           <Skeleton className="h-64 rounded-xl" />
           <Skeleton className="h-96 rounded-xl" />
         </div>
-        <CardGridSkeleton count={3} className="" cardClassName="h-56" />
+        <CardGridSkeleton count={3} cardClassName="h-56" />
       </div>
     </PageSkeleton>
   );
