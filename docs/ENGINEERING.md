@@ -143,7 +143,8 @@ Tailwind classes without a prefix apply to every screen size, and `sm:`, `md:` a
 
 ## 6. Forms and dialogs
 
-- **`XDialog` holds `open`; an inner `XForm` holds the form.** The form mounts on open, so it always starts fresh. One dialog handles both add and edit.
+- **Every add and edit dialog is built from `FormDialog` and `FormDialogFooter`** (`components/forms/form-dialog.tsx`). `XDialog` renders `FormDialog`, which holds the open state; an inner `XForm` holds the form and ends with `FormDialogFooter`, which has Delete, Cancel and Save or Add. The form mounts on open, so it always starts fresh. One dialog handles both add and edit.
+- **Edit with a pencil that opens the dialog; delete only from inside it.**
 - **`useForm` + `zodResolver`, then `toastResult(result, { success })`, then close.**
 - **Use server actions for form submissions.**
 - **Name the handler `onSubmit`.**
@@ -169,19 +170,20 @@ Tailwind classes without a prefix apply to every screen size, and `sm:`, `md:` a
 
 Look for an existing type, function, component or library built-in first.
 
-| Need                  | Use                                       |
-| --------------------- | ----------------------------------------- |
-| Show a date           | `FormattedDate`                           |
-| Show initials         | `PersonAvatar`                            |
-| Show money            | `Money`, `CurrencyTotals`                 |
-| Enter an amount       | `AmountInput`                             |
-| Confirm an action     | `ConfirmDialog`                           |
-| Submit a form         | `SubmitButton`                            |
-| Change the month      | `MonthSwitcher`                           |
-| Choose one option     | `ToggleGroup`                             |
-| Show a removable tag  | `RemovableTag`                            |
-| Currency digits       | one exported lookup in `lib/money.tsx`    |
-| Name and amount rules | the shared fields in `lib/validations.ts` |
+| Need                    | Use                                       |
+| ----------------------- | ----------------------------------------- |
+| Show a date             | `FormattedDate`                           |
+| Show initials           | `PersonAvatar`                            |
+| Show money              | `Money`, `CurrencyTotals`                 |
+| Enter an amount         | `AmountInput`                             |
+| Confirm an action       | `ConfirmDialog`                           |
+| Add or edit in a dialog | `FormDialog`, `FormDialogFooter`          |
+| Submit a form           | `SubmitButton`                            |
+| Change the month        | `MonthSwitcher`                           |
+| Choose one option       | `ToggleGroup`                             |
+| Show a removable tag    | `RemovableTag`                            |
+| Currency digits         | one exported lookup in `lib/money.tsx`    |
+| Name and amount rules   | the shared fields in `lib/validations.ts` |
 
 ## 9. Dates and money
 

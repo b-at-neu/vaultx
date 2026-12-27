@@ -1,14 +1,14 @@
 'use client';
 
-import { Suspense, use, useState } from 'react';
+import { Suspense, use } from 'react';
 
 import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transaction';
 
 import type { TransactionInput } from '@/lib/validations';
 
+import { FormDialog } from '@/components/forms/form-dialog';
 import { PaybackForm } from '@/components/forms/payback-form';
 import { TransactionForm } from '@/components/forms/transaction-form';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function TransactionDialog({
@@ -28,30 +28,21 @@ export function TransactionDialog({
   transaction?: ViewerTransaction;
   duplicate?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl lg:max-w-3xl"
-      >
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
+    <FormDialog trigger={trigger} title={title} className="sm:max-w-2xl lg:max-w-3xl">
+      {(close) => (
         <Suspense fallback={<FormSkeleton types={!start && transaction?.type !== 'SETTLEMENT'} />}>
           <LoadedForm
             options={options}
-            onClose={() => setOpen(false)}
+            onClose={close}
             repeating={repeating}
             start={start}
             transaction={transaction}
             duplicate={duplicate}
           />
         </Suspense>
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormDialog>
   );
 }
 

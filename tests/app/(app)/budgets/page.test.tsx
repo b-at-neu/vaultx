@@ -75,13 +75,13 @@ it.each([
 it('offers a new budget from the empty state', async () => {
   const empty = (await render()).split('No budgets yet')[1];
 
-  expect(empty).toContain('New budget');
+  expect(empty).toContain('Add budget');
 });
 
-it('gives each card a menu', async () => {
+it('gives each card a pencil to edit it', async () => {
   listBudgets.mockResolvedValue([budget('Dining', 1000)]);
 
-  expect(await render()).toContain('aria-label="Actions for Dining"');
+  expect(await render()).toContain('aria-label="Edit Dining"');
 });
 
 it('loads a history only when a budget is chosen', async () => {

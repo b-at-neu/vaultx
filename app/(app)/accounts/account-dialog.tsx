@@ -1,49 +1,28 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { createAccount, deleteAccount, updateAccount } from '@/prisma/services/account';
 
-import { isErrorType } from '@/lib/action';
 import { DEFAULT_CURRENCY } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type AccountInput, accountSchema } from '@/lib/validations';
 
-import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { CurrencySelect } from '@/components/forms/currency-select';
-import { SubmitButton } from '@/components/forms/submit-button';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
 type Account = { id: string; name: string; currency: string };
 
 export function AccountDialog({ trigger, account }: { trigger: React.ReactNode; account?: Account }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>{account ? 'Edit account' : 'Add account'}</DialogTitle>
-        </DialogHeader>
-        <AccountForm account={account} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog trigger={trigger} title={account ? 'Edit account' : 'Add account'}>
+      {(close) => <AccountForm account={account} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -60,7 +39,7 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="name"
@@ -90,38 +69,20 @@ function AccountForm({ account, onClose }: { account?: Account; onClose: () => v
             </FormItem>
           )}
         />
-        <DialogFooter>
-          {account && (
-            <ConfirmDialog
-              trigger={
-                <Button type="button" variant="destructive" className="sm:mr-auto">
-                  Delete
-                </Button>
-              }
-              title={`Delete ${account.name}?`}
-              description="It disappears from your accounts. Past transactions still show it, and debit cards that use it need a new account."
-              successMessage="Account deleted"
-              onConfirm={async () => {
-                const result = await deleteAccount(account.id);
-                if (!isErrorType(result)) onClose();
-                return result;
-              }}
-            />
-          )}
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={account ? Check : Plus}
-            pendingLabel={account ? 'Saving…' : 'Adding…'}
-            pending={form.formState.isSubmitting}
-            disabled={!!account && !form.formState.isDirty}
-          >
-            {account ? 'Save' : 'Add account'}
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter
+          onClose={onClose}
+          submit={account ? undefined : { icon: Plus, label: 'Add account', pendingLabel: 'Adding…' }}
+          disabled={!!account && !form.formState.isDirty}
+          onDelete={
+            account && {
+              title: `Delete ${account.name}?`,
+              description:
+                'It disappears from your accounts. Past transactions still show it, and debit cards that use it need a new account.',
+              success: 'Account deleted',
+              action: () => deleteAccount(account.id),
+            }
+          }
+        />
       </form>
     </Form>
   );

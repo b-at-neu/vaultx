@@ -1,10 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react';
 
 import { setBudgetLimit, updateBudget } from '@/prisma/services/budget';
 
@@ -12,18 +10,7 @@ import { toastResult } from '@/lib/toast';
 import { type BudgetInput, budgetSchema } from '@/lib/validations';
 
 import { AmountInput } from '@/components/forms/amount-input';
-import { SubmitButton } from '@/components/forms/submit-button';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 /** Changes the limit of the cycle containing `date`, or the budget's default limit without one. */
@@ -40,19 +27,10 @@ export function BudgetLimitDialog({
   title: React.ReactNode;
   description: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <BudgetLimitForm {...props} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog trigger={trigger} title={title} description={description}>
+      {(close) => <BudgetLimitForm {...props} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -82,7 +60,7 @@ function BudgetLimitForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="amount"
@@ -105,21 +83,7 @@ function BudgetLimitForm({
             </FormItem>
           )}
         />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={Check}
-            pendingLabel="Saving…"
-            pending={form.formState.isSubmitting}
-            disabled={!form.formState.isDirty}
-          >
-            Save
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter onClose={onClose} disabled={!form.formState.isDirty} />
       </form>
     </Form>
   );

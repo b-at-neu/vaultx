@@ -1,5 +1,6 @@
-import { BudgetMenu } from '@/app/(app)/budgets/budget-dialog';
+import { BudgetDialog } from '@/app/(app)/budgets/budget-dialog';
 import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
+import { Pencil } from 'lucide-react';
 
 import type { listBudgets } from '@/prisma/data/budget';
 
@@ -9,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 export function BudgetCard({
@@ -41,7 +43,15 @@ export function BudgetCard({
               over: <Badge className="bg-destructive-muted text-destructive">Over</Badge>,
             }[health]
           }
-          <BudgetMenu budget={budget} categories={categories} />
+          <BudgetDialog
+            budget={budget}
+            categories={categories}
+            trigger={
+              <Button variant="ghost" size="icon-sm" className="relative z-10" aria-label={`Edit ${name}`}>
+                <Pencil aria-hidden />
+              </Button>
+            }
+          />
         </div>
       </div>
       <p className="text-muted-foreground text-sm">

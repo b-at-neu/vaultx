@@ -84,6 +84,14 @@ describe('AccountsPage', () => {
     expect(buttons.filter((button) => button.includes('Pay off'))).toHaveLength(1);
   });
 
+  it('gives each account and card one pencil to edit it', async () => {
+    const page = await render();
+
+    for (const name of ['Checking', 'EUR Savings', 'Sapphire', 'Chase Debit'])
+      expect(page.split(`aria-label="Edit ${name}"`)).toHaveLength(2);
+    expect(text(page)).not.toMatch(/ Edit /);
+  });
+
   it('links Activity to the filtered transactions', async () => {
     expect(await render()).toContain('href="/transactions?month=all&amp;account=a1"');
   });

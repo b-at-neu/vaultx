@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 import { Check, Loader2, X } from 'lucide-react';
 
@@ -8,18 +9,9 @@ import { acceptLinkRequest, declineLinkRequest } from '@/prisma/services/person'
 
 import { toastResult } from '@/lib/toast';
 
-import { SubmitButton } from '@/components/forms/submit-button';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export function LinkRequestBanner({
@@ -29,8 +21,16 @@ export function LinkRequestBanner({
   request: { id: string; name: string; email: string };
   people: { id: string; name: string; email: string | null }[];
 }) {
-  const [open, setOpen] = useState(false);
-  const [declining, startDecline] = useTransition();
+  const [declining, setDeclining] = useState(false);
+
+  const decline = async () => {
+    setDeclining(true);
+    try {
+      toastResult(await declineLinkRequest(request.id), { success: 'Request declined' });
+    } finally {
+      setDeclining(false);
+    }
+  };
 
   return (
     <div className="bg-accent text-accent-foreground mb-4 flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-center">
@@ -39,33 +39,21 @@ export function LinkRequestBanner({
         <p className="text-sm break-words">{`${request.email} · Linking shares every split between you, including past ones.`}</p>
       </div>
       <div className="flex justify-end gap-2">
-        <Button
-          variant="outline"
-          disabled={declining}
-          aria-busy={declining || undefined}
-          onClick={() =>
-            startDecline(async () => {
-              toastResult(await declineLinkRequest(request.id), { success: 'Request declined' });
-            })
-          }
-        >
+        <Button variant="outline" disabled={declining} aria-busy={declining || undefined} onClick={decline}>
           {declining ? <Loader2 className="animate-spin" aria-hidden /> : <X aria-hidden />}
           Decline
         </Button>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
+        <FormDialog
+          trigger={
             <Button disabled={declining}>
               <Check aria-hidden />
               Accept
             </Button>
-          </DialogTrigger>
-          <DialogContent aria-describedby={undefined}>
-            <DialogHeader>
-              <DialogTitle>{`Link with ${request.name}`}</DialogTitle>
-            </DialogHeader>
-            <AcceptForm request={request} people={people} onClose={() => setOpen(false)} />
-          </DialogContent>
-        </Dialog>
+          }
+          title={`Link with ${request.name}`}
+        >
+          {(close) => <AcceptForm request={request} people={people} onClose={close} />}
+        </FormDialog>
       </div>
     </div>
   );
@@ -80,53 +68,45 @@ function AcceptForm({
   people: { id: string; name: string; email: string | null }[];
   onClose: () => void;
 }) {
-  const [personId, setPersonId] = useState(
-    () =>
-      (
-        people.find(({ email }) => email === request.email.toLowerCase()) ??
-        people.find(({ name }) => name.toLowerCase() === request.name.toLowerCase())
-      )?.id ?? 'new',
-  );
-  const [pending, startTransition] = useTransition();
+  const match =
+    people.find(({ email }) => email === request.email.toLowerCase()) ??
+    people.find(({ name }) => name.toLowerCase() === request.name.toLowerCase());
+  const form = useForm<{ personId: string }>({ defaultValues: { personId: match?.id ?? 'new' } });
+
+  const onSubmit = form.handleSubmit(async ({ personId }) => {
+    const result = await acceptLinkRequest(request.id, personId === 'new' ? null : personId);
+    if (toastResult(result, { success: `Linked with ${request.name}` })) onClose();
+  });
 
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        startTransition(async () => {
-          const result = await acceptLinkRequest(request.id, personId === 'new' ? null : personId);
-          if (toastResult(result, { success: `Linked with ${request.name}` })) onClose();
-        });
-      }}
-    >
-      <div className="grid gap-2">
-        <Label htmlFor={`link-${request.id}`}>{`Who is ${request.name} in your people?`}</Label>
-        <Select value={personId} onValueChange={setPersonId}>
-          <SelectTrigger id={`link-${request.id}`} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="new">{`Add ${request.name} as a new person`}</SelectItem>
-            {people.map(({ id, name }) => (
-              <SelectItem key={id} value={id}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            <X aria-hidden />
-            Cancel
-          </Button>
-        </DialogClose>
-        <SubmitButton icon={Check} pendingLabel="Linking…" pending={pending}>
-          Accept
-        </SubmitButton>
-      </DialogFooter>
-    </form>
+    <Form {...form}>
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
+        <FormField
+          control={form.control}
+          name="personId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{`Who is ${request.name} in your people?`}</FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="new">{`Add ${request.name} as a new person`}</SelectItem>
+                  {people.map(({ id, name }) => (
+                    <SelectItem key={id} value={id}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+        <FormDialogFooter onClose={onClose} submit={{ icon: Check, label: 'Accept', pendingLabel: 'Linking…' }} />
+      </form>
+    </Form>
   );
 }

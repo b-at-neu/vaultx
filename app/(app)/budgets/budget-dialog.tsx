@@ -1,10 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, EllipsisVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import type { listBudgets } from '@/prisma/data/budget';
 import { createBudget, deleteBudget, updateBudget } from '@/prisma/services/budget';
@@ -14,26 +13,9 @@ import { DEFAULT_CURRENCY } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type BudgetInput, budgetSchema } from '@/lib/validations';
 
-import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { AmountInput } from '@/components/forms/amount-input';
 import { CurrencySelect } from '@/components/forms/currency-select';
-import { SubmitButton } from '@/components/forms/submit-button';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -44,80 +26,19 @@ type Budget = Pick<
 >;
 type Category = { id: string; name: string };
 
-export function NewBudgetButton({ categories }: { categories: Category[] }) {
-  const [open, setOpen] = useState(false);
-
+export function BudgetDialog({
+  trigger,
+  budget,
+  categories,
+}: {
+  trigger: React.ReactNode;
+  budget?: Budget;
+  categories: Category[];
+}) {
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus />
-          New budget
-        </Button>
-      </DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>New budget</DialogTitle>
-        </DialogHeader>
-        <BudgetForm categories={categories} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function BudgetMenu({ budget, categories }: { budget: Budget; categories: Category[] }) {
-  const [open, setOpen] = useState<'edit' | 'delete' | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  // The dialogs have no trigger of their own, so focus has to be sent back by hand.
-  const focusTrigger = (event: Event) => {
-    event.preventDefault();
-    trigger.current?.focus();
-  };
-
-  return (
-    <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={trigger}
-            variant="ghost"
-            size="icon-sm"
-            className="relative z-10"
-            aria-label={`Actions for ${budget.name}`}
-          >
-            <EllipsisVertical />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setOpen('edit')}>
-            <Pencil />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setOpen('delete')}>
-            <Trash2 />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Dialog open={open === 'edit'} onOpenChange={() => setOpen(null)}>
-        <DialogContent aria-describedby={undefined} onCloseAutoFocus={focusTrigger}>
-          <DialogHeader>
-            <DialogTitle>Edit budget</DialogTitle>
-          </DialogHeader>
-          <BudgetForm budget={budget} categories={categories} onClose={() => setOpen(null)} />
-        </DialogContent>
-      </Dialog>
-      <ConfirmDialog
-        open={open === 'delete'}
-        onOpenChange={() => setOpen(null)}
-        onCloseAutoFocus={focusTrigger}
-        title={`Delete ${budget.name}?`}
-        description="The budget and its history disappear. Your transactions stay."
-        successMessage="Budget deleted"
-        onConfirm={() => deleteBudget(budget.id)}
-      />
-    </>
+    <FormDialog trigger={trigger} title={budget ? 'Edit budget' : 'Add budget'}>
+      {(close) => <BudgetForm budget={budget} categories={categories} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -153,12 +74,12 @@ function BudgetForm({ budget, categories, onClose }: { budget?: Budget; categori
   const onSubmit = form.handleSubmit(async (values) => {
     const { name, categoryId, amount } = values;
     const result = budget ? await updateBudget(budget.id, { name, categoryId, amount }) : await createBudget(values);
-    if (toastResult(result, { success: budget ? 'Budget saved' : 'Budget created' })) onClose();
+    if (toastResult(result, { success: budget ? 'Budget saved' : 'Budget added' })) onClose();
   });
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="name"
@@ -268,21 +189,19 @@ function BudgetForm({ budget, categories, onClose }: { budget?: Budget; categori
             </FormItem>
           )}
         />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={budget ? Check : Plus}
-            pendingLabel={budget ? 'Saving…' : 'Creating…'}
-            pending={form.formState.isSubmitting}
-            disabled={!!budget && !form.formState.isDirty}
-          >
-            {budget ? 'Save' : 'Create budget'}
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter
+          onClose={onClose}
+          submit={budget ? undefined : { icon: Plus, label: 'Add budget', pendingLabel: 'Adding…' }}
+          disabled={!!budget && !form.formState.isDirty}
+          onDelete={
+            budget && {
+              title: `Delete ${budget.name}?`,
+              description: 'The budget and its history disappear. Your transactions stay.',
+              success: 'Budget deleted',
+              action: () => deleteBudget(budget.id),
+            }
+          }
+        />
       </form>
     </Form>
   );

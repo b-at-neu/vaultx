@@ -24,7 +24,7 @@ export function LoginForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="email"

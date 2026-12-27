@@ -4,45 +4,26 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Plus, Trash2, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { createVendor, deleteVendor, updateVendor } from '@/prisma/services/vendor';
 
-import { isErrorType } from '@/lib/action';
 import { toastResult } from '@/lib/toast';
 import { vendorSchema } from '@/lib/validations';
 
-import { ConfirmDialog } from '@/components/features/confirm-dialog';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { RemovableTag } from '@/components/forms/removable-tag';
-import { SubmitButton } from '@/components/forms/submit-button';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
 type Vendor = { id: string; name: string; matchPatterns: string[] };
 
 export function VendorDialog({ trigger, vendor }: { trigger: React.ReactNode; vendor?: Vendor }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{vendor ? 'Edit vendor' : 'Add vendor'}</DialogTitle>
-        </DialogHeader>
-        <VendorForm vendor={vendor} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog trigger={trigger} title={vendor ? 'Edit vendor' : 'Add vendor'}>
+      {(close) => <VendorForm vendor={vendor} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -64,20 +45,20 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
       setPatterns([...patterns, pattern]);
   };
 
-  const submit = form.handleSubmit(async (values) => {
+  const save = form.handleSubmit(async (values) => {
     const result = vendor ? await updateVendor(vendor.id, values) : await createVendor(values);
     if (toastResult(result, { success: vendor ? 'Vendor saved' : 'Vendor added' })) onClose();
   });
 
+  // A pattern that is typed but not added yet is saved too.
+  const onSubmit = (event: React.FormEvent) => {
+    addDraft();
+    void save(event);
+  };
+
   return (
     <Form {...form}>
-      <form
-        onSubmit={(event) => {
-          addDraft();
-          void submit(event);
-        }}
-        className="grid gap-4"
-      >
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="name"
@@ -138,40 +119,19 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
             </FormItem>
           )}
         />
-        <DialogFooter>
-          {vendor && (
-            <ConfirmDialog
-              trigger={
-                <Button type="button" variant="destructive" className="sm:mr-auto">
-                  <Trash2 aria-hidden />
-                  Delete
-                </Button>
-              }
-              title={`Delete ${vendor.name}?`}
-              description="It disappears from your vendors. Past transactions still show it."
-              successMessage="Vendor deleted"
-              onConfirm={async () => {
-                const result = await deleteVendor(vendor.id);
-                if (!isErrorType(result)) onClose();
-                return result;
-              }}
-            />
-          )}
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <X aria-hidden />
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={vendor ? Check : Plus}
-            pendingLabel={vendor ? 'Saving…' : 'Adding…'}
-            pending={form.formState.isSubmitting}
-            disabled={!!vendor && !form.formState.isDirty && !draft.trim()}
-          >
-            {vendor ? 'Save' : 'Add vendor'}
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter
+          onClose={onClose}
+          submit={vendor ? undefined : { icon: Plus, label: 'Add vendor', pendingLabel: 'Adding…' }}
+          disabled={!!vendor && !form.formState.isDirty && !draft.trim()}
+          onDelete={
+            vendor && {
+              title: `Delete ${vendor.name}?`,
+              description: 'It disappears from your vendors. Past transactions still show it.',
+              success: 'Vendor deleted',
+              action: () => deleteVendor(vendor.id),
+            }
+          }
+        />
       </form>
     </Form>
   );

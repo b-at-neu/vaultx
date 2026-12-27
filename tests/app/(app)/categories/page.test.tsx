@@ -65,6 +65,14 @@ it('shows zero spending when nothing was spent, with or without income', async (
   );
 });
 
+it('edits with a pencil and has no bin in the row', async () => {
+  listCategories.mockResolvedValue([category]);
+  const markup = renderToStaticMarkup(await CategoriesPage());
+
+  expect(markup).toContain('aria-label="Edit Dining"');
+  expect(markup).not.toContain('Delete Dining');
+});
+
 it('shows the empty state', async () => {
   const text = await render();
 

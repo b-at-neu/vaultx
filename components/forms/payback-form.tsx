@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
-import { ArrowLeftRight, Check, X } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
 
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 import { createTransaction, updateTransaction } from '@/prisma/services/transaction';
@@ -17,10 +17,8 @@ import { type PaybackInput, paybackSchema } from '@/lib/validations';
 
 import { CurrencySelect } from '@/components/forms/currency-select';
 import { DatePicker } from '@/components/forms/date-picker';
+import { FormDialogFooter } from '@/components/forms/form-dialog';
 import { PaidWithPicker } from '@/components/forms/paid-with-picker';
-import { SubmitButton } from '@/components/forms/submit-button';
-import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -72,7 +70,7 @@ export function PaybackForm({
   const [chosenCurrency, paidByYou] = useWatch({ control: form.control, name: ['currency', 'youPaid'] });
   const outstanding = balances?.find((balance) => balance.currency === chosenCurrency);
 
-  const submit = form.handleSubmit(async ({ youPaid, accountId, ...values }) => {
+  const onSubmit = form.handleSubmit(async ({ youPaid, accountId, ...values }) => {
     const personId = youPaid ? person.id : selfId;
     // An edit keeps the split, unless the payback now goes the other way.
     const split = edited?.splits.find((split) => split.personId === personId);
@@ -104,7 +102,7 @@ export function PaybackForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-4">
         <FormField
           control={form.control}
           name="youPaid"
@@ -234,21 +232,10 @@ export function PaybackForm({
             </FormItem>
           )}
         />
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <X aria-hidden />
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={edited ? Check : ArrowLeftRight}
-            pendingLabel={edited ? 'Saving…' : 'Recording…'}
-            pending={form.formState.isSubmitting}
-          >
-            {edited ? 'Save' : 'Record payback'}
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter
+          onClose={onClose}
+          submit={edited ? undefined : { icon: ArrowLeftRight, label: 'Record payback', pendingLabel: 'Recording…' }}
+        />
       </form>
     </Form>
   );
