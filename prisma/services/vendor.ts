@@ -5,18 +5,20 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { requireUserDb } from '@/prisma/data/session';
+import type { Vendor } from '@/prisma/generated/client';
 
 import type { ErrorType } from '@/lib/action';
 import { isErrorType, parseInput } from '@/lib/action';
+import type { VendorInput } from '@/lib/validations';
 import { vendorSchema } from '@/lib/validations';
 
 /**
  * Creates a new vendor for the signed-in user.
  *
  * @param input - The untrusted input containing `name` and `matchPatterns`.
- * @returns An error, or void on success.
+ * @returns An error, or the created vendor.
  */
-export async function createVendor(input: unknown): Promise<ErrorType | void> {
+export async function createVendor(input: VendorInput): Promise<ErrorType | Vendor> {
   const { user, db } = await requireUserDb();
 
   const parsed = parseInput(vendorSchema, input);
@@ -28,7 +30,7 @@ export async function createVendor(input: unknown): Promise<ErrorType | void> {
   });
   if (clash) return { error: 'A vendor with that name already exists.' };
 
-  await db.vendor.create({
+  const vendor = await db.vendor.create({
     data: {
       userId: user.id,
       name: parsed.name,
@@ -39,6 +41,7 @@ export async function createVendor(input: unknown): Promise<ErrorType | void> {
   });
 
   revalidatePath('/', 'layout');
+  return vendor;
 }
 
 /**
@@ -46,16 +49,18 @@ export async function createVendor(input: unknown): Promise<ErrorType | void> {
  *
  * @param id - The vendor id to update.
  * @param input - The untrusted input containing `name` and `matchPatterns`.
- * @returns An error, or void on success.
+ * @returns An error, or the updated vendor.
  */
-export async function updateVendor(id: string, input: unknown): Promise<ErrorType | void> {
+export async function updateVendor(id: string, input: VendorInput): Promise<ErrorType | Vendor> {
   const { user, db } = await requireUserDb();
 
-  const idParsed = z.string().min(1).safeParse(id);
-  if (!idParsed.success) return { error: 'That vendor could not be found.' };
+  if (!z.uuid().safeParse(id).success) return { error: 'That vendor could not be found.' };
 
   const parsed = parseInput(vendorSchema, input);
   if (isErrorType(parsed)) return parsed;
+
+  const existing = await db.vendor.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!existing) return { error: 'That vendor could not be found.' };
 
   const clash = await db.vendor.findFirst({
     where: { userId: user.id, name: { equals: parsed.name, mode: 'insensitive' }, id: { not: id } },
@@ -63,29 +68,30 @@ export async function updateVendor(id: string, input: unknown): Promise<ErrorTyp
   });
   if (clash) return { error: 'A vendor with that name already exists.' };
 
-  const { count } = await db.vendor.updateMany({
-    where: { id: idParsed.data, userId: user.id },
+  const vendor = await db.vendor.update({
+    where: { id },
     data: { name: parsed.name, matchPatterns: parsed.matchPatterns, updatedById: user.id },
   });
-  if (count === 0) return { error: 'That vendor could not be found.' };
 
   revalidatePath('/', 'layout');
+  return vendor;
 }
 
 /**
  * Soft-deletes a vendor owned by the signed-in user.
  *
  * @param id - The vendor id to delete.
- * @returns An error, or void on success.
+ * @returns An error, or the deleted vendor.
  */
-export async function deleteVendor(id: string): Promise<ErrorType | void> {
+export async function deleteVendor(id: string): Promise<ErrorType | Vendor> {
   const { user, db } = await requireUserDb();
 
-  const parsed = z.string().min(1).safeParse(id);
-  if (!parsed.success) return { error: 'That vendor could not be found.' };
+  if (!z.uuid().safeParse(id).success) return { error: 'That vendor could not be found.' };
 
-  const { count } = await db.vendor.deleteMany({ where: { id: parsed.data, userId: user.id } });
-  if (count === 0) return { error: 'That vendor could not be found.' };
+  const existing = await db.vendor.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!existing) return { error: 'That vendor could not be found.' };
 
+  const vendor = await db.vendor.delete({ where: { id } });
   revalidatePath('/', 'layout');
+  return vendor;
 }

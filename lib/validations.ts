@@ -2,7 +2,18 @@ import { z } from 'zod';
 
 import currencies from '@/lib/currencies.json';
 
-const cardName = z.string().trim().min(1, 'Enter a card name.').max(100, 'Name must be 100 characters or fewer.');
+const nameSchema = (required: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, required)
+    .max(100, 'Name must be 100 characters or fewer.')
+    .transform((s) => s.replace(/\s+/g, ' '));
+// Whole minor units; a form holds `NaN` for text that is not an amount.
+const amountSchema = z
+  .int('Enter a valid amount.')
+  .positive('Enter an amount above zero.')
+  .max(2_147_483_647, 'Amount is too large.');
 const currencyCode = z
   .string()
   .trim()
@@ -12,18 +23,17 @@ const currencyCode = z
 export const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 export const cardSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('CREDIT'), name: cardName, currency: currencyCode }),
-  z.object({ type: z.literal('DEBIT'), name: cardName, accountId: z.uuid('Choose an account.') }),
+  z.object({ type: z.literal('CREDIT'), name: nameSchema('Enter a card name.'), currency: currencyCode }),
+  z.object({
+    type: z.literal('DEBIT'),
+    name: nameSchema('Enter a card name.'),
+    accountId: z.uuid('Choose an account.'),
+  }),
 ]);
 export type CardInput = z.infer<typeof cardSchema>;
 
 export const profileSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter your name.')
-    .max(100, 'Name must be 100 characters or fewer.')
-    .transform((s) => s.replace(/\s+/g, ' ')),
+  name: nameSchema('Enter your name.'),
   email: z
     .string()
     .trim()
@@ -48,26 +58,12 @@ export const loginSchema = z.object({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
-const accountName = z
-  .string()
-  .trim()
-  .min(1, 'Enter an account name.')
-  .max(100, 'Name must be 100 characters or fewer.')
-  .transform((s) => s.replace(/\s+/g, ' '));
-
-export const accountSchema = z.object({ name: accountName, currency: currencyCode });
-
-export const accountIdSchema = z.string().min(1);
+export const accountSchema = z.object({ name: nameSchema('Enter an account name.'), currency: currencyCode });
 
 export type AccountInput = z.infer<typeof accountSchema>;
 
 export const categorySchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a category name.')
-    .max(100, 'Name must be 100 characters or fewer.')
-    .transform((s) => s.replace(/\s+/g, ' ')),
+  name: nameSchema('Enter a category name.'),
   description: z
     .string()
     .trim()
@@ -79,12 +75,7 @@ export const categorySchema = z.object({
 export type CategoryInput = z.infer<typeof categorySchema>;
 
 export const vendorSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a vendor name.')
-    .max(100, 'Name must be 100 characters or fewer.')
-    .transform((s) => s.replace(/\s+/g, ' ')),
+  name: nameSchema('Enter a vendor name.'),
   matchPatterns: z
     .array(z.string().trim().max(100, 'Each pattern must be 100 characters or fewer.'))
     .max(20, 'Add 20 patterns or fewer.')
@@ -104,12 +95,7 @@ export const vendorSchema = z.object({
 export type VendorInput = z.infer<typeof vendorSchema>;
 
 export const personSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a name.')
-    .max(100, 'Name must be 100 characters or fewer.')
-    .transform((s) => s.replace(/\s+/g, ' ')),
+  name: nameSchema('Enter a name.'),
   email: z
     .string()
     .trim()
@@ -121,12 +107,7 @@ export const personSchema = z.object({
 export type PersonInput = z.infer<typeof personSchema>;
 
 export const budgetSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a budget name.')
-    .max(100, 'Name must be 100 characters or fewer.')
-    .transform((s) => s.replace(/\s+/g, ' ')),
+  name: nameSchema('Enter a budget name.'),
   categoryId: z.uuid('Choose a category.').nullable(),
   period: z.enum(['WEEK', 'MONTH', 'YEAR'], 'Choose a period.'),
   currency: currencyCode,
@@ -152,11 +133,7 @@ export type RecurringPaymentInput = z.infer<typeof recurringPaymentSchema>;
 
 export const paybackSchema = z.object({
   youPaid: z.boolean(),
-  // A form holds `NaN` for text that is not an amount.
-  amount: z
-    .int('Enter a valid amount.')
-    .positive('Enter an amount above zero.')
-    .max(2_147_483_647, 'Amount is too large.'),
+  amount: amountSchema,
   currency: currencyCode,
   transactionDate: z.iso.date('Choose a date.'),
   accountId: z.uuid('Choose an account.').nullable(),
@@ -195,25 +172,14 @@ export const transactionSchema = z
     cardId: z.uuid('Choose a card.').nullable(),
     accountId: z.uuid('Choose an account.').nullable(),
     toAccountId: z.uuid('Choose an account.').nullable(),
-    toAmount: z
-      .int('Enter a valid amount.')
-      .positive('Enter an amount above zero.')
-      .max(2_147_483_647, 'Amount is too large.')
-      .nullable(),
-    merchantAmount: z
-      .int('Enter a valid amount.')
-      .positive('Enter an amount above zero.')
-      .max(2_147_483_647, 'Amount is too large.')
-      .nullable(),
+    toAmount: amountSchema.nullable(),
+    merchantAmount: amountSchema.nullable(),
     merchantCurrency: currencyCode.nullable(),
     splits: z.array(
       z.object({
         id: z.uuid().optional(),
         personId: z.uuid('Choose a person.'),
-        amount: z
-          .int('Enter a valid amount.')
-          .positive('Enter an amount above zero.')
-          .max(2_147_483_647, 'Amount is too large.'),
+        amount: amountSchema,
         description: z
           .string()
           .trim()

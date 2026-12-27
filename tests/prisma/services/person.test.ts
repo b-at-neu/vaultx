@@ -174,7 +174,8 @@ it('decline clears the email of a pending request, or returns an error when noth
 
 it('unlink updates both sides, deleted persons included', async () => {
   person.findFirst.mockResolvedValue({ linkedUserId: 'u2' });
-  await unlinkPerson(id);
+  person.update.mockResolvedValue({ id });
+  expect(await unlinkPerson(id)).toEqual({ id });
   const { where, data } = person.updateMany.mock.calls[0][0];
   expect(where).toStrictEqual({
     deletedAt: undefined,

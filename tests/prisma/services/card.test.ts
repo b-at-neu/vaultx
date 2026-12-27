@@ -6,7 +6,7 @@ const acct = { id: '01970000-0000-7000-8000-000000000003', currency: 'USD' };
 const m = vi.hoisted(() => ({
   requireUserDb: vi.fn(),
   revalidatePath: vi.fn(),
-  card: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), deleteMany: vi.fn() },
+  card: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), delete: vi.fn() },
   account: { findFirst: vi.fn() },
 }));
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
@@ -16,7 +16,7 @@ beforeEach(() => {
   m.requireUserDb.mockResolvedValue({ user: { id: 'u1' }, db: { card: m.card, account: m.account } });
 });
 
-it('creates a CREDIT card and returns its id', async () => {
+it('creates a CREDIT card and returns it', async () => {
   m.card.create.mockResolvedValue({ id: 'c1' });
   expect(await createCard({ type: 'CREDIT', name: 'Visa', currency: 'EUR' })).toEqual({ id: 'c1' });
 });
@@ -35,6 +35,5 @@ it('updateCard and deleteCard return not-found when the record is missing', asyn
   expect(
     await updateCard('01970000-0000-7000-8000-000000000001', { type: 'CREDIT', name: 'X', currency: 'USD' }),
   ).toEqual({ error: 'That card could not be found.' });
-  m.card.deleteMany.mockResolvedValue({ count: 0 });
   expect(await deleteCard('01970000-0000-7000-8000-000000000002')).toEqual({ error: 'That card could not be found.' });
 });

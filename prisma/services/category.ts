@@ -5,20 +5,20 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { requireUserDb } from '@/prisma/data/session';
+import type { Category } from '@/prisma/generated/client';
 
 import type { ErrorType } from '@/lib/action';
 import { isErrorType, parseInput } from '@/lib/action';
+import type { CategoryInput } from '@/lib/validations';
 import { categorySchema } from '@/lib/validations';
 
 /**
  * Creates a new category for the signed-in user.
  *
  * @param input - The untrusted input containing `name` and optional `description`.
- * @returns An error, or the created category's `id`, `name`, and `description`.
+ * @returns An error, or the created category.
  */
-export async function createCategory(
-  input: unknown,
-): Promise<ErrorType | { id: string; name: string; description: string | null }> {
+export async function createCategory(input: CategoryInput): Promise<ErrorType | Category> {
   const { user, db } = await requireUserDb();
 
   const parsed = parseInput(categorySchema, input);
@@ -38,7 +38,6 @@ export async function createCategory(
       createdById: user.id,
       updatedById: user.id,
     },
-    select: { id: true, name: true, description: true },
   });
 
   revalidatePath('/', 'layout');
@@ -50,19 +49,18 @@ export async function createCategory(
  *
  * @param id - The category id to update.
  * @param input - The untrusted input containing `name` and optional `description`.
- * @returns An error, or the updated category's `id`, `name`, and `description`.
+ * @returns An error, or the updated category.
  */
-export async function updateCategory(
-  id: string,
-  input: unknown,
-): Promise<ErrorType | { id: string; name: string; description: string | null }> {
+export async function updateCategory(id: string, input: CategoryInput): Promise<ErrorType | Category> {
   const { user, db } = await requireUserDb();
+
+  if (!z.uuid().safeParse(id).success) return { error: 'That category could not be found.' };
 
   const parsed = parseInput(categorySchema, input);
   if (isErrorType(parsed)) return parsed;
 
-  const owned = await db.category.findFirst({ where: { id, userId: user.id }, select: { id: true } });
-  if (!owned) return { error: 'That category could not be found.' };
+  const existing = await db.category.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!existing) return { error: 'That category could not be found.' };
 
   const clash = await db.category.findFirst({
     where: { userId: user.id, name: { equals: parsed.name, mode: 'insensitive' }, id: { not: id } },
@@ -73,7 +71,6 @@ export async function updateCategory(
   const category = await db.category.update({
     where: { id },
     data: { name: parsed.name, description: parsed.description, updatedById: user.id },
-    select: { id: true, name: true, description: true },
   });
 
   revalidatePath('/', 'layout');
@@ -84,16 +81,17 @@ export async function updateCategory(
  * Soft-deletes a category owned by the signed-in user.
  *
  * @param id - The category id to delete.
- * @returns An error, or nothing on success.
+ * @returns An error, or the deleted category.
  */
-export async function deleteCategory(id: string): Promise<ErrorType | void> {
+export async function deleteCategory(id: string): Promise<ErrorType | Category> {
   const { user, db } = await requireUserDb();
 
-  const parsed = z.string().min(1).safeParse(id);
-  if (!parsed.success) return { error: 'That category could not be found.' };
+  if (!z.uuid().safeParse(id).success) return { error: 'That category could not be found.' };
 
-  const { count } = await db.category.deleteMany({ where: { id: parsed.data, userId: user.id } });
-  if (count === 0) return { error: 'That category could not be found.' };
+  const existing = await db.category.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!existing) return { error: 'That category could not be found.' };
 
+  const category = await db.category.delete({ where: { id } });
   revalidatePath('/', 'layout');
+  return category;
 }
