@@ -4,9 +4,14 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { APIError } from 'better-auth/api';
+import { z } from 'zod';
+
+import { seedDemoData } from '@/prisma/seed';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { auth } from '@/lib/auth';
+import { isBypassLoginEnabled } from '@/lib/bypass-login';
+import { db } from '@/lib/db';
 import { type LoginInput, type SignUpInput, loginSchema, signUpSchema } from '@/lib/validations';
 
 /**
@@ -51,6 +56,40 @@ export async function signUp(input: SignUpInput): Promise<ErrorType | never> {
   }
 
   redirect('/');
+}
+
+/**
+ * Signs in as any user without a password, then redirects to /. Off on production.
+ *
+ * @param userId - The id of the user to sign in as.
+ * @returns An `ErrorType` for expected failures, or redirects on success.
+ */
+export async function bypassLogin(userId: string): Promise<ErrorType | never> {
+  if (!isBypassLoginEnabled()) return { error: 'Bypass login is turned off.' };
+
+  if (!z.uuid().safeParse(userId).success || !(await db.user.findUnique({ where: { id: userId } })))
+    return { error: 'That user could not be found.' };
+
+  await auth.api.signInAs({ body: { userId }, headers: await headers() });
+
+  redirect('/');
+}
+
+/**
+ * Creates a user with demo data and a linked friend, then signs in as that user. Off on production.
+ *
+ * @returns An `ErrorType` for expected failures, or redirects on success.
+ */
+export async function createRandomUser(): Promise<ErrorType | never> {
+  if (!isBypassLoginEnabled()) return { error: 'Bypass login is turned off.' };
+
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const userId = await seedDemoData(
+    { name: `Test User ${suffix}`, email: `user-${suffix}@vaultx.test` },
+    { name: `Test Friend ${suffix}`, email: `friend-${suffix}@vaultx.test` },
+  );
+
+  return bypassLogin(userId);
 }
 
 /**

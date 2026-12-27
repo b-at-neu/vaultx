@@ -54,7 +54,7 @@ app/(app)/<route>/
 
 **Security**
 
-- **Every function here is in a file with `'use server'` at the top and checks its caller first.** Functions for users check the session. Functions for the daily job check the cron secret, because no user is signed in when it runs. Only sign-in, sign-up and sign-out have nothing to check.
+- **Every function here is in a file with `'use server'` at the top and checks its caller first.** Functions for users check the session. Functions for the daily job check the cron secret, because no user is signed in when it runs. Only sign-in, sign-up and sign-out have nothing to check. Bypass login has no caller to check either, so both of its actions check `isBypassLoginEnabled()` first.
 - **Validate every parameter again with the zod schema**, since client validation can be bypassed. Check ids with `z.uuid()`.
 - **Ownership is always part of the query** (`userId: user.id`), including every related id the user submits.
 - **Session expiry is handled once, globally**, by redirecting to sign-in.
