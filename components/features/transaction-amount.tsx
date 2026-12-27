@@ -52,7 +52,7 @@ function IncomeAmount({ transaction, large }: Props) {
       amount={transaction.amount}
       currency={transaction.currency}
       showSign
-      className="text-green-600 dark:text-green-400"
+      className="text-success"
       caption={<OwnCaption transaction={transaction} />}
     />
   );
@@ -80,7 +80,7 @@ function SomeoneElsesAmount({ transaction, large }: Props) {
         large={large}
         amount={yourPart}
         currency={currency}
-        className="text-red-600 dark:text-red-400"
+        className="text-destructive"
         caption={`you owe ${paidBy.name}`}
       />
     );
@@ -90,7 +90,7 @@ function SomeoneElsesAmount({ transaction, large }: Props) {
       amount={yourPart}
       currency={currency}
       showSign
-      className="text-green-600 dark:text-green-400"
+      className="text-success"
       caption={`${paidBy.name} owes you`}
     />
   );
@@ -128,7 +128,7 @@ function PaybackAmount({ transaction, large }: Props) {
         amount={transaction.amount}
         currency={currency}
         showSign
-        className="text-green-600 dark:text-green-400"
+        className="text-success"
         caption={`from ${paidBy.name}`}
       />
     );
@@ -150,7 +150,7 @@ function AdjustmentAmount({ transaction, large }: Props) {
       amount={transaction.amount}
       currency={transaction.currency}
       showSign
-      className="text-orange-600 dark:text-orange-400"
+      className="text-warning"
     />
   );
 }

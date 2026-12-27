@@ -90,8 +90,8 @@ function SpentCard({
             className={
               {
                 'on-track': 'bg-muted text-foreground',
-                close: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
-                over: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+                close: 'bg-warning-muted text-warning',
+                over: 'bg-destructive-muted text-destructive',
               }[health]
             }
           >
@@ -124,12 +124,7 @@ function BudgetsSection({ title, budgets }: { title: string; budgets: Dashboard[
           <div className="flex justify-between gap-2 text-sm">
             <span className="truncate font-medium">{name}</span>
             <span className="text-muted-foreground shrink-0">
-              <span
-                className={cn(
-                  'font-semibold',
-                  health === 'over' ? 'text-red-700 dark:text-red-400' : 'text-foreground',
-                )}
-              >
+              <span className={cn('font-semibold', health === 'over' ? 'text-destructive' : 'text-foreground')}>
                 <Money amount={spent} currency={currency} />
               </span>{' '}
               of <Money amount={limit} currency={currency} />
@@ -216,10 +211,7 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
                   </div>
                   <div className="text-right text-sm font-medium">
                     {balances.map(({ currency, amount }) => (
-                      <p
-                        key={currency}
-                        className={amount > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}
-                      >
+                      <p key={currency} className={amount > 0 ? 'text-success' : 'text-destructive'}>
                         {amount > 0 ? 'owes you' : 'you owe'} <Money amount={Math.abs(amount)} currency={currency} />
                       </p>
                     ))}
@@ -255,7 +247,7 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
         <ul className="divide-y border-t">
           {accounts.map(({ id, name, currency, balance }) => (
             <Row key={id} name={name} detail={`Account · ${currency}`}>
-              <span className={cn(balance < 0 && 'text-red-700 dark:text-red-400')}>
+              <span className={cn(balance < 0 && 'text-destructive')}>
                 <Money amount={balance} currency={currency} />
               </span>
             </Row>
@@ -265,9 +257,7 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
               {type === 'DEBIT' ? (
                 <span className="text-muted-foreground">{account ? `Uses ${account.name}` : 'No account linked'}</span>
               ) : (
-                <span
-                  className={cn(owed > 0 && 'text-red-700 dark:text-red-400', owed === 0 && 'text-muted-foreground')}
-                >
+                <span className={cn(owed > 0 && 'text-destructive', owed === 0 && 'text-muted-foreground')}>
                   <Money amount={Math.abs(owed)} currency={currency} /> {owed < 0 ? 'in credit' : 'owed'}
                 </span>
               )}
@@ -309,11 +299,7 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
                   </>
                 }
               >
-                <span
-                  className={cn(
-                    type === 'TRANSFER' ? 'text-muted-foreground' : moneyIn && 'text-green-700 dark:text-green-400',
-                  )}
-                >
+                <span className={cn(type === 'TRANSFER' ? 'text-muted-foreground' : moneyIn && 'text-success')}>
                   <Money amount={amount} currency={currency} showSign={moneyIn} />
                 </span>
               </Row>

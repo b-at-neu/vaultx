@@ -63,7 +63,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                           {
                             frozen: 'text-muted-foreground',
                             current: 'text-primary',
-                            override: 'text-orange-700 dark:text-orange-400',
+                            override: 'text-warning',
                             default: 'text-muted-foreground',
                           }[status],
                         )}

@@ -68,10 +68,7 @@ export default async function BudgetsPage({
           <StatCard
             label="Remaining"
             value={[...totals].map(([currency, { limit, spent }]) => (
-              <div
-                key={currency}
-                className={cn(spent > limit ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400')}
-              >
+              <div key={currency} className={cn(spent > limit ? 'text-destructive' : 'text-success')}>
                 <Money amount={limit - spent} currency={currency} />
               </div>
             ))}

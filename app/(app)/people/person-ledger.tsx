@@ -62,11 +62,7 @@ export function PersonLedger({
                 <p
                   className={cn(
                     'text-sm md:w-24 md:text-right',
-                    isPayback
-                      ? 'text-muted-foreground'
-                      : item.effect > 0
-                        ? 'text-green-700 dark:text-green-400'
-                        : 'text-red-700 dark:text-red-400',
+                    isPayback ? 'text-muted-foreground' : item.effect > 0 ? 'text-success' : 'text-destructive',
                   )}
                 >
                   <Money amount={item.effect} currency={item.currency} showSign />
