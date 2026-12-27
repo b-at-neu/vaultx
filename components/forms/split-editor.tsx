@@ -68,11 +68,8 @@ export function SplitEditor({
               <span className="min-w-0 flex-1 truncate text-sm">{nameOf(split.personId)}</span>
               <div className="w-36 shrink-0 [&_span]:text-sm">
                 <AmountInput
-                  // `AmountInput` holds an empty amount as `null` and would re-render forever on `NaN`.
-                  value={Number.isNaN(split.amount) ? null : split.amount}
-                  onChange={(amount) =>
-                    onChange(value.map((other, i) => (i === index ? { ...other, amount: amount ?? NaN } : other)))
-                  }
+                  value={split.amount}
+                  onChange={(amount) => onChange(value.map((other, i) => (i === index ? { ...other, amount } : other)))}
                   currency={currency}
                   aria-label={`Amount for ${split.personId === selfId ? 'you' : nameOf(split.personId)} in ${currency}`}
                   aria-invalid={ariaInvalid}

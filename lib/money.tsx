@@ -3,7 +3,18 @@ import currencies from '@/lib/currencies.json';
 /** Currency used when none is specified. */
 export const DEFAULT_CURRENCY = 'USD';
 
-const digitsFor = (currency: string) => currencies.find(({ code }) => code === currency)?.digits;
+/**
+ * Looks up how many fraction digits a currency has.
+ *
+ * @param currency - ISO 4217 code.
+ * @returns The number of digits after the decimal point.
+ * @throws RangeError if the currency is unknown.
+ */
+export function digitsOf(currency: string): number {
+  const digits = currencies.find(({ code }) => code === currency)?.digits;
+  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
+  return digits;
+}
 
 /**
  * Parses user input such as `"1,234.50"` into an integer amount in minor units, ready for math and storage.
@@ -14,8 +25,7 @@ const digitsFor = (currency: string) => currencies.find(({ code }) => code === c
  * @throws RangeError if the currency is unknown.
  */
 export function parseCurrency(input: string, currency: string): number | null {
-  const digits = digitsFor(currency);
-  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
+  const digits = digitsOf(currency);
   const match = /^(-)?(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d*))?$/.exec(input.trim());
   if (!match) return null;
   const [, sign, whole, fraction = ''] = match;
@@ -90,8 +100,7 @@ export function Money({
   showSign?: boolean;
 }) {
   if (!Number.isSafeInteger(amount)) throw new RangeError(`Invalid minor-unit amount: ${amount}`);
-  const digits = digitsFor(currency);
-  if (digits === undefined) throw new RangeError(`Unsupported currency: ${currency}`);
+  const digits = digitsOf(currency);
 
   const sign = amount < 0 ? '-' : '';
   const padded = Math.abs(amount)

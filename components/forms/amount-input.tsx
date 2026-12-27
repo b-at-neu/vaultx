@@ -2,13 +2,15 @@
 
 import { useState } from 'react';
 
-import currencies from '@/lib/currencies.json';
-import { parseCurrency } from '@/lib/money';
+import { digitsOf, parseCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
 
-/** Large currency-aware amount field whose value is an integer in minor units, or `null` while empty. */
+/**
+ * Large currency-aware amount field whose value is an integer in minor units. While empty, `value` may be `null`
+ * or `NaN`, and `onChange` sends `NaN`.
+ */
 export function AmountInput({
   value,
   onChange,
@@ -16,17 +18,18 @@ export function AmountInput({
   currency,
   className,
   ...props
-}: { value: number | null; onChange: (amount: number | null) => void; currency: string } & Omit<
+}: { value: number | null; onChange: (amount: number) => void; currency: string } & Omit<
   React.ComponentProps<'input'>,
   'value' | 'onChange' | 'type' | 'defaultValue'
 >) {
-  // `parseCurrency` below rejects unknown currencies.
-  const digits = currencies.find(({ code }) => code === currency)?.digits ?? 0;
+  // `NaN` never equals itself, so comparing it with the parsed text would re-render forever.
+  const current = Number.isNaN(value) ? null : value;
+  const digits = digitsOf(currency);
   const toText = (amount: number | null) => (amount === null ? '' : (amount / 10 ** digits).toFixed(digits));
-  const [text, setText] = useState(() => toText(value));
+  const [text, setText] = useState(() => toText(current));
 
   // Follows changes made by the parent, such as a form reset or another currency.
-  if (parseCurrency(text, currency) !== value) setText(toText(value));
+  if (parseCurrency(text, currency) !== current) setText(toText(current));
 
   const allowed = new RegExp(digits === 0 ? '^\\d*$' : `^\\d*(\\.\\d{0,${digits}})?$`);
   // A fixed locale keeps the server and client renders identical.
@@ -61,10 +64,10 @@ export function AmountInput({
           if (amount !== null && amount > 2_147_483_647) return;
 
           setText(next);
-          onChange(amount);
+          onChange(amount ?? NaN);
         }}
         onBlur={(event) => {
-          if (value !== null) setText(toText(value));
+          if (current !== null) setText(toText(current));
           onBlur?.(event);
         }}
       />

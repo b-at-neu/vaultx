@@ -70,9 +70,8 @@ function BudgetLimitForm({
               <FormControl>
                 <AmountInput
                   ref={field.ref}
-                  // `AmountInput` holds an empty amount as `null` and would re-render forever on `NaN`.
-                  value={Number.isNaN(field.value) ? null : field.value}
-                  onChange={(amount) => field.onChange(amount ?? NaN)}
+                  value={field.value}
+                  onChange={field.onChange}
                   onBlur={field.onBlur}
                   currency={budget.currency}
                   aria-label={`Limit in ${budget.currency}`}
