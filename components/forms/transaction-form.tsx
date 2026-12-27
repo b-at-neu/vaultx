@@ -12,8 +12,7 @@ import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transa
 import { createRecurringPayment } from '@/prisma/services/recurring-payment';
 import { createTransaction, updateTransaction } from '@/prisma/services/transaction';
 
-import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, isSplitEvenly, splitEvenly } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, digitsOf, isSplitEvenly, splitEvenly } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import {
@@ -54,8 +53,6 @@ const typeLabels = {
 const smallAmount = 'h-9 text-base font-normal md:text-sm';
 
 const monthly = { interval: 1, unit: 'MONTH', endDate: null } as const;
-
-const digitsOf = (currency: string) => currencies.find(({ code }) => code === currency)!.digits;
 
 /** Transfers and adjustments move money between your own cards and accounts, with no payer or splits. */
 const isMove = (type: TransactionInput['type']) => type === 'TRANSFER' || type === 'ADJUSTMENT';
@@ -422,8 +419,8 @@ export function TransactionForm({
                     <AmountInput
                       ref={field.ref}
                       autoFocus
-                      value={Number.isNaN(field.value) ? null : field.value}
-                      onChange={(next) => changeAmount(next ?? NaN)}
+                      value={field.value}
+                      onChange={changeAmount}
                       onBlur={field.onBlur}
                       currency={currency}
                       className="py-4"
@@ -676,8 +673,8 @@ export function TransactionForm({
                     <div className="[&_span]:text-sm">
                       <FormControl>
                         <AmountInput
-                          value={Number.isNaN(field.value) ? null : field.value}
-                          onChange={(next) => set('transaction.toAmount', next ?? NaN)}
+                          value={field.value}
+                          onChange={(next) => set('transaction.toAmount', next)}
                           currency={destinationCurrency(transaction)!}
                           aria-label={`Amount received in ${destinationCurrency(transaction)}`}
                           className={smallAmount}
@@ -878,8 +875,8 @@ export function TransactionForm({
                             <div className="[&_span]:text-sm">
                               <FormControl>
                                 <AmountInput
-                                  value={Number.isNaN(field.value) ? null : field.value}
-                                  onChange={(next) => set('transaction.merchantAmount', next ?? NaN)}
+                                  value={field.value}
+                                  onChange={(next) => set('transaction.merchantAmount', next)}
                                   currency={merchantCurrency}
                                   aria-label={`Amount the merchant charged in ${merchantCurrency}`}
                                   className={smallAmount}

@@ -8,8 +8,7 @@ import { Plus } from 'lucide-react';
 import type { listBudgets } from '@/prisma/data/budget';
 import { createBudget, deleteBudget, updateBudget } from '@/prisma/services/budget';
 
-import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY } from '@/lib/money';
+import { DEFAULT_CURRENCY, digitsOf } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type BudgetInput, budgetSchema } from '@/lib/validations';
 
@@ -65,8 +64,6 @@ function BudgetForm({ budget, categories, onClose }: { budget?: Budget; categori
 
   // Keeps the number as typed, so 80.00 USD becomes 80 JPY.
   const changeCurrency = (next: string) => {
-    const digitsOf = (code: string) => currencies.find((other) => other.code === code)!.digits;
-
     form.setValue('amount', Math.round(form.getValues('amount') * 10 ** (digitsOf(next) - digitsOf(currency))));
     form.setValue('currency', next, { shouldValidate: form.formState.isSubmitted });
   };
@@ -171,9 +168,8 @@ function BudgetForm({ budget, categories, onClose }: { budget?: Budget; categori
               <FormControl>
                 <AmountInput
                   ref={field.ref}
-                  // `AmountInput` holds an empty amount as `null` and would re-render forever on `NaN`.
-                  value={Number.isNaN(field.value) ? null : field.value}
-                  onChange={(amount) => field.onChange(amount ?? NaN)}
+                  value={field.value}
+                  onChange={field.onChange}
                   onBlur={field.onBlur}
                   currency={currency}
                   aria-label={`Default limit in ${currency}`}

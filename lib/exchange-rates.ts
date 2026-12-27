@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { type ErrorType, isErrorType } from '@/lib/action';
-import currencies from '@/lib/currencies.json';
+import { digitsOf } from '@/lib/money';
 
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1';
 
@@ -47,9 +47,7 @@ export async function convertCurrency(
   const rate = await getRate(from, to, date > today ? today : date);
   if (isErrorType(rate)) return rate;
 
-  const fromDigits = currencies.find(({ code }) => code === from)!.digits;
-  const toDigits = currencies.find(({ code }) => code === to)!.digits;
-  return Math.round(amount * rate.rates[to] * 10 ** (toDigits - fromDigits));
+  return Math.round(amount * rate.rates[to] * 10 ** (digitsOf(to) - digitsOf(from)));
 }
 
 /**
