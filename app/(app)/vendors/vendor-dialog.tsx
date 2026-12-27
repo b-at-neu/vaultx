@@ -104,7 +104,7 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
                       {pattern}
                       <button
                         type="button"
-                        className="hover:text-destructive cursor-pointer rounded-full"
+                        className="hover:text-destructive rounded-full"
                         aria-label={`Remove ${pattern}`}
                         onClick={() => {
                           setPatterns((field.value ?? []).filter((existing) => existing !== pattern));

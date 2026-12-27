@@ -670,7 +670,7 @@ export function TransactionForm({
             <AccordionItem value="repeats">
               {sectionTrigger(<Repeat aria-hidden className="size-4" />, 'Repeats', repeats ? 'On' : undefined)}
               <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
-                <Label className="col-span-full justify-between">
+                <Label className="col-span-full cursor-pointer justify-between">
                   Repeat this transaction
                   <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
                 </Label>
