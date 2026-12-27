@@ -17,7 +17,7 @@ const render = async (people: unknown[], person?: string, requests: unknown[] = 
   return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 };
 
-const person = { id: 'p1', name: 'Alex', email: null, isLinked: false, balances: [], history: [] };
+const person = { id: 'p1', name: 'Alex', email: null, status: 'not-linked', balances: [], history: [] };
 const item = {
   transactionDate: new Date('2020-03-04'),
   type: 'EXPENSE',
@@ -31,23 +31,19 @@ const item = {
 };
 
 it('shows each status and signed balances per currency', async () => {
-  const text = await render(
-    [
-      {
-        ...person,
-        isLinked: true,
-        balances: [
-          { currency: 'EUR', amount: -1200 },
-          { currency: 'USD', amount: 4100 },
-        ],
-      },
-      { ...person, id: 'p2', name: 'Jo', email: 'jo@example.com' },
-      { ...person, id: 'p3', name: 'Mia', email: 'mia@example.com' },
-      { ...person, id: 'p4', name: 'Priya' },
-    ],
-    undefined,
-    [{ id: 'r1', name: 'Jo', email: 'jo@example.com' }],
-  );
+  const text = await render([
+    {
+      ...person,
+      status: 'linked',
+      balances: [
+        { currency: 'EUR', amount: -1200 },
+        { currency: 'USD', amount: 4100 },
+      ],
+    },
+    { ...person, id: 'p2', name: 'Jo', email: 'jo@example.com', status: 'wants-to-link' },
+    { ...person, id: 'p3', name: 'Mia', email: 'mia@example.com', status: 'invited' },
+    { ...person, id: 'p4', name: 'Priya' },
+  ]);
 
   for (const status of ['Linked', 'Wants to link', 'Invite sent', 'Not linked', 'Settled'])
     expect(text).toContain(status);

@@ -25,7 +25,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const { person: personId } = await searchParams;
   const user = await requireUser();
   const [allPeople, requests, self, accounts] = await Promise.all([
-    listPeople(user.id),
+    listPeople(user.id, user.email),
     listLinkRequests(user),
     getSelfPerson(user.id),
     listAccounts(user.id),
@@ -37,13 +37,6 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
     balances: person.balances.toSorted(
       (a, b) => Number(b.currency === DEFAULT_CURRENCY) - Number(a.currency === DEFAULT_CURRENCY),
     ),
-    status: person.isLinked
-      ? 'Linked'
-      : requests.some((request) => request.email.toLowerCase() === person.email)
-        ? 'Wants to link'
-        : person.email
-          ? 'Invite sent'
-          : 'Not linked',
   }));
 
   const chosen = people.find(({ id }) => id === personId);
@@ -92,7 +85,16 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <PersonAvatar name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{name}</p>
-                    <p className="text-muted-foreground text-xs">{status}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {
+                        {
+                          linked: 'Linked',
+                          'wants-to-link': 'Wants to link',
+                          invited: 'Invite sent',
+                          'not-linked': 'Not linked',
+                        }[status]
+                      }
+                    </p>
                   </div>
                   <div className="text-right text-sm">
                     {balances.map(({ currency, amount }) => (
@@ -126,7 +128,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                           id: selected.id,
                           name: selected.name,
                           email: selected.email,
-                          isLinked: selected.isLinked,
+                          isLinked: selected.status === 'linked',
                           hasBalance: !!headline,
                         }}
                         trigger={
@@ -139,10 +141,10 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                     <p className="text-muted-foreground text-sm break-words">
                       {
                         {
-                          Linked: 'Linked to a VaultX account · sees your shared splits',
-                          'Wants to link': 'Wants to link with you · answer the request above',
-                          'Invite sent': `Link request sent to ${selected.email}`,
-                          'Not linked': 'Not linked · only you see this history',
+                          linked: 'Linked to a VaultX account · sees your shared splits',
+                          'wants-to-link': 'Wants to link with you · answer the request above',
+                          invited: `Link request sent to ${selected.email}`,
+                          'not-linked': 'Not linked · only you see this history',
                         }[selected.status]
                       }
                     </p>
@@ -172,7 +174,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <p className="text-muted-foreground text-3xl font-semibold">Settled</p>
                 )}
                 <div className="flex flex-wrap justify-end gap-2">
-                  {selected.isLinked && (
+                  {selected.status === 'linked' && (
                     <ConfirmDialog
                       trigger={
                         <Button variant="destructive">
@@ -190,7 +192,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   )}
                   <PaybackDialog
                     key={selected.id}
-                    person={{ id: selected.id, name: selected.name, isLinked: selected.isLinked }}
+                    person={{ id: selected.id, name: selected.name, isLinked: selected.status === 'linked' }}
                     selfId={self.id}
                     balances={selected.balances}
                     accounts={accounts.map(({ id, name, currency }) => ({ id, name, currency }))}

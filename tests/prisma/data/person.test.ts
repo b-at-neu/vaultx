@@ -14,14 +14,14 @@ const transaction = (type: string, paidBy: typeof me, person: typeof me, amount:
 });
 
 it('nets debts with a linked person and hides their notes', async () => {
-  db.person.findMany.mockResolvedValue([alex]);
+  db.person.findMany.mockResolvedValueOnce([alex]).mockResolvedValueOnce([]);
   db.transaction.findMany.mockResolvedValue([
     transaction('EXPENSE', me, alex, 40),
     transaction('REFUND', me, alex, 10),
     transaction('SETTLEMENT', alex, me, 25),
   ]);
 
-  const [{ balances, history }] = await listPeople('viewer');
+  const [{ balances, history }] = await listPeople('viewer', 'viewer@example.com');
 
   expect(balances).toEqual([{ currency: 'USD', amount: 5 }]);
   expect(history.map(({ balance }) => balance)).toEqual([5, 30, 40]);
@@ -29,13 +29,30 @@ it('nets debts with a linked person and hides their notes', async () => {
 });
 
 it('marks only payments on a schedule that is not deleted as recurring', async () => {
-  db.person.findMany.mockResolvedValue([alex]);
+  db.person.findMany.mockResolvedValueOnce([alex]).mockResolvedValueOnce([]);
   db.transaction.findMany.mockResolvedValue([
     { ...transaction('EXPENSE', me, alex, 40), recurringPayment: { deletedAt: null } },
     { ...transaction('REFUND', me, alex, 10), recurringPayment: { deletedAt: new Date('2026-04-01') } },
   ]);
 
-  const [{ history }] = await listPeople('viewer');
+  const [{ history }] = await listPeople('viewer', 'viewer@example.com');
 
   expect(history.map(({ isRecurring }) => isRecurring)).toEqual([false, true]);
+});
+
+it('works out the link status of each person', async () => {
+  const request = { id: 'r1', user: { name: 'Jo', email: 'Jo@Example.com' } };
+  db.person.findMany
+    .mockResolvedValueOnce([
+      { ...alex, email: 'alex@example.com' },
+      { id: 'jo', email: 'jo@example.com' },
+      { id: 'mia', email: 'mia@example.com' },
+      { id: 'priya', email: null },
+    ])
+    .mockResolvedValueOnce([request]);
+  db.transaction.findMany.mockResolvedValue([]);
+
+  const people = await listPeople('viewer', 'viewer@example.com');
+
+  expect(people.map(({ status }) => status)).toEqual(['linked', 'wants-to-link', 'invited', 'not-linked']);
 });

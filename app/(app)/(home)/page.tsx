@@ -199,14 +199,21 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
           {people
             .toSorted((a, b) => Number(!a.balances.length) - Number(!b.balances.length))
             .slice(0, 5)
-            .map(({ id, name, email, isLinked, balances }) => (
+            .map(({ id, name, status, balances }) => (
               <li key={id}>
                 <Link href={`/people?person=${id}`} className="hover:bg-accent flex items-center gap-3 rounded-md p-2">
                   <PersonAvatar name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{name}</p>
                     <p className="text-muted-foreground text-xs">
-                      {isLinked ? 'Linked' : email ? 'Invite sent' : 'Not linked'}
+                      {
+                        {
+                          linked: 'Linked',
+                          'wants-to-link': 'Wants to link',
+                          invited: 'Invite sent',
+                          'not-linked': 'Not linked',
+                        }[status]
+                      }
                     </p>
                   </div>
                   <div className="text-right text-sm font-medium">
@@ -315,7 +322,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const currentMonth = new Date().toISOString().slice(0, 7);
   const month = monthSchema.safeParse((await searchParams).month).data ?? currentMonth;
   const user = await requireUser();
-  const data = await getDashboard(user.id, month);
+  const data = await getDashboard(user.id, month, user.email);
 
   const monthName = month === currentMonth ? null : format(parseISO(month), 'MMMM yyyy');
   const debtors = data.people.filter(({ balances }) => balances.some(({ amount }) => amount > 0)).length;

@@ -4,14 +4,15 @@ import { db } from '@/lib/db';
 import { totalByCurrency } from '@/lib/money';
 
 /**
- * Lists a user's people with what each owes them per currency and the transactions behind it.
+ * Lists a user's people with their link status, what each owes them per currency and the transactions behind it.
  *
  * @param userId - The id of the viewing user.
- * @returns The people ordered by name, with balances and history (newest first) in minor units, positive when they owe the user.
+ * @param userEmail - The viewing user's own email, which open link requests are sent to.
+ * @returns The people ordered by name, with status, balances and history (newest first) in minor units, positive when they owe the user.
  */
-export async function listPeople(userId: string) {
+export async function listPeople(userId: string, userEmail: string) {
   const me = { linkedUserId: userId, unlinkedAt: null };
-  const [people, transactions] = await Promise.all([
+  const [people, transactions, requests] = await Promise.all([
     db.person.findMany({
       // A plain `not` would also drop the people who were never linked.
       where: { userId, OR: [{ linkedUserId: null }, { linkedUserId: { not: userId } }] },
@@ -25,6 +26,7 @@ export async function listPeople(userId: string) {
       include: { paidBy: true, recurringPayment: true, splits: { include: { person: true } } },
       orderBy: [{ transactionDate: 'asc' }, { id: 'asc' }],
     }),
+    listLinkRequests({ id: userId, email: userEmail }),
   ]);
 
   const debts = transactions.flatMap((transaction) => {
@@ -78,7 +80,13 @@ export async function listPeople(userId: string) {
       id,
       name,
       email,
-      isLinked,
+      status: isLinked
+        ? ('linked' as const)
+        : requests.some((request) => request.email.toLowerCase() === email)
+          ? ('wants-to-link' as const)
+          : email
+            ? ('invited' as const)
+            : ('not-linked' as const),
       balances: totalByCurrency(history.map(({ currency, effect }) => ({ currency, amount: effect }))).filter(
         ({ amount }) => amount !== 0,
       ),
