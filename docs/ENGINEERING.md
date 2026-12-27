@@ -120,11 +120,12 @@ app/(app)/<route>/
 Pages use the same building blocks, so the same thing looks the same everywhere.
 
 - **Use shadcn components wherever possible** and follow their patterns for composition.
-- **Each page has one main action, in the primary color. All other buttons are outlined.** Destructive buttons, and quiet icon buttons inside rows and cards, are the exceptions.
+- **Each page has one main action, in the primary color. All other buttons are outlined**, including the one that repeats the main action in an empty state. Destructive buttons, and quiet icon buttons inside rows and cards, are the exceptions.
+- **The main action reads "Add …" and has the plus icon.**
 - **Basically every button has a lucide icon.**
 - **Edit with a pencil that opens the dialog. Delete is always inside that dialog**, never in the row, card or a menu.
-- **All tables share one table component**, so padding and headings match.
-- **Cards share one padding, and pages one gap between sections.** Section titles are real headings.
+- **All tables share one table component** (`DataTable`), so padding and headings match.
+- **Cards share one padding, and pages one gap between sections.** `Card` sets `px-5 py-4` and `gap-3`, and `<main>` in the app layout sets `gap-4`, so pages add neither. Section titles are real headings.
 - **Initials use one avatar component**: round for people, square for vendors.
 - **Amounts in several currencies** show the main currency large and the others below as "plus €700.00 in EUR".
 - **Say who owes in words** ("owes you", "you owe"), not only with a sign or color.
@@ -182,6 +183,9 @@ Look for an existing type, function, component or library built-in first.
 | Change the month        | `MonthSwitcher`                           |
 | Choose one option       | `ToggleGroup`                             |
 | Show a removable tag    | `RemovableTag`                            |
+| Show a table            | `DataTable`                               |
+| Titled section card     | `SectionCard`                             |
+| Loading placeholders    | `PageSkeleton` and `page-skeletons.tsx`   |
 | Currency digits         | `digitsOf` in `lib/money.tsx`             |
 | Choose a currency       | `CurrencySelect`                          |
 | Name and amount rules   | the shared fields in `lib/validations.ts` |
