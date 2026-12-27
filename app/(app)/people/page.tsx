@@ -4,7 +4,7 @@ import { LinkRequestBanner } from '@/app/(app)/people/link-request-banner';
 import { PaybackDialog } from '@/app/(app)/people/payback-dialog';
 import { PersonDialog } from '@/app/(app)/people/person-dialog';
 import { PersonLedger } from '@/app/(app)/people/person-ledger';
-import { ArrowLeft, Pencil, Unlink, UserPlus, Users } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Unlink, Users } from 'lucide-react';
 
 import { listAccounts } from '@/prisma/data/account';
 import { getSelfPerson, listLinkRequests, listPeople } from '@/prisma/data/person';
@@ -43,11 +43,11 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const selected = chosen ?? people.at(0);
   const headline = selected?.balances.at(0);
 
-  const addPerson = (
+  const addPerson = (variant?: 'outline') => (
     <PersonDialog
       trigger={
-        <Button variant="outline">
-          <UserPlus aria-hidden />
+        <Button variant={variant}>
+          <Plus aria-hidden />
           Add person
         </Button>
       }
@@ -56,7 +56,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="People" description="Who owes whom, across bills and paybacks" actions={addPerson} />
+      <PageHeader title="People" description="Who owes whom, across bills and paybacks" actions={addPerson()} />
       {requests.map((request) => (
         <LinkRequestBanner
           key={request.id}
@@ -69,12 +69,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           icon={Users}
           title="No people yet"
           description="Add the people you split bills with to see who owes whom."
-          action={addPerson}
+          action={addPerson('outline')}
         />
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-[18rem_1fr]">
-          <Card className={cn('py-2', chosen && 'hidden md:flex')}>
-            <CardContent className="grid gap-1 px-2">
+          <Card className={cn('px-3 py-2', chosen && 'hidden md:flex')}>
+            <CardContent className="grid gap-1">
               {people.map(({ id, name, status, balances }) => (
                 <Link
                   key={id}
@@ -109,7 +109,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             </CardContent>
           </Card>
           <div className={cn('grid min-w-0 gap-4', !chosen && 'hidden md:grid')}>
-            <Button asChild variant="ghost" size="sm" className="justify-self-start md:hidden">
+            <Button asChild variant="outline" size="sm" className="justify-self-start md:hidden">
               <Link href="/people">
                 <ArrowLeft aria-hidden />
                 All people
@@ -121,7 +121,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <PersonAvatar name={selected.name} className="size-12 text-sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <h2 className="truncate text-lg font-semibold">{selected.name}</h2>
+                      <h2 className="truncate font-semibold">{selected.name}</h2>
                       <PersonDialog
                         key={selected.id}
                         person={{

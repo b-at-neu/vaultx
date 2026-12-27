@@ -15,7 +15,7 @@ export function PaybackDialog(props: {
   return (
     <FormDialog
       trigger={
-        <Button>
+        <Button variant="outline">
           <ArrowLeftRight aria-hidden />
           Record payback
         </Button>
