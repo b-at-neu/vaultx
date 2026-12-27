@@ -23,6 +23,35 @@ it('starts as an expense on the first page', () => {
   expect(markup).not.toContain('Split with others');
 });
 
+const owned = {
+  ...options,
+  accounts: [{ id: 'a1', name: 'Checking', currency: 'USD' }],
+  cards: [{ id: 'c1', name: 'Sapphire', currency: 'USD', type: 'CREDIT' }],
+} as unknown as typeof options;
+
+const renderStart = (start: React.ComponentProps<typeof TransactionForm>['start']) =>
+  renderToStaticMarkup(
+    <Dialog>
+      <TransactionForm options={owned} onClose={() => {}} start={start} />
+    </Dialog>,
+  );
+
+it('starts a pay-off with the amount owed and no type buttons', () => {
+  const markup = renderStart({ type: 'TRANSFER', description: 'Card payment', cardId: 'c1', amount: 156000 });
+
+  for (const text of ['value="1560.00"', 'value="Card payment"', 'From', 'Sapphire']) expect(markup).toContain(text);
+  expect(markup).not.toContain('Adjustment');
+});
+
+it('starts a balance fix with the current balance and no account picker', () => {
+  const markup = renderStart({ type: 'ADJUSTMENT', description: 'Balance fix', accountId: 'a1', balance: 984020 });
+
+  for (const text of ['Correct balance', 'VaultX shows', '$9,840.20', 'Money in it', 'Overdrawn', 'Note'])
+    expect(markup).toContain(text);
+  expect(markup).not.toContain('Card or account');
+  expect(markup).not.toContain('What was it for?');
+});
+
 it('starts a repeating payment on More options with Repeats on', () => {
   const markup = renderToStaticMarkup(
     <Dialog>
