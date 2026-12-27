@@ -8,7 +8,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({}), usePathname: () => '/
 vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1' }) }));
 vi.mock('@/prisma/data/account', () => ({ listAccounts: async () => [] }));
 vi.mock('@/prisma/data/card', () => ({ listCards: async () => [] }));
-vi.mock('@/prisma/data/transaction', () => ({ listTransactions, getTransactionOptions: vi.fn() }));
+vi.mock('@/prisma/data/transaction', () => ({
+  listTransactions,
+  getTransactionOptions: async () => ({ categories: [] }),
+}));
 vi.mock('@/prisma/services/transaction', () => ({}));
 vi.mock('@/prisma/services/recurring-payment', () => ({}));
 

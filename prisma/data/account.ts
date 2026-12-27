@@ -9,11 +9,7 @@ import { db } from '@/lib/db';
  * @returns An array of accounts with `id`, `name`, `currency` and `lastActivity` (newest transaction date or null).
  */
 export async function listAccounts(userId: string) {
-  const newest = {
-    orderBy: { transactionDate: 'desc' },
-    take: 1,
-    select: { transactionDate: true },
-  } as const;
+  const newest = { orderBy: { transactionDate: 'desc' }, take: 1, select: { transactionDate: true } } as const;
 
   return (
     await db.account.findMany({

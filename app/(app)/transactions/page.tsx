@@ -80,9 +80,8 @@ export default async function TransactionsPage({
   };
   const month = filters.month ?? currentMonth;
   const user = await requireUser();
-  // Not awaited: only the edit and duplicate forms need it.
   const options = getTransactionOptions(user.id);
-  const [transactions, accounts, cards] = await Promise.all([
+  const [transactions, accounts, cards, { categories }] = await Promise.all([
     listTransactions(user.id, {
       search: filters.q,
       type: filters.type,
@@ -91,6 +90,7 @@ export default async function TransactionsPage({
     }),
     listAccounts(user.id),
     listCards(user.id),
+    options,
   ]);
 
   return (
@@ -106,7 +106,12 @@ export default async function TransactionsPage({
         accounts={accounts.map(({ id, name }) => ({ id, name }))}
       />
       {transactions.length ? (
-        <TransactionTable transactions={transactions} options={options} />
+        <TransactionTable
+          transactions={transactions}
+          options={options}
+          categories={categories.map(({ id, name }) => ({ id, name }))}
+          accounts={accounts.map(({ id, name, currency }) => ({ id, name, currency }))}
+        />
       ) : (
         <NoTransactions month={month} filtered={!!(filters.q || filters.type || filters.account)} />
       )}
