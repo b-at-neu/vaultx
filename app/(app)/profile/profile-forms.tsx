@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,31 +18,25 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 
 export function SignOutButton() {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button
-        variant="destructive"
-        size="sm"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const result = await signOut();
-            setError(result.error);
-          })
+    <Button
+      variant="destructive"
+      size="sm"
+      disabled={pending}
+      onClick={async () => {
+        setPending(true);
+        try {
+          await signOut();
+        } finally {
+          setPending(false);
         }
-      >
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
-        {pending ? 'Signing out…' : 'Sign out'}
-      </Button>
-      {error && (
-        <p role="alert" className="text-destructive text-xs">
-          {error}
-        </p>
-      )}
-    </div>
+      }}
+    >
+      {pending ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
+      {pending ? 'Signing out…' : 'Sign out'}
+    </Button>
   );
 }
 
