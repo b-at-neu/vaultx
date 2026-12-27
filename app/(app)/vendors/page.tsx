@@ -18,10 +18,10 @@ export default async function VendorsPage() {
   const user = await requireUser();
   const vendors = await listVendors(user.id);
 
-  const addVendor = (
+  const addVendor = (variant?: 'outline') => (
     <VendorDialog
       trigger={
-        <Button>
+        <Button variant={variant}>
           <Plus aria-hidden />
           Add vendor
         </Button>
@@ -34,7 +34,7 @@ export default async function VendorsPage() {
       <PageHeader
         title="Vendors"
         description="Who you pay and who pays you. Match patterns can identify vendors automatically."
-        actions={addVendor}
+        actions={addVendor()}
       />
 
       {vendors.length === 0 ? (
@@ -42,12 +42,12 @@ export default async function VendorsPage() {
           icon={Store}
           title="No vendors yet"
           description="Add the shops and companies you pay, or that pay you."
-          action={addVendor}
+          action={addVendor('outline')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {vendors.map(({ id, name, matchPatterns, spent, transactionCount }) => (
-            <Card key={id} className="gap-3 px-5 py-4">
+            <Card key={id}>
               <div className="flex items-start gap-3">
                 <div
                   className="bg-accent text-accent-foreground flex size-10 shrink-0 items-center justify-center rounded-md font-semibold"

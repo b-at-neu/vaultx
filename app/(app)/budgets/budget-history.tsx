@@ -46,13 +46,13 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
           amount={amount}
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="-mx-5 min-h-0 flex-1 overflow-y-auto">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Cycle</TableHead>
               <TableHead className="w-full">Spent vs limit</TableHead>
-              <TableHead>Limit</TableHead>
+              <TableHead className="hidden md:table-cell">Limit</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -73,7 +73,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                       variant={period === 'YEAR' ? 'year' : period === 'MONTH' ? 'short-month' : 'short'}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     <div className="flex flex-col gap-1">
                       <div className="text-muted-foreground flex justify-between text-xs">
                         {untouched ? <span>—</span> : <Money amount={spent} currency={currency} />}
@@ -100,10 +100,13 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                           }[status]
                         }
                       </span>
+                      <span className="text-muted-foreground text-xs md:hidden">
+                        Limit <Money amount={limit} currency={currency} />
+                      </span>
                       <ConversionNotes converted={converted} unconverted={unconverted} />
                     </div>
                   </TableCell>
-                  <TableCell className="font-semibold">
+                  <TableCell className="hidden font-semibold md:table-cell">
                     <Money amount={limit} currency={currency} />
                   </TableCell>
                   <TableCell>
@@ -112,7 +115,7 @@ export function BudgetHistory({ budget }: { budget: NonNullable<Awaited<ReturnTy
                         trigger={
                           <Button variant="outline" size="sm">
                             <Pencil />
-                            <span className="max-sm:sr-only">Set limit</span>
+                            <span className="sr-only sm:not-sr-only">Set limit</span>
                             <span className="sr-only">
                               {' '}
                               for{' '}

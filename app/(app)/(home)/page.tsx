@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { format, parseISO } from 'date-fns';
-import { ArrowLeftRight, ArrowRight, Landmark, PiggyBank, Plus, Repeat, UserPlus, Users } from 'lucide-react';
+import { ArrowLeftRight, Landmark, PiggyBank, Plus, Repeat, Users } from 'lucide-react';
 
 import { getDashboard } from '@/prisma/data/dashboard';
 import { requireUser } from '@/prisma/data/session';
@@ -16,42 +16,15 @@ import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { MonthSwitcher } from '@/components/features/month-switcher';
 import { PersonAvatar } from '@/components/features/person-avatar';
+import { SectionCard } from '@/components/features/section-card';
 import { StatCard } from '@/components/features/stat-card';
 import { TransactionAmount, isMoneyIn } from '@/components/features/transaction-amount';
 import { SplitSummary, categoryNames, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 
 type Dashboard = Awaited<ReturnType<typeof getDashboard>>;
-
-function Section({
-  title,
-  link,
-  children,
-}: {
-  title: string;
-  link?: { href: string; label: string };
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className="gap-3 px-5 py-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold">{title}</h2>
-        {link && (
-          <Button asChild variant="link" size="sm" className="h-auto p-0 has-[>svg]:px-0">
-            <Link href={link.href}>
-              {link.label}
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-        )}
-      </div>
-      {children}
-    </Card>
-  );
-}
 
 function Row({ name, detail, children }: { name: string; detail: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -117,7 +90,7 @@ function BudgetsSection({ title, budgets }: { title: string; budgets: Dashboard[
     .toSorted((a, b) => Number(!!a.category) - Number(!!b.category));
 
   return (
-    <Section title={title} link={{ href: '/budgets', label: 'All budgets' }}>
+    <SectionCard title={title} link={{ href: '/budgets', label: 'All budgets' }}>
       {!monthly.length && <EmptyState icon={PiggyBank} title="No monthly budgets yet" className="border-0" />}
       {monthly.map(({ id, name, currency, cycle: { spent, limit, health } }) => (
         <div key={id} className="grid gap-1">
@@ -133,7 +106,7 @@ function BudgetsSection({ title, budgets }: { title: string; budgets: Dashboard[
           <BudgetProgress spent={spent} limit={limit} health={health} />
         </div>
       ))}
-    </Section>
+    </SectionCard>
   );
 }
 
@@ -179,7 +152,7 @@ function RecentRow({ transaction }: { transaction: Dashboard['recentTransactions
 
 function PeopleSection({ people }: { people: Dashboard['people'] }) {
   return (
-    <Section title="People" link={{ href: '/people', label: 'Settle up' }}>
+    <SectionCard title="People" link={{ href: '/people', label: 'Settle up' }}>
       {!people.length ? (
         <EmptyState
           icon={Users}
@@ -188,8 +161,8 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
           action={
             <Button asChild variant="outline">
               <Link href="/people">
-                <UserPlus aria-hidden />
-                Add people
+                <Plus aria-hidden />
+                Add person
               </Link>
             </Button>
           }
@@ -229,13 +202,13 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
             ))}
         </ul>
       )}
-    </Section>
+    </SectionCard>
   );
 }
 
 function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts']; cards: Dashboard['cards'] }) {
   return (
-    <Section title="Accounts and cards">
+    <SectionCard title="Accounts and cards">
       {!accounts.length && !cards.length ? (
         <EmptyState
           icon={Landmark}
@@ -245,7 +218,7 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
             <Button asChild variant="outline">
               <Link href="/accounts">
                 <Plus aria-hidden />
-                Add an account
+                Add account
               </Link>
             </Button>
           }
@@ -272,13 +245,13 @@ function AccountsSection({ accounts, cards }: { accounts: Dashboard['accounts'];
           ))}
         </ul>
       )}
-    </Section>
+    </SectionCard>
   );
 }
 
 function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
   return (
-    <Section title="Coming up">
+    <SectionCard title="Coming up">
       {!schedules.length ? (
         <EmptyState icon={Repeat} title="Nothing scheduled" className="border-0" />
       ) : (
@@ -314,7 +287,7 @@ function ComingUpSection({ schedules }: { schedules: Dashboard['comingUp'] }) {
           })}
         </ul>
       )}
-    </Section>
+    </SectionCard>
   );
 }
 
@@ -336,7 +309,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         description="Your money, budgets and shared balances"
         actions={<MonthSwitcher month={month} />}
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Net worth"
           value={<CurrencyTotals totals={data.netWorth} />}
@@ -366,7 +339,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
           <BudgetsSection title={monthName ? `Budgets in ${monthName}` : 'Budgets this month'} budgets={data.budgets} />
-          <Section title="Recent transactions" link={{ href: '/transactions?month=all', label: 'View all' }}>
+          <SectionCard title="Recent transactions" link={{ href: '/transactions?month=all', label: 'View all' }}>
             {!data.recentTransactions.length ? (
               <EmptyState icon={ArrowLeftRight} title="No transactions yet" className="border-0" />
             ) : (
@@ -376,7 +349,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 ))}
               </ul>
             )}
-          </Section>
+          </SectionCard>
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <PeopleSection people={data.people} />

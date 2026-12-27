@@ -9,6 +9,7 @@ import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import { CurrencyTotals } from '@/components/features/currency-totals';
+import { DataTable } from '@/components/features/data-table';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
@@ -25,8 +26,7 @@ import {
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableCell, TableRow } from '@/components/ui/table';
 
 type Schedule = Awaited<ReturnType<typeof getRecurringPayments>>['schedules'][number];
 
@@ -56,13 +56,21 @@ function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
   );
 }
 
+function StatusBadge({ status }: { status: Schedule['status'] }) {
+  return (
+    <Badge className={status === 'active' ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}>
+      {{ active: 'Active', paused: 'Paused', ended: 'Ended' }[status]}
+    </Badge>
+  );
+}
+
 function ScheduleRow({ schedule }: { schedule: Schedule }) {
   const { id, status, transaction, interval, unit, startDate, endDate, nextDueDate } = schedule;
   const name = transaction ? transactionTitle(transaction) : 'Deleted payment';
 
   return (
     <TableRow>
-      <TableCell className="whitespace-normal">
+      <TableCell className="wrap-anywhere whitespace-normal">
         <p className="font-medium">{name}</p>
         <p className="text-muted-foreground text-xs">
           {transaction ? <PaymentDetail transaction={transaction} /> : 'No payment left to copy'}
@@ -76,6 +84,9 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
             </>
           )}
         </p>
+        <div className="mt-1 md:hidden">
+          <StatusBadge status={status} />
+        </div>
       </TableCell>
       <TableCell className="hidden md:table-cell">
         {repeatLabel(schedule)}
@@ -97,11 +108,11 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
       <TableCell className="text-right">
         <Amount schedule={schedule} />
       </TableCell>
+      <TableCell className="hidden md:table-cell">
+        <StatusBadge status={status} />
+      </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          <Badge className={status === 'active' ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}>
-            {{ active: 'Active', paused: 'Paused', ended: 'Ended' }[status]}
-          </Badge>
           {status !== 'ended' && <PauseButton id={id} name={name} active={status === 'active'} />}
           <RepeatingPaymentDialog
             schedule={{ id, interval, unit, startDate, endDate }}
@@ -123,14 +134,16 @@ export default async function RepeatingPage() {
   const { schedules, monthly } = await getRecurringPayments(user.id);
   const next = schedules.find(({ status, transaction }) => status === 'active' && transaction);
 
-  const createDialog = (
+  const options = getTransactionOptions(user.id);
+  const createDialog = (variant?: 'outline') => (
     <TransactionDialog
-      options={getTransactionOptions(user.id)}
+      options={options}
       repeating
+      title="Add repeating payment"
       trigger={
-        <Button>
-          <Plus />
-          New repeating payment
+        <Button variant={variant}>
+          <Plus aria-hidden />
+          Add repeating payment
         </Button>
       }
     />
@@ -141,11 +154,11 @@ export default async function RepeatingPage() {
       <PageHeader
         title="Repeating payments"
         description="Each repeat copies the latest payment in its series, splits included."
-        actions={createDialog}
+        actions={createDialog()}
       />
       {schedules.length ? (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <StatCard
               label="Going out this month"
               value={<CurrencyTotals totals={monthly.out} />}
@@ -175,27 +188,23 @@ export default async function RepeatingPage() {
               }
             />
           </div>
-          <Card className="py-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Payment</TableHead>
-                  <TableHead className="hidden md:table-cell">Repeats</TableHead>
-                  <TableHead className="hidden md:table-cell">Next</TableHead>
-                  <TableHead className="hidden md:table-cell">Paid with</TableHead>
-                  <TableHead className="hidden md:table-cell">Shared</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {schedules.map((schedule) => (
-                  <ScheduleRow key={schedule.id} schedule={schedule} />
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <DataTable
+            columns={[
+              { label: 'Payment' },
+              { label: 'Repeats', className: 'hidden md:table-cell' },
+              { label: 'Next', className: 'hidden md:table-cell' },
+              { label: 'Paid with', className: 'hidden md:table-cell' },
+              { label: 'Shared', className: 'hidden md:table-cell' },
+              { label: 'Amount', className: 'text-right' },
+              { label: 'Status', className: 'hidden md:table-cell' },
+              { label: 'Actions', className: 'text-right' },
+            ]}
+          >
+            {schedules.map((schedule) => (
+              <ScheduleRow key={schedule.id} schedule={schedule} />
+            ))}
+          </DataTable>
+          <p className="text-muted-foreground text-sm">
             To change the price, edit the latest payment. Pausing stops new copies; past payments never change.
           </p>
         </>
@@ -204,7 +213,7 @@ export default async function RepeatingPage() {
           icon={Repeat}
           title="No repeating payments yet"
           description="Rent, subscriptions and paychecks that repeat will show up here."
-          action={createDialog}
+          action={createDialog('outline')}
         />
       )}
     </>

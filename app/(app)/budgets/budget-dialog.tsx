@@ -156,7 +156,7 @@ function BudgetForm({ budget, categories, onClose }: { budget?: Budget; categori
         </div>
         {budget && (
           <p className="text-muted-foreground text-sm">
-            Period and currency can&apos;t be changed. Create another budget instead.
+            Period and currency can&apos;t be changed. Add another budget instead.
           </p>
         )}
         <FormField

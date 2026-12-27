@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <AppHeader user={{ name: user.name, email: user.email }} transactionOptions={transactionOptions} />
-      <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16">{children}</main>
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-8 pb-16">{children}</main>
     </>
   );
 }

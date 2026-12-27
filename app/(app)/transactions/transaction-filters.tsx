@@ -141,8 +141,8 @@ export function TransactionFilters({
   });
 
   return (
-    <Card className="mb-4 py-4">
-      <CardContent className="flex flex-wrap items-center gap-3 px-4">
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-60 flex-1">
           {isPending ? (
             <Loader2 aria-hidden className="text-muted-foreground absolute top-2.5 left-3 size-4 animate-spin" />

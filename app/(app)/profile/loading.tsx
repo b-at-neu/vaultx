@@ -1,14 +1,14 @@
+import { PageSkeleton } from '@/components/features/page-skeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfileLoading() {
   return (
-    <div role="status" aria-label="Loading profile" className="flex flex-col gap-6">
-      <Skeleton className="h-14 w-72 max-w-full" />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Skeleton className="h-56 w-full" />
-        <Skeleton className="h-56 w-full" />
+    <PageSkeleton label="Loading profile">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-36 rounded-xl" />
+        <Skeleton className="h-52 rounded-xl" />
       </div>
-      <Skeleton className="h-64 w-full" />
-    </div>
+      <Skeleton className="h-64 rounded-xl" />
+    </PageSkeleton>
   );
 }

@@ -27,7 +27,7 @@ export function BudgetCard({
   const daysToGo = (cycle.end.getTime() - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000;
 
   return (
-    <Card className="has-[a:focus-visible]:ring-ring/50 relative gap-3 px-5 py-4 has-[a:focus-visible]:ring-[3px]">
+    <Card className="has-[a:focus-visible]:ring-ring/50 relative has-[a:focus-visible]:ring-[3px]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="font-semibold">{name}</h2>

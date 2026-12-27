@@ -1,7 +1,5 @@
 import * as React from 'react';
 
-import { cn } from '@/lib/utils';
-
 import { Card } from '@/components/ui/card';
 
 /** Stat card with a label, prominent value, optional top-right badge, and optional subline. */
@@ -16,7 +14,7 @@ export function StatCard({
   typeof Card
 >) {
   return (
-    <Card className={cn('gap-3 px-5 py-4', className)} {...props}>
+    <Card className={className} {...props}>
       <div className="flex items-start justify-between gap-2">
         <span className="text-muted-foreground text-sm font-medium">{label}</span>
         {badge !== undefined && <div className="shrink-0">{badge}</div>}

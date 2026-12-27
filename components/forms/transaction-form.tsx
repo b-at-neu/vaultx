@@ -313,7 +313,7 @@ export function TransactionForm({
 
   const createSchedule = async (transactionId: string, input: RecurringPaymentInput): Promise<void> => {
     const result = await createRecurringPayment(transactionId, input);
-    toastResult(result, { success: 'Repeating payment created', onRetry: () => createSchedule(transactionId, input) });
+    toastResult(result, { success: 'Repeating payment added', onRetry: () => createSchedule(transactionId, input) });
   };
 
   const onSubmit = form.handleSubmit(

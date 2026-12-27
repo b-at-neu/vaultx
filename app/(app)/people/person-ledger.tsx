@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/features/section-card';
 
 export function PersonLedger({
   name,
@@ -26,17 +26,14 @@ export function PersonLedger({
     );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{`History with ${name}`}</CardTitle>
-      </CardHeader>
-      <CardContent className="divide-y">
+    <SectionCard title={`History with ${name}`}>
+      <ul className="divide-y border-t">
         {history.map((item) => {
           const isPayback = item.type === 'SETTLEMENT';
           const verb = item.type === 'REFUND' || item.type === 'INCOME' ? 'received' : 'paid';
 
           return (
-            <div key={item.id} className="flex items-start gap-3 py-3">
+            <li key={item.id} className="flex items-start gap-3 py-3">
               <p className="text-muted-foreground w-14 shrink-0 text-xs">
                 <FormattedDate date={item.transactionDate} variant="short" />
               </p>
@@ -78,10 +75,10 @@ export function PersonLedger({
                   )}
                 </p>
               </div>
-            </div>
+            </li>
           );
         })}
-      </CardContent>
-    </Card>
+      </ul>
+    </SectionCard>
   );
 }

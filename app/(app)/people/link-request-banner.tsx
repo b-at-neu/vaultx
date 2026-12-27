@@ -33,7 +33,7 @@ export function LinkRequestBanner({
   };
 
   return (
-    <div className="bg-accent text-accent-foreground mb-4 flex flex-col gap-3 rounded-lg p-4 sm:flex-row sm:items-center">
+    <div className="bg-accent text-accent-foreground flex flex-col gap-3 rounded-xl px-5 py-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{`${request.name} wants to link with you`}</p>
         <p className="text-sm break-words">{`${request.email} · Linking shares every split between you, including past ones.`}</p>
@@ -45,7 +45,7 @@ export function LinkRequestBanner({
         </Button>
         <FormDialog
           trigger={
-            <Button disabled={declining}>
+            <Button variant="outline" disabled={declining}>
               <Check aria-hidden />
               Accept
             </Button>

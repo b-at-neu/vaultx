@@ -69,6 +69,7 @@ export function ProfileNameForm({ name }: { name: string }) {
                   <Input {...field} />
                 </FormControl>
                 <SubmitButton
+                  variant="outline"
                   icon={Check}
                   pendingLabel="Saving…"
                   pending={form.formState.isSubmitting}
@@ -115,6 +116,7 @@ export function ProfileEmailForm({ email }: { email: string }) {
                   <Input type="email" autoComplete="email" {...field} />
                 </FormControl>
                 <SubmitButton
+                  variant="outline"
                   icon={Check}
                   pendingLabel="Saving…"
                   pending={form.formState.isSubmitting}
