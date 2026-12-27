@@ -10,7 +10,6 @@ import { db } from '@/lib/db';
  */
 export async function listAccounts(userId: string) {
   const newest = {
-    where: { userId },
     orderBy: { transactionDate: 'desc' },
     take: 1,
     select: { transactionDate: true },
@@ -19,7 +18,14 @@ export async function listAccounts(userId: string) {
   return (
     await db.account.findMany({
       where: { userId },
-      select: { id: true, name: true, currency: true, transactions: newest, incomingTransfers: newest },
+      select: {
+        id: true,
+        name: true,
+        currency: true,
+        transactions: { ...newest, where: { userId } },
+        // Only the account's owner can choose it as the destination, whoever recorded the transaction.
+        incomingTransfers: newest,
+      },
       orderBy: { name: 'asc' },
     })
   ).map(({ transactions, incomingTransfers, ...account }) => ({

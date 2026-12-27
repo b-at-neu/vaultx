@@ -149,6 +149,7 @@ describe('updateTransaction', () => {
     });
     await updateTransaction(TX, { ...settlement, splits: [{ ...split(LINKED), id: SPLIT_A }] });
     expect(m.db.transaction.update.mock.calls[0][0].data.toAccountId).toBe(id(30));
+    expect(m.db.transaction.update.mock.calls[0][0].omit).toEqual({ toAccountId: true });
   });
 
   it('accepts a deleted card only where it is already used', async () => {
@@ -177,7 +178,7 @@ describe('deleteTransaction', () => {
     m.db.transaction.findFirst.mockResolvedValue(stored);
     m.db.transaction.delete.mockResolvedValue({ id: TX });
     expect(await deleteTransaction(TX)).toEqual({ id: TX });
-    expect(m.db.transaction.delete).toHaveBeenCalledWith({ where: { id: TX } });
+    expect(m.db.transaction.delete).toHaveBeenCalledWith({ where: { id: TX }, omit: { toAccountId: true } });
   });
 });
 

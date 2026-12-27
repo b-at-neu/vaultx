@@ -20,3 +20,16 @@ it('returns balances over the user accounts and credit cards', async () => {
   expect((await getBalances('u1')).netWorth).toEqual([{ currency: 'USD', amount: -100 }]);
   expect(db.card.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'u1', type: 'CREDIT' } }));
 });
+
+it('counts a payback someone else recorded into your account', async () => {
+  db.transaction.findMany.mockResolvedValue([
+    { type: 'SETTLEMENT', amount: 100, toAmount: null, accountId: 'theirs', toAccountId: 'a1', cardId: null },
+  ]);
+  db.account.findMany.mockResolvedValue([{ id: 'a1', name: 'Checking', currency: 'USD' }]);
+  db.card.findMany.mockResolvedValue([]);
+
+  expect((await getBalances('u1')).netWorth).toEqual([{ currency: 'USD', amount: 100 }]);
+  expect(db.transaction.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({ where: { OR: [{ userId: 'u1' }, { toAccount: { userId: 'u1' } }] } }),
+  );
+});
