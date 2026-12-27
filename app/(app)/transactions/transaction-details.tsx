@@ -1,9 +1,14 @@
-import type { ViewerTransaction } from '@/prisma/data/transaction';
+import { Copy, Pencil, Trash2 } from 'lucide-react';
+
+import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transaction';
+import { deleteTransaction } from '@/prisma/services/transaction';
 
 import { Money } from '@/lib/money';
 
+import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { TransactionAmount } from '@/components/features/transaction-amount';
+import { TransactionDialog } from '@/components/features/transaction-dialog';
 import { TransactionBadge, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -125,8 +130,77 @@ function SplitPart({
   );
 }
 
+/** Delete, duplicate and edit, for a transaction the viewer recorded. */
+function Actions({ transaction, options }: { transaction: ViewerTransaction; options: Promise<TransactionOptions> }) {
+  const { type, paidBy, splits, recurringPayment } = transaction;
+  const noun = type === 'SETTLEMENT' ? 'payback' : 'transaction';
+  const shared = (!paidBy.isYou && paidBy.isLinked) || splits.some((split) => !split.isYou && split.isLinked);
+
+  return (
+    <DialogFooter className="flex-row flex-wrap items-center justify-between border-t p-4 sm:justify-between">
+      <ConfirmDialog
+        trigger={
+          <Button variant="destructive">
+            <Trash2 aria-hidden />
+            Delete
+          </Button>
+        }
+        title={`Delete this ${noun}?`}
+        description={[
+          "Balances, budgets and what people owe will update. This can't be undone.",
+          shared && 'The people you shared it with will no longer see it.',
+          recurringPayment && 'The repeating payment stays. Stop it under Repeating payments.',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onConfirm={deleteTransaction.bind(null, transaction.id)}
+        successMessage={type === 'SETTLEMENT' ? 'Payback deleted' : 'Transaction deleted'}
+      />
+
+      {/* Only a linked person can record what they paid, so the server would refuse the change. */}
+      {!paidBy.isYou && paidBy.isLinked ? (
+        <p className="text-muted-foreground text-sm">
+          You can&apos;t edit or duplicate this, because {paidBy.name} paid it and you&apos;re now linked.
+        </p>
+      ) : (
+        <div className="flex gap-2">
+          <TransactionDialog
+            options={options}
+            transaction={transaction}
+            duplicate
+            title={`Duplicate ${noun}`}
+            trigger={
+              <Button variant="outline">
+                <Copy aria-hidden />
+                Duplicate
+              </Button>
+            }
+          />
+          <TransactionDialog
+            options={options}
+            transaction={transaction}
+            title={`Edit ${noun}`}
+            trigger={
+              <Button>
+                <Pencil aria-hidden />
+                Edit
+              </Button>
+            }
+          />
+        </div>
+      )}
+    </DialogFooter>
+  );
+}
+
 /** What the details dialog shows. */
-export function TransactionDetails({ transaction }: { transaction: ViewerTransaction }) {
+export function TransactionDetails({
+  transaction,
+  options,
+}: {
+  transaction: ViewerTransaction;
+  options: Promise<TransactionOptions>;
+}) {
   return (
     <>
       <DialogHeader className="flex-row items-center gap-3 p-6 pr-12 pb-4 text-left">
@@ -174,19 +248,7 @@ export function TransactionDetails({ transaction }: { transaction: ViewerTransac
         )}
       </div>
 
-      {transaction.isOwner && (
-        <DialogFooter className="flex-row justify-between border-t p-4 sm:justify-between">
-          <Button variant="destructive" disabled>
-            Delete
-          </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled>
-              Duplicate
-            </Button>
-            <Button disabled>Edit</Button>
-          </div>
-        </DialogFooter>
-      )}
+      {transaction.isOwner && <Actions transaction={transaction} options={options} />}
     </>
   );
 }

@@ -64,7 +64,7 @@ it('shows only the viewer split and no private fields on someone else transactio
 
   expect(transaction?.splits.map(({ id }) => id)).toEqual(['s1']);
   expect(transaction?.splits[0].categories.map(({ id }) => id)).toEqual(['mine']);
-  expect(transaction?.paidBy).toEqual({ id: 'payer', name: 'payer', isYou: false });
+  expect(transaction?.paidBy).toEqual({ id: 'payer', name: 'payer', isYou: false, isLinked: true });
   expect(transaction?.splits[0].person).toEqual({ id: 'person-s1', name: 'person-s1' });
   expect(transaction).toMatchObject({
     isOwner: false,

@@ -40,7 +40,12 @@ export function toViewerTransaction(
   return {
     ...row,
     isOwner,
-    paidBy: { id: row.paidBy.id, name: row.paidBy.name, isYou: isViewer(row.paidBy) },
+    paidBy: {
+      id: row.paidBy.id,
+      name: row.paidBy.name,
+      isYou: isViewer(row.paidBy),
+      isLinked: !!row.paidBy.linkedUserId && !row.paidBy.unlinkedAt,
+    },
     splits: row.splits
       .filter((split) => isOwner || isViewer(split.person))
       .map((split) => ({
