@@ -95,7 +95,7 @@ app/(app)/<route>/
 - Use shadcn components wherever possible
 - Use lucide icons; basically every button has one
 - Destructive actions (including sign out) use the destructive color
-- Everything must be mobile friendly
+- Everything must be mobile friendly: write the phone layout first and add `sm:`, `md:` and `lg:` for larger screens
 - Keep Tailwind classes to the absolute minimum and as simple as possible
 
 ### Error Handling
