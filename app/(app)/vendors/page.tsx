@@ -9,6 +9,7 @@ import { listVendors } from '@/prisma/data/vendor';
 import { Money } from '@/lib/money';
 
 import { EmptyState } from '@/components/features/empty-state';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,12 +50,7 @@ export default async function VendorsPage() {
           {vendors.map(({ id, name, matchPatterns, spent, transactionCount }) => (
             <Card key={id}>
               <div className="flex items-start gap-3">
-                <div
-                  className="bg-accent text-accent-foreground flex size-10 shrink-0 items-center justify-center rounded-md font-semibold"
-                  aria-hidden
-                >
-                  {name.charAt(0).toUpperCase()}
-                </div>
+                <InitialsAvatar name={name} square />
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate font-semibold">{name}</h2>
                   <p className="text-muted-foreground text-xs">

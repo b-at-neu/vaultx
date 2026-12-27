@@ -41,12 +41,12 @@ export function TransactionSubtitle({ transaction }: { transaction: ViewerTransa
 }
 
 export function TransactionBadge({ type }: { type: ViewerTransaction['type'] }) {
-  if (type === 'EXPENSE') return <Badge className="bg-muted text-foreground">Expense</Badge>;
-  if (type === 'REFUND') return <Badge className="bg-success-muted text-success">Refund</Badge>;
-  if (type === 'INCOME') return <Badge className="bg-success-muted text-success">Income</Badge>;
-  if (type === 'TRANSFER') return <Badge className="bg-info-muted text-info">Transfer</Badge>;
-  if (type === 'ADJUSTMENT') return <Badge className="bg-warning-muted text-warning">Adjustment</Badge>;
-  return <Badge className="bg-accent text-accent-foreground">Payback</Badge>;
+  if (type === 'EXPENSE') return <Badge variant="neutral">Expense</Badge>;
+  if (type === 'REFUND') return <Badge variant="success">Refund</Badge>;
+  if (type === 'INCOME') return <Badge variant="success">Income</Badge>;
+  if (type === 'TRANSFER') return <Badge variant="info">Transfer</Badge>;
+  if (type === 'ADJUSTMENT') return <Badge variant="warning">Adjustment</Badge>;
+  return <Badge variant="secondary">Payback</Badge>;
 }
 
 export function SplitSummary({ transaction: { type, paidBy, splits, currency } }: { transaction: ViewerTransaction }) {

@@ -1,5 +1,7 @@
 import type { TransactionType } from '@/prisma/generated/client';
 
+import { totalByCurrency } from '@/lib/money';
+
 export interface BalanceTransaction {
   type: TransactionType;
   amount: number;
@@ -56,14 +58,10 @@ export function computeBalances(
 
   const accountBalances = accounts.map((account) => ({ ...account, balance: balances.get(account.id)! }));
   const cardBalances = creditCards.map((card) => ({ ...card, owed: owed.get(card.id)! }));
-  const netWorth = [...new Set([...accounts, ...creditCards].map(({ currency }) => currency))]
-    .sort()
-    .map((code) => ({
-      currency: code,
-      amount:
-        accountBalances.reduce((sum, { currency, balance }) => (currency === code ? sum + balance : sum), 0) -
-        cardBalances.reduce((sum, card) => (card.currency === code ? sum + card.owed : sum), 0),
-    }));
+  const netWorth = totalByCurrency([
+    ...accountBalances.map(({ currency, balance }) => ({ currency, amount: balance })),
+    ...cardBalances.map(({ currency, owed }) => ({ currency, amount: -owed })),
+  ]);
 
   return { accounts: accountBalances, cards: cardBalances, netWorth };
 }

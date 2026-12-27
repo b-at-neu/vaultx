@@ -2,9 +2,18 @@ import type { listBudgets } from '@/prisma/data/budget';
 
 import { Money } from '@/lib/money';
 
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 
 type Budget = Awaited<ReturnType<typeof listBudgets>>[number];
+
+export function BudgetBadge({ health }: Pick<Budget['cycle'], 'health'>) {
+  return {
+    'on-track': <Badge variant="success">On track</Badge>,
+    close: <Badge variant="warning">Close</Badge>,
+    over: <Badge variant="destructive">Over</Badge>,
+  }[health];
+}
 
 export function BudgetProgress({ spent, limit, health }: Pick<Budget['cycle'], 'spent' | 'limit' | 'health'>) {
   // Without a limit any spending fills the bar.

@@ -30,14 +30,14 @@ const item = {
   isRecurring: false,
 };
 
-it('shows each status and signed balances per currency', async () => {
+it('shows each status and says who owes in each currency', async () => {
   const text = await render([
     {
       ...person,
       status: 'linked',
       balances: [
-        { currency: 'EUR', amount: -1200 },
         { currency: 'USD', amount: 4100 },
+        { currency: 'EUR', amount: -1200 },
       ],
     },
     { ...person, id: 'p2', name: 'Jo', email: 'jo@example.com', status: 'wants-to-link' },
@@ -47,10 +47,8 @@ it('shows each status and signed balances per currency', async () => {
 
   for (const status of ['Linked', 'Wants to link', 'Invite sent', 'Not linked', 'Settled'])
     expect(text).toContain(status);
-  expect(text).toContain('+$41.00');
-  expect(text).toContain('-€12.00');
+  expect(text).toContain('owes you $41.00 you owe €12.00');
   expect(text).toContain('Alex owes you $41.00');
-  expect(text).toContain('you owe €12.00');
 });
 
 it('picks the person from the URL and renders only their history', async () => {

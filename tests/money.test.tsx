@@ -3,9 +3,27 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, digitsOf, isSplitEvenly, parseCurrency, splitEvenly } from '@/lib/money';
+import {
+  DEFAULT_CURRENCY,
+  Money,
+  digitsOf,
+  isSplitEvenly,
+  parseCurrency,
+  splitEvenly,
+  totalByCurrency,
+} from '@/lib/money';
 
 describe('money', () => {
+  it('totals each currency with the default one first', () => {
+    const amounts = ['GBP', 'USD', 'EUR', 'USD'].map((currency) => ({ currency, amount: 100 }));
+
+    expect(totalByCurrency(amounts)).toEqual([
+      { currency: 'USD', amount: 200 },
+      { currency: 'EUR', amount: 100 },
+      { currency: 'GBP', amount: 100 },
+    ]);
+  });
+
   it('has a well-formed currency table', () => {
     const codes = currencies.map(({ code }) => code);
     expect(new Set(codes).size).toBe(codes.length);

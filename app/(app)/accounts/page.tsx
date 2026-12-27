@@ -10,9 +10,10 @@ import { listCards } from '@/prisma/data/card';
 import { requireUser } from '@/prisma/data/session';
 import { getTransactionOptions } from '@/prisma/data/transaction';
 
-import { DEFAULT_CURRENCY, Money, totalByCurrency } from '@/lib/money';
+import { Money, totalByCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
@@ -33,31 +34,18 @@ export default async function AccountsPage() {
     getBalances(user.id),
   ]);
 
-  const mainCurrency = balances.netWorth.some(({ currency }) => currency === DEFAULT_CURRENCY)
-    ? DEFAULT_CURRENCY
-    : (balances.netWorth[0]?.currency ?? DEFAULT_CURRENCY);
-
-  const inAccounts = totalByCurrency(balances.accounts.map(({ currency, balance }) => ({ currency, amount: balance })));
-  const owed = totalByCurrency(balances.cards.map(({ currency, owed }) => ({ currency, amount: owed })));
+  // A zero for each net worth currency, so all three cards share a main currency.
+  const zeros = balances.netWorth.map(({ currency }) => ({ currency, amount: 0 }));
+  const inAccounts = totalByCurrency([
+    ...zeros,
+    ...balances.accounts.map(({ currency, balance }) => ({ currency, amount: balance })),
+  ]);
+  const owed = totalByCurrency([...zeros, ...balances.cards.map(({ currency, owed }) => ({ currency, amount: owed }))]);
 
   const balanceById = new Map(balances.accounts.map(({ id, balance }) => [id, balance]));
   const owedById = new Map(balances.cards.map((card) => [card.id, card.owed]));
 
-  const inMainCurrency = (totals: typeof balances.netWorth) =>
-    totals.find(({ currency }) => currency === mainCurrency)?.amount ?? 0;
-  const otherCurrencies = (totals: typeof balances.netWorth) =>
-    totals
-      .filter(({ currency }) => currency !== mainCurrency)
-      .map(({ currency, amount }) => (
-        <span key={currency}>
-          plus <Money amount={amount} currency={currency} /> in {currency}
-        </span>
-      ));
-  const subline = (parts: React.ReactNode[]) =>
-    parts.length > 0 ? <div className="flex flex-wrap gap-x-2">{parts}</div> : undefined;
-
   const creditCardCount = balances.cards.length;
-  const totalOwed = inMainCurrency(owed);
 
   return (
     <>
@@ -99,31 +87,16 @@ export default async function AccountsPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="In accounts"
-          value={<Money amount={inMainCurrency(inAccounts)} currency={mainCurrency} />}
-          subline={subline(otherCurrencies(inAccounts))}
-        />
+        <StatCard label="In accounts" value={<CurrencyTotals totals={inAccounts} />} />
         <StatCard
           label="Owed on credit cards"
-          value={
-            <span className={cn(totalOwed > 0 && 'text-destructive')}>
-              <Money amount={totalOwed} currency={mainCurrency} />
-            </span>
-          }
-          subline={subline([
-            <span key="count">{`${creditCardCount} credit ${creditCardCount === 1 ? 'card' : 'cards'}`}</span>,
-            ...otherCurrencies(owed.filter(({ amount }) => amount !== 0)),
-          ])}
+          value={<CurrencyTotals totals={owed} colorFor={(amount) => (amount > 0 ? 'text-destructive' : undefined)} />}
+          subline={`${creditCardCount} credit ${creditCardCount === 1 ? 'card' : 'cards'}`}
         />
         <StatCard
           label="Net worth"
-          value={
-            <span className="text-primary">
-              <Money amount={inMainCurrency(balances.netWorth)} currency={mainCurrency} />
-            </span>
-          }
-          subline={subline(otherCurrencies(balances.netWorth))}
+          value={<CurrencyTotals totals={balances.netWorth} />}
+          subline="Accounts minus card balances"
         />
       </div>
 

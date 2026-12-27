@@ -10,18 +10,17 @@ import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { monthSchema } from '@/lib/validations';
 
-import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
+import { BudgetBadge, BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { MonthSwitcher } from '@/components/features/month-switcher';
-import { PersonAvatar } from '@/components/features/person-avatar';
 import { SectionCard } from '@/components/features/section-card';
 import { StatCard } from '@/components/features/stat-card';
 import { TransactionAmount, isMoneyIn } from '@/components/features/transaction-amount';
 import { SplitSummary, categoryNames, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
 import { PageHeader } from '@/components/layouts/page-header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 type Dashboard = Awaited<ReturnType<typeof getDashboard>>;
@@ -57,21 +56,7 @@ function SpentCard({
     <StatCard
       label={label}
       value={<Money amount={cycle.spent} currency={currency} />}
-      badge={
-        limit === 0 ? undefined : (
-          <Badge
-            className={
-              {
-                'on-track': 'bg-muted text-foreground',
-                close: 'bg-warning-muted text-warning',
-                over: 'bg-destructive-muted text-destructive',
-              }[health]
-            }
-          >
-            {Math.round((cycle.spent / limit) * 100)}%
-          </Badge>
-        )
-      }
+      badge={limit === 0 ? undefined : <BudgetBadge health={health} />}
       subline={
         <>
           <Money amount={Math.abs(limit - cycle.spent)} currency={currency} />{' '}
@@ -125,12 +110,7 @@ function RecentRow({ transaction }: { transaction: Dashboard['recentTransactions
 
   return (
     <li className="flex items-center gap-3 py-2">
-      <span
-        aria-hidden
-        className="bg-primary/20 text-secondary-foreground flex size-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
-      >
-        {title?.[0]?.toUpperCase()}
-      </span>
+      <InitialsAvatar name={title ?? ''} square />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{title}</p>
         <p className="text-muted-foreground text-xs">
@@ -174,8 +154,11 @@ function PeopleSection({ people }: { people: Dashboard['people'] }) {
             .slice(0, 5)
             .map(({ id, name, status, balances }) => (
               <li key={id}>
-                <Link href={`/people?person=${id}`} className="hover:bg-accent flex items-center gap-3 rounded-md p-2">
-                  <PersonAvatar name={name} />
+                <Link
+                  href={`/people?person=${id}`}
+                  className="hover:border-input flex items-center gap-3 rounded-md border border-transparent p-2"
+                >
+                  <InitialsAvatar name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{name}</p>
                     <p className="text-muted-foreground text-xs">
@@ -313,11 +296,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <StatCard
           label="Net worth"
           value={<CurrencyTotals totals={data.netWorth} />}
-          badge={
-            data.netWorth.length === 1 ? (
-              <Badge className="bg-accent text-accent-foreground">{data.netWorth[0].currency}</Badge>
-            ) : undefined
-          }
           subline="Accounts minus card balances"
         />
         <SpentCard

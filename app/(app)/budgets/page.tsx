@@ -8,10 +8,10 @@ import { getBudgetHistory, listBudgets } from '@/prisma/data/budget';
 import { listCategories } from '@/prisma/data/category';
 import { requireUser } from '@/prisma/data/session';
 
-import { Money } from '@/lib/money';
-import { cn } from '@/lib/utils';
+import { totalByCurrency } from '@/lib/money';
 import { monthSchema } from '@/lib/validations';
 
+import { CurrencyTotals } from '@/components/features/currency-totals';
 import { EmptyState } from '@/components/features/empty-state';
 import { MonthSwitcher } from '@/components/features/month-switcher';
 import { StatCard } from '@/components/features/stat-card';
@@ -36,12 +36,9 @@ export default async function BudgetsPage({
     listCategories(user.id).then((categories) => categories.map(({ id, name }) => ({ id, name }))),
   ]);
 
-  const totals = new Map<string, { limit: number; spent: number }>();
-  for (const { period, currency, cycle } of budgets) {
-    if (period !== 'MONTH') continue;
-    const { limit, spent } = totals.get(currency) ?? { limit: 0, spent: 0 };
-    totals.set(currency, { limit: limit + cycle.limit, spent: spent + cycle.spent });
-  }
+  const monthly = budgets.filter(({ period }) => period === 'MONTH');
+  const total = (amountOf: (cycle: (typeof monthly)[number]['cycle']) => number) =>
+    totalByCurrency(monthly.map(({ currency, cycle }) => ({ currency, amount: amountOf(cycle) })));
 
   const addButton = (variant?: 'outline') => (
     <BudgetDialog
@@ -67,32 +64,22 @@ export default async function BudgetsPage({
           </>
         }
       />
-      {totals.size > 0 && (
+      {monthly.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard
             label={month === currentMonth ? 'Budgeted this month' : 'Budgeted'}
-            value={[...totals].map(([currency, { limit }]) => (
-              <div key={currency}>
-                <Money amount={limit} currency={currency} />
-              </div>
-            ))}
+            value={<CurrencyTotals totals={total(({ limit }) => limit)} />}
             subline="Monthly budgets only"
           />
-          <StatCard
-            label="Spent"
-            value={[...totals].map(([currency, { spent }]) => (
-              <div key={currency}>
-                <Money amount={spent} currency={currency} />
-              </div>
-            ))}
-          />
+          <StatCard label="Spent" value={<CurrencyTotals totals={total(({ spent }) => spent)} />} />
           <StatCard
             label="Remaining"
-            value={[...totals].map(([currency, { limit, spent }]) => (
-              <div key={currency} className={cn(spent > limit ? 'text-destructive' : 'text-success')}>
-                <Money amount={limit - spent} currency={currency} />
-              </div>
-            ))}
+            value={
+              <CurrencyTotals
+                totals={total(({ limit, spent }) => limit - spent)}
+                colorFor={(amount) => (amount < 0 ? 'text-destructive' : 'text-success')}
+              />
+            }
           />
         </div>
       )}

@@ -58,7 +58,7 @@ function Amount({ schedule: { status, transaction } }: { schedule: Schedule }) {
 
 function StatusBadge({ status }: { status: Schedule['status'] }) {
   return (
-    <Badge className={status === 'active' ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}>
+    <Badge variant={status === 'active' ? 'success' : 'neutral'}>
       {{ active: 'Active', paused: 'Paused', ended: 'Ended' }[status]}
     </Badge>
   );
@@ -166,11 +166,7 @@ export default async function RepeatingPage() {
             />
             <StatCard
               label="Coming in this month"
-              value={
-                <div className="text-success">
-                  <CurrencyTotals totals={monthly.in} />
-                </div>
-              }
+              value={<CurrencyTotals totals={monthly.in} colorFor={() => 'text-success'} />}
               subline="Your share of repeating income"
             />
             <StatCard

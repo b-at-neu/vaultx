@@ -163,8 +163,8 @@ it('subtracts refunds and keeps currencies separate', async () => {
   ]);
 
   expect(await getSpending('viewer', '2026-03')).toEqual([
-    { currency: 'EUR', amount: 20 },
     { currency: 'USD', amount: 70 },
+    { currency: 'EUR', amount: 20 },
   ]);
 });
 

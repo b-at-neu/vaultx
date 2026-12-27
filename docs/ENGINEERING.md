@@ -174,8 +174,9 @@ Look for an existing type, function, component or library built-in first.
 | Need                    | Use                                       |
 | ----------------------- | ----------------------------------------- |
 | Show a date             | `FormattedDate`                           |
-| Show initials           | `PersonAvatar`                            |
+| Show initials           | `InitialsAvatar`                          |
 | Show money              | `Money`, `CurrencyTotals`                 |
+| Show a budget's status  | `BudgetBadge`                             |
 | Enter an amount         | `AmountInput`                             |
 | Confirm an action       | `ConfirmDialog`                           |
 | Add or edit in a dialog | `FormDialog`, `FormDialogFooter`          |
@@ -264,7 +265,7 @@ Most names come in pairs: `bg-X` is the surface and `text-X-foreground` is the t
 
 `chart-1` to `chart-5` and the `sidebar` tokens come with shadcn/ui and are not used yet.
 
-- Status text: `text-success`. Badge: `bg-success-muted text-success`. The same shape works for all four status colors.
+- Status text: `text-success`. Badge: `<Badge variant="success">`, never color classes. There is a variant for each of the four status colors, plus `neutral`.
 - Tokens carry their own dark value (`logo` is the same in both modes), so don't add `dark:` for color. Use `dark:` for anything else that depends on the theme.
 - Every text and background pair needs a contrast of at least 4.5:1.
 - Exception: `app/icon.svg` and `public/logo.svg` can't read CSS variables and hold the brand hex values.

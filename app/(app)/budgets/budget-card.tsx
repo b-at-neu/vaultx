@@ -7,9 +7,8 @@ import type { listBudgets } from '@/prisma/data/budget';
 import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
-import { BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
+import { BudgetBadge, BudgetProgress, ConversionNotes } from '@/components/features/budget-progress';
 import { FormattedDate } from '@/components/features/formatted-date';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
@@ -36,13 +35,7 @@ export function BudgetCard({
           </p>
         </div>
         <div className="flex items-center gap-1">
-          {
-            {
-              'on-track': <Badge className="bg-success-muted text-success">On track</Badge>,
-              close: <Badge className="bg-warning-muted text-warning">Close</Badge>,
-              over: <Badge className="bg-destructive-muted text-destructive">Over</Badge>,
-            }[health]
-          }
+          <BudgetBadge health={health} />
           <BudgetDialog
             budget={budget}
             categories={categories}
