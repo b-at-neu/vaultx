@@ -44,7 +44,7 @@ export function SplitCategoriesForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} className="grid gap-2">
+      <form onSubmit={submit} className="grid gap-2" noValidate>
         <FormField
           control={form.control}
           name="categoryIds"
@@ -107,7 +107,7 @@ export function SettlementAccountForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} className="grid gap-2">
+      <form onSubmit={submit} className="grid gap-2" noValidate>
         <FormField
           control={form.control}
           name="accountId"
