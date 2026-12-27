@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useOptimistic, useState, useTransition } from 'react';
 
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
@@ -88,20 +88,23 @@ function MonthPicker({
 }
 
 export function TransactionFilters({
+  filters,
   currentMonth,
   cards,
   accounts,
 }: {
+  filters: { q?: string; type?: string; month?: string; account?: string };
   currentMonth: string;
   cards: { id: string; name: string }[];
   accounts: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   // Optimistic, so that a second change made while the first is still loading keeps the first.
-  const [query, setQuery] = useOptimistic(searchParams.toString());
+  const [query, setQuery] = useOptimistic(
+    new URLSearchParams(Object.entries(filters).flatMap(([key, value]) => (value ? [[key, value]] : []))).toString(),
+  );
   const params = new URLSearchParams(query);
   const q = params.get('q') ?? '';
 
