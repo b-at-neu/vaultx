@@ -1,8 +1,8 @@
 import { BudgetCard } from '@/app/(app)/budgets/budget-card';
-import { NewBudgetButton } from '@/app/(app)/budgets/budget-dialog';
+import { BudgetDialog } from '@/app/(app)/budgets/budget-dialog';
 import { BudgetHistory } from '@/app/(app)/budgets/budget-history';
 import { BudgetHistoryDialog } from '@/app/(app)/budgets/budget-history-dialog';
-import { PiggyBank } from 'lucide-react';
+import { PiggyBank, Plus } from 'lucide-react';
 
 import { getBudgetHistory, listBudgets } from '@/prisma/data/budget';
 import { listCategories } from '@/prisma/data/category';
@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/features/empty-state';
 import { MonthSwitcher } from '@/components/features/month-switcher';
 import { StatCard } from '@/components/features/stat-card';
 import { PageHeader } from '@/components/layouts/page-header';
+import { Button } from '@/components/ui/button';
 
 export default async function BudgetsPage({
   searchParams,
@@ -42,6 +43,18 @@ export default async function BudgetsPage({
     totals.set(currency, { limit: limit + cycle.limit, spent: spent + cycle.spent });
   }
 
+  const addButton = (
+    <BudgetDialog
+      categories={categories}
+      trigger={
+        <Button>
+          <Plus aria-hidden />
+          Add budget
+        </Button>
+      }
+    />
+  );
+
   return (
     <>
       <PageHeader
@@ -50,7 +63,7 @@ export default async function BudgetsPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <MonthSwitcher month={month} />
-            <NewBudgetButton categories={categories} />
+            {addButton}
           </div>
         }
       />
@@ -94,7 +107,7 @@ export default async function BudgetsPage({
           icon={PiggyBank}
           title="No budgets yet"
           description="Set a limit for a category or for all your spending, and it will show up here."
-          action={<NewBudgetButton categories={categories} />}
+          action={addButton}
         />
       )}
       {history && (

@@ -1,47 +1,26 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Trash2, UserPlus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { createPerson, deletePerson, updatePerson } from '@/prisma/services/person';
 
-import { isErrorType } from '@/lib/action';
 import { toastResult } from '@/lib/toast';
 import { personSchema } from '@/lib/validations';
 
-import { ConfirmDialog } from '@/components/features/confirm-dialog';
-import { SubmitButton } from '@/components/forms/submit-button';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
 type Person = { id: string; name: string; email: string | null; isLinked: boolean; hasBalance: boolean };
 
 export function PersonDialog({ trigger, person }: { trigger: React.ReactNode; person?: Person }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{person ? 'Edit person' : 'Add person'}</DialogTitle>
-        </DialogHeader>
-        <PersonForm person={person} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog trigger={trigger} title={person ? 'Edit person' : 'Add person'}>
+      {(close) => <PersonForm person={person} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -51,14 +30,14 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
     defaultValues: { name: person?.name ?? '', email: person?.email ?? null },
   });
 
-  const submit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async (values) => {
     const result = person ? await updatePerson(person.id, values) : await createPerson(values);
     if (toastResult(result, { success: person ? 'Person saved' : 'Person added' })) onClose();
   });
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={submit} className="grid gap-4">
+      <form noValidate onSubmit={onSubmit} className="grid gap-4">
         <FormField
           control={form.control}
           name="name"
@@ -97,42 +76,21 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
             </FormItem>
           )}
         />
-        <DialogFooter>
-          {person && (
-            <ConfirmDialog
-              trigger={
-                <Button type="button" variant="destructive" className="sm:mr-auto">
-                  <Trash2 aria-hidden />
-                  Delete
-                </Button>
-              }
-              title={`Delete ${person.name}?`}
-              description={`They disappear from your people. Past transactions still show them.${
+        <FormDialogFooter
+          onClose={onClose}
+          submit={person ? undefined : { icon: Plus, label: 'Add person', pendingLabel: 'Adding…' }}
+          disabled={!!person && !form.formState.isDirty}
+          onDelete={
+            person && {
+              title: `Delete ${person.name}?`,
+              description: `They disappear from your people. Past transactions still show them.${
                 person.hasBalance ? ' You still have an open balance with them, and it will be hidden.' : ''
-              }`}
-              successMessage="Person deleted"
-              onConfirm={async () => {
-                const result = await deletePerson(person.id);
-                if (!isErrorType(result)) onClose();
-                return result;
-              }}
-            />
-          )}
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <X aria-hidden />
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={person ? Check : UserPlus}
-            pendingLabel={person ? 'Saving…' : 'Adding…'}
-            pending={form.formState.isSubmitting}
-            disabled={!!person && !form.formState.isDirty}
-          >
-            {person ? 'Save' : 'Add person'}
-          </SubmitButton>
-        </DialogFooter>
+              }`,
+              success: 'Person deleted',
+              action: () => deletePerson(person.id),
+            }
+          }
+        />
       </form>
     </Form>
   );

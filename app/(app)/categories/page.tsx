@@ -1,4 +1,4 @@
-import { CategoryDialog, DeleteCategoryButton } from '@/app/(app)/categories/category-dialog';
+import { CategoryDialog } from '@/app/(app)/categories/category-dialog';
 import { Pencil, Plus, Tags } from 'lucide-react';
 
 import { listCategories } from '@/prisma/data/category';
@@ -96,14 +96,13 @@ export default async function CategoriesPage() {
                     <TableCell className="hidden md:table-cell">{budgetBadges}</TableCell>
                     <TableCell className="px-4 text-center">
                       <CategoryDialog
-                        category={{ id, name, description }}
+                        category={{ id, name, description, hasBudgets: budgets.length > 0 }}
                         trigger={
                           <Button variant="ghost" size="icon-sm" aria-label={`Edit ${name}`}>
                             <Pencil aria-hidden />
                           </Button>
                         }
                       />
-                      <DeleteCategoryButton category={{ id, name, hasBudgets: budgets.length > 0 }} />
                     </TableCell>
                   </TableRow>
                 );

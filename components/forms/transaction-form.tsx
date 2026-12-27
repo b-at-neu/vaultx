@@ -29,14 +29,13 @@ import { repeatLabel } from '@/components/features/transaction-fields';
 import { AmountInput } from '@/components/forms/amount-input';
 import { CurrencySelect } from '@/components/forms/currency-select';
 import { DatePicker } from '@/components/forms/date-picker';
+import { FormDialogFooter } from '@/components/forms/form-dialog';
 import { MultiSelect } from '@/components/forms/multi-select';
 import { PaidWithPicker } from '@/components/forms/paid-with-picker';
 import { SplitEditor } from '@/components/forms/split-editor';
-import { SubmitButton } from '@/components/forms/submit-button';
 import { ToggleGroup } from '@/components/forms/toggle-group';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -320,7 +319,7 @@ export function TransactionForm({
     toastResult(result, { success: 'Repeating payment created', onRetry: () => createSchedule(transactionId, input) });
   };
 
-  const submit = form.handleSubmit(
+  const onSubmit = form.handleSubmit(
     async ({ transaction, repeats }) => {
       const input = {
         ...transaction,
@@ -397,7 +396,7 @@ export function TransactionForm({
   return (
     <Form {...form}>
       {/* One grid for every field, so the columns line up row by row. */}
-      <form onSubmit={submit} noValidate className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-3">
+      <form onSubmit={onSubmit} noValidate className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-3">
         {!more && (
           <>
             {!start && (
@@ -945,28 +944,21 @@ export function TransactionForm({
           )}
         />
 
-        <DialogFooter className="col-span-full">
-          {type !== 'ADJUSTMENT' && (
-            <Button type="button" variant="link" className="has-[>svg]:px-0 sm:mr-auto" onClick={() => setMore(!more)}>
-              {more ? <ArrowLeft aria-hidden /> : <Settings2 aria-hidden />}
-              {more ? 'Back' : 'More options'}
-            </Button>
-          )}
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <X aria-hidden />
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={Check}
-            pendingLabel="Saving…"
-            pending={form.formState.isSubmitting}
-            disabled={balance !== undefined && difference(amount) === 0}
-          >
-            Save
-          </SubmitButton>
-        </DialogFooter>
+        <div className="col-span-full">
+          <FormDialogFooter onClose={onClose} disabled={balance !== undefined && difference(amount) === 0}>
+            {type !== 'ADJUSTMENT' && (
+              <Button
+                type="button"
+                variant="link"
+                className="has-[>svg]:px-0 sm:mr-auto"
+                onClick={() => setMore(!more)}
+              >
+                {more ? <ArrowLeft aria-hidden /> : <Settings2 aria-hidden />}
+                {more ? 'Back' : 'More options'}
+              </Button>
+            )}
+          </FormDialogFooter>
+        </div>
       </form>
     </Form>
   );

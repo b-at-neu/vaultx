@@ -94,12 +94,7 @@ export function FormDialogFooter({
           Cancel
         </Button>
       </DialogClose>
-      <SubmitButton
-        icon={submit.icon}
-        pendingLabel={submit.pendingLabel}
-        pending={isSubmitting}
-        disabled={disabled}
-      >
+      <SubmitButton icon={submit.icon} pendingLabel={submit.pendingLabel} pending={isSubmitting} disabled={disabled}>
         {submit.label}
       </SubmitButton>
     </DialogFooter>

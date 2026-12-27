@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format, parseISO } from 'date-fns';
-import { Check, Loader2, Pause, Play, Trash2, X } from 'lucide-react';
+import { Loader2, Pause, Play, X } from 'lucide-react';
 
 import type { RecurringPayment } from '@/prisma/generated/client';
 import {
@@ -14,24 +14,13 @@ import {
   updateRecurringPayment,
 } from '@/prisma/services/recurring-payment';
 
-import { isErrorType } from '@/lib/action';
 import { toastResult } from '@/lib/toast';
 import { type RecurringPaymentInput, recurringPaymentSchema } from '@/lib/validations';
 
-import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { DatePicker } from '@/components/forms/date-picker';
-import { SubmitButton } from '@/components/forms/submit-button';
+import { FormDialog, FormDialogFooter } from '@/components/forms/form-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -74,18 +63,10 @@ export function RepeatingPaymentDialog({
   name: string;
   trigger: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
-        <DialogHeader>
-          <DialogTitle>Edit {name}</DialogTitle>
-        </DialogHeader>
-        <RepeatingPaymentForm schedule={schedule} name={name} onClose={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+    <FormDialog trigger={trigger} title={`Edit ${name}`}>
+      {(close) => <RepeatingPaymentForm schedule={schedule} name={name} onClose={close} />}
+    </FormDialog>
   );
 }
 
@@ -185,37 +166,16 @@ function RepeatingPaymentForm({ schedule, name, onClose }: { schedule: Schedule;
             </FormItem>
           )}
         />
-        <DialogFooter>
-          <ConfirmDialog
-            trigger={
-              <Button type="button" variant="destructive" className="sm:mr-auto">
-                <Trash2 />
-                Delete
-              </Button>
-            }
-            title={`Delete ${name}?`}
-            description="No new payments will be added. Past payments stay in your transactions."
-            successMessage="Repeating payment deleted"
-            onConfirm={async () => {
-              const result = await deleteRecurringPayment(schedule.id);
-              if (!isErrorType(result)) onClose();
-              return result;
-            }}
-          />
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Cancel
-            </Button>
-          </DialogClose>
-          <SubmitButton
-            icon={Check}
-            pendingLabel="Saving…"
-            pending={form.formState.isSubmitting}
-            disabled={!form.formState.isDirty}
-          >
-            Save
-          </SubmitButton>
-        </DialogFooter>
+        <FormDialogFooter
+          onClose={onClose}
+          disabled={!form.formState.isDirty}
+          onDelete={{
+            title: `Delete ${name}?`,
+            description: 'No new payments will be added. Past payments stay in your transactions.',
+            success: 'Repeating payment deleted',
+            action: () => deleteRecurringPayment(schedule.id),
+          }}
+        />
       </form>
     </Form>
   );
