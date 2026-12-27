@@ -202,7 +202,7 @@ function PaybackForm({
           name="transactionDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Date</FormLabel>
+              <FormLabel className="cursor-pointer">Date</FormLabel>
               <FormControl>
                 <DatePicker
                   value={parseISO(field.value)}

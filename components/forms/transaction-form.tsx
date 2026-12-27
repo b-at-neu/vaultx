@@ -413,7 +413,7 @@ export function TransactionForm({
               name="transaction.transactionDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel className="cursor-pointer">Date</FormLabel>
                   <FormControl>
                     <DatePicker
                       value={parseISO(field.value)}
@@ -721,7 +721,7 @@ export function TransactionForm({
                       name="repeats.endDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>End date (optional)</FormLabel>
+                          <FormLabel className="cursor-pointer">End date (optional)</FormLabel>
                           <div className="flex gap-2">
                             <FormControl>
                               <DatePicker
