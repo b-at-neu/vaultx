@@ -1,7 +1,7 @@
 import { ProfileEmailForm, ProfileNameForm, SignOutButton } from '@/app/(app)/profile/profile-forms';
 import { LogOut, Monitor } from 'lucide-react';
 
-import { getCurrentUser, listMySessions } from '@/prisma/data/session';
+import { listMySessions, requireUser } from '@/prisma/data/session';
 import { revokeOtherSessions, revokeSession } from '@/prisma/services/user';
 
 import { describeUserAgent } from '@/lib/user-agent';
@@ -15,8 +15,7 @@ import { Separator } from '@/components/ui/separator';
 
 export default async function ProfilePage() {
   const dateFormatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-  const [user, sessions] = await Promise.all([getCurrentUser(), listMySessions()]);
-  if (!user) return null;
+  const [user, sessions] = await Promise.all([requireUser(), listMySessions()]);
 
   return (
     <div>
@@ -78,11 +77,11 @@ export default async function ProfilePage() {
             {sessions.map((session, i) => (
               <div key={session.id}>
                 {i > 0 && <Separator />}
-                <div className="flex items-center justify-between px-6 py-3">
+                <div className="flex items-center justify-between gap-3 px-6 py-3">
                   <div className="flex items-center gap-3">
                     <Monitor className="text-muted-foreground size-5 shrink-0" aria-hidden />
-                    <div>
-                      <div className="flex items-center gap-2 text-sm font-medium">
+                    <div className="wrap-anywhere">
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
                         {describeUserAgent(session.userAgent)}
                         {session.isCurrent && <Badge variant="secondary">This device</Badge>}
                       </div>
