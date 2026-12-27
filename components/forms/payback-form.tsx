@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,11 +9,11 @@ import { ArrowLeftRight } from 'lucide-react';
 import type { ViewerTransaction } from '@/prisma/data/transaction';
 import { createTransaction, updateTransaction } from '@/prisma/services/transaction';
 
-import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, parseCurrency } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, digitsOf } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
 import { type PaybackInput, paybackSchema } from '@/lib/validations';
 
+import { AmountInput } from '@/components/forms/amount-input';
 import { CurrencySelect } from '@/components/forms/currency-select';
 import { DatePicker } from '@/components/forms/date-picker';
 import { FormDialogFooter } from '@/components/forms/form-dialog';
@@ -45,22 +44,19 @@ export function PaybackForm({
   // Only a linked person can record what they paid.
   const youPaid = transaction ? transaction.paidById === selfId : person.isLinked || !headline || headline.amount < 0;
   const currency = transaction?.currency ?? headline?.currency ?? DEFAULT_CURRENCY;
-  const { digits } = currencies.find(({ code }) => code === currency)!;
   const prefill =
     transaction?.amount ??
     (headline && !(person.isLinked && headline.amount > 0) ? Math.abs(headline.amount) : undefined);
-  const initialText = prefill === undefined ? '' : (prefill / 10 ** digits).toFixed(digits);
   const savedAccountId = (youPaid ? transaction?.accountId : transaction?.toAccountId) ?? null;
   // A new payback can't use an account that was deleted since.
   const usable =
     !duplicate || accounts.some((account) => account.id === savedAccountId && account.currency === currency);
 
-  const [text, setText] = useState(initialText);
   const form = useForm<PaybackInput>({
     resolver: zodResolver(paybackSchema),
     defaultValues: {
       youPaid,
-      amount: parseCurrency(initialText, currency) ?? NaN,
+      amount: prefill ?? NaN,
       currency,
       transactionDate: edited ? edited.transactionDate.toISOString().slice(0, 10) : format(new Date(), 'yyyy-MM-dd'),
       accountId: usable ? savedAccountId : null,
@@ -134,18 +130,18 @@ export function PaybackForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Amount</FormLabel>
-                <FormControl>
-                  <Input
-                    ref={field.ref}
-                    inputMode="decimal"
-                    value={text}
-                    onBlur={field.onBlur}
-                    onChange={(event) => {
-                      setText(event.target.value);
-                      field.onChange(parseCurrency(event.target.value, chosenCurrency) ?? NaN);
-                    }}
-                  />
-                </FormControl>
+                <div className="[&_span]:text-sm">
+                  <FormControl>
+                    <AmountInput
+                      ref={field.ref}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      currency={chosenCurrency}
+                      className="h-9 text-base font-normal md:text-sm"
+                    />
+                  </FormControl>
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -160,10 +156,12 @@ export function PaybackForm({
                   <CurrencySelect
                     value={field.value}
                     onChange={(next) => {
-                      field.onChange(next);
-                      form.setValue('amount', parseCurrency(text, next) ?? NaN, {
+                      // Keeps the number as typed, so 80.00 USD becomes 80 JPY.
+                      const scale = 10 ** (digitsOf(next) - digitsOf(field.value));
+                      form.setValue('amount', Math.round(form.getValues('amount') * scale), {
                         shouldValidate: form.formState.isSubmitted,
                       });
+                      field.onChange(next);
                       form.setValue('accountId', null);
                     }}
                   />

@@ -182,7 +182,8 @@ Look for an existing type, function, component or library built-in first.
 | Change the month        | `MonthSwitcher`                           |
 | Choose one option       | `ToggleGroup`                             |
 | Show a removable tag    | `RemovableTag`                            |
-| Currency digits         | one exported lookup in `lib/money.tsx`    |
+| Currency digits         | `digitsOf` in `lib/money.tsx`             |
+| Choose a currency       | `CurrencySelect`                          |
 | Name and amount rules   | the shared fields in `lib/validations.ts` |
 
 ## 9. Dates and money
