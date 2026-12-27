@@ -145,7 +145,7 @@ Tailwind classes without a prefix apply to every screen size, and `sm:`, `md:` a
 
 - **`XDialog` holds `open`; an inner `XForm` holds the form.** The form mounts on open, so it always starts fresh. One dialog handles both add and edit.
 - **`useForm` + `zodResolver`, then `toastResult(result, { success })`, then close.**
-- **Use server actions for form submissions** and implement progressive enhancement.
+- **Use server actions for form submissions.**
 - **Name the handler `onSubmit`.**
 - **Set `noValidate` on every form.** It turns off the browser's own checks. Without it, a field like `type="email"` shows the browser's popup and blocks the submit before zod runs, so our message never appears. zod still validates everything.
 - **`DialogContent` scrolls by default** (`components/ui/dialog.tsx`), but only as a safety net for small screens and the on-screen keyboard. Most dialogs should fit without scrolling: ask only for what is needed, put short fields side by side from `sm:`, and keep help text to one line.
