@@ -14,16 +14,17 @@ import { totalByCurrency } from '@/lib/money';
  *
  * @param userId - The id of the viewing user.
  * @param month - The month as `YYYY-MM`, which only spending and budgets follow.
+ * @param email - The viewing user's own email, for the link status of their people.
  * @returns The balances, spending, budgets, debts, recent transactions and coming-up payments, in minor units.
  */
-export async function getDashboard(userId: string, month: string) {
+export async function getDashboard(userId: string, month: string, email: string) {
   const today = new Date().toISOString().slice(0, 10);
 
   const [balances, cards, spent, people, budgets, recentTransactions, { schedules }] = await Promise.all([
     getBalances(userId),
     listCards(userId),
     getSpending(userId, month),
-    listPeople(userId),
+    listPeople(userId, email),
     listBudgets(userId, today.startsWith(month) ? today : `${month}-01`),
     listTransactions(userId, { limit: 6 }),
     getRecurringPayments(userId),
@@ -43,7 +44,7 @@ export async function getDashboard(userId: string, month: string) {
       currency,
       amount: -amount,
     })),
-    people: people.map(({ id, name, email, isLinked, balances }) => ({ id, name, email, isLinked, balances })),
+    people: people.map(({ id, name, status, balances }) => ({ id, name, status, balances })),
     recentTransactions,
     comingUp: schedules.filter(({ status, transaction }) => status === 'active' && transaction).slice(0, 3),
   };

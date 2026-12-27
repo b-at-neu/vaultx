@@ -218,7 +218,7 @@ export async function declineLinkRequest(requestId: string): Promise<ErrorType |
   });
   if (count === 0) return { error: 'That link request is no longer available.' };
 
-  revalidatePath('/people');
+  revalidatePath('/', 'layout');
 }
 
 /**

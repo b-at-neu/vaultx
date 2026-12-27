@@ -4,7 +4,7 @@ import HomePage from '@/app/(app)/(home)/page';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const getDashboard = vi.hoisted(() => vi.fn());
-vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1' }) }));
+vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1', email: 'me@example.com' }) }));
 vi.mock('@/prisma/data/dashboard', () => ({ getDashboard }));
 
 const empty = {
@@ -45,7 +45,7 @@ it.each([
 ])('loads and labels month %s', async (month, loaded, label) => {
   const html = await render(month);
 
-  expect(getDashboard).toHaveBeenCalledWith('u1', loaded);
+  expect(getDashboard).toHaveBeenCalledWith('u1', loaded, 'me@example.com');
   expect(html).toContain(label);
 });
 
@@ -59,7 +59,12 @@ it.each([
 });
 
 it('leaves out weekly budgets and lists people with open balances first', async () => {
-  const person = (name: string, balances: { currency: string; amount: number }[]) => ({ id: name, name, balances });
+  const person = (name: string, balances: { currency: string; amount: number }[]) => ({
+    id: name,
+    name,
+    status: 'not-linked',
+    balances,
+  });
   getDashboard.mockResolvedValue({
     ...empty,
     budgets: [budget('Groceries', 100), budget('Takeout', 100, 'WEEK')],
@@ -71,6 +76,17 @@ it('leaves out weekly budgets and lists people with open balances first', async 
   expect(html).not.toContain('Takeout');
   expect(html.indexOf('Alex')).toBeLessThan(html.indexOf('Jo'));
   expect(html).toContain('owes you $40.00');
+});
+
+it.each([
+  ['linked', 'Linked'],
+  ['wants-to-link', 'Wants to link'],
+  ['invited', 'Invite sent'],
+  ['not-linked', 'Not linked'],
+])('says a %s person is "%s"', async (status, text) => {
+  getDashboard.mockResolvedValue({ ...empty, people: [{ id: 'p1', name: 'Alex', status, balances: [] }] });
+
+  expect(await render()).toContain(text);
 });
 
 it('describes each kind of card', async () => {
