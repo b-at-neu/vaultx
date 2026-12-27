@@ -2,26 +2,26 @@
 
 import { Suspense, use, useState } from 'react';
 
-import { Plus } from 'lucide-react';
-
 import type { TransactionOptions } from '@/prisma/data/transaction';
 
 import { TransactionForm } from '@/components/forms/transaction-form';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export function TransactionDialog({ options }: { options: Promise<TransactionOptions> }) {
+export function TransactionDialog({
+  options,
+  trigger,
+  repeating,
+}: {
+  options: Promise<TransactionOptions>;
+  trigger: React.ReactNode;
+  repeating?: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" aria-label="New transaction">
-          <Plus />
-          <span className="hidden sm:inline">New transaction</span>
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl lg:max-w-3xl"
@@ -30,15 +30,23 @@ export function TransactionDialog({ options }: { options: Promise<TransactionOpt
           <DialogTitle>New transaction</DialogTitle>
         </DialogHeader>
         <Suspense fallback={<FormSkeleton />}>
-          <LoadedForm options={options} onClose={() => setOpen(false)} />
+          <LoadedForm options={options} onClose={() => setOpen(false)} repeating={repeating} />
         </Suspense>
       </DialogContent>
     </Dialog>
   );
 }
 
-function LoadedForm({ options, onClose }: { options: Promise<TransactionOptions>; onClose: () => void }) {
-  return <TransactionForm options={use(options)} onClose={onClose} />;
+function LoadedForm({
+  options,
+  onClose,
+  repeating,
+}: {
+  options: Promise<TransactionOptions>;
+  onClose: () => void;
+  repeating?: boolean;
+}) {
+  return <TransactionForm options={use(options)} onClose={onClose} repeating={repeating} />;
 }
 
 function FormSkeleton() {

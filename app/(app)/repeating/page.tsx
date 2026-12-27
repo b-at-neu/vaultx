@@ -3,6 +3,7 @@ import { Pencil, Plus, Repeat } from 'lucide-react';
 
 import { getRecurringPayments } from '@/prisma/data/recurring-payment';
 import { requireUser } from '@/prisma/data/session';
+import { getTransactionOptions } from '@/prisma/data/transaction';
 
 import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -12,6 +13,7 @@ import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
 import { isMoneyIn } from '@/components/features/transaction-amount';
+import { TransactionDialog } from '@/components/features/transaction-dialog';
 import {
   PaidWith,
   SplitSummary,
@@ -121,18 +123,25 @@ export default async function RepeatingPage() {
   const { schedules, monthly } = await getRecurringPayments(user.id);
   const next = schedules.find(({ status, transaction }) => status === 'active' && transaction);
 
+  const createDialog = (
+    <TransactionDialog
+      options={getTransactionOptions(user.id)}
+      repeating
+      trigger={
+        <Button>
+          <Plus />
+          New repeating payment
+        </Button>
+      }
+    />
+  );
+
   return (
     <>
       <PageHeader
         title="Repeating payments"
         description="Each repeat copies the latest payment in its series, splits included."
-        actions={
-          // Disabled until there is a create dialog.
-          <Button disabled>
-            <Plus />
-            New repeating payment
-          </Button>
-        }
+        actions={createDialog}
       />
       {schedules.length ? (
         <>
@@ -195,6 +204,7 @@ export default async function RepeatingPage() {
           icon={Repeat}
           title="No repeating payments yet"
           description="Rent, subscriptions and paychecks that repeat will show up here."
+          action={createDialog}
         />
       )}
     </>

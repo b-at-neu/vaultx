@@ -7,6 +7,8 @@ const getRecurringPayments = vi.hoisted(() => vi.fn());
 vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1' }) }));
 vi.mock('@/prisma/data/recurring-payment', () => ({ getRecurringPayments }));
 vi.mock('@/prisma/services/recurring-payment', () => ({}));
+vi.mock('@/prisma/data/transaction', () => ({ getTransactionOptions: vi.fn() }));
+vi.mock('@/prisma/services/transaction', () => ({}));
 
 beforeAll(() => vi.useFakeTimers({ now: new Date('2026-12-10'), toFake: ['Date'] }));
 afterAll(() => vi.useRealTimers());
@@ -86,6 +88,18 @@ it('shows the badge, next date and buttons for each status', async () => {
 
 it('says nothing is scheduled when nothing is active', async () => {
   expect(await render([schedule('1', 'paused', '2026-12-20', 'Gym')])).toContain('Nothing scheduled');
+});
+
+it('has an enabled create button in the header, and another in the empty state', async () => {
+  const buttons = (html: string) =>
+    html.split('<button').filter((button) => button.split('</button>')[0].includes('New repeating payment'));
+
+  const filled = buttons(await render([schedule('1', 'active', '2026-12-20', 'Netflix')]));
+  const empty = buttons(await render([]));
+
+  expect(filled).toHaveLength(1);
+  expect(empty).toHaveLength(2);
+  for (const button of [...filled, ...empty]) expect(button).not.toContain('disabled=""');
 });
 
 it('shows the empty state without cards or a table', async () => {
