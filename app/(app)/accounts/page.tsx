@@ -2,14 +2,21 @@ import Link from 'next/link';
 
 import { AccountDialog } from '@/app/(app)/accounts/account-dialog';
 import { CardDialog } from '@/app/(app)/accounts/card-dialog';
-import { accounts, balances, cards } from '@/app/(app)/accounts/mock-data';
 import { ArrowLeftRight, ArrowRight, CreditCard, Landmark, List, Pencil, Plus, SlidersHorizontal } from 'lucide-react';
 
-import { DEFAULT_CURRENCY, Money } from '@/lib/money';
+import { listAccounts } from '@/prisma/data/account';
+import { getBalances } from '@/prisma/data/balances';
+import { listCards } from '@/prisma/data/card';
+import { requireUser } from '@/prisma/data/session';
+import { getTransactionOptions } from '@/prisma/data/transaction';
+
+import { DEFAULT_CURRENCY, Money, totalByCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import { EmptyState } from '@/components/features/empty-state';
+import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
+import { TransactionDialog } from '@/components/features/transaction-dialog';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,35 +24,33 @@ import { Card } from '@/components/ui/card';
 
 const tileGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
 const tile = 'gap-3 px-5 py-4';
-const tileName = 'truncate text-left font-semibold underline-offset-4 hover:underline';
+const tileName = 'text-foreground block h-auto min-w-0 shrink truncate p-0 text-left text-base font-semibold';
 
-const formatDate = (date: Date) =>
-  date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: date.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : 'numeric',
-    timeZone: 'UTC',
-  });
+export default async function AccountsPage() {
+  const user = await requireUser();
+  const transactionOptions = getTransactionOptions(user.id);
+  const [accounts, cards, balances] = await Promise.all([
+    listAccounts(user.id),
+    listCards(user.id),
+    getBalances(user.id),
+  ]);
 
-export default function AccountsPage() {
   const mainCurrency = balances.netWorth.some(({ currency }) => currency === DEFAULT_CURRENCY)
     ? DEFAULT_CURRENCY
     : (balances.netWorth[0]?.currency ?? DEFAULT_CURRENCY);
 
-  const inAccounts = new Map<string, number>();
-  for (const { currency, balance } of balances.accounts)
-    inAccounts.set(currency, (inAccounts.get(currency) ?? 0) + balance);
-  const owed = new Map<string, number>();
-  for (const card of balances.cards) owed.set(card.currency, (owed.get(card.currency) ?? 0) + card.owed);
-  const netWorth = new Map(balances.netWorth.map(({ currency, amount }) => [currency, amount]));
+  const inAccounts = totalByCurrency(balances.accounts.map(({ currency, balance }) => ({ currency, amount: balance })));
+  const owed = totalByCurrency(balances.cards.map(({ currency, owed }) => ({ currency, amount: owed })));
 
   const balanceById = new Map(balances.accounts.map(({ id, balance }) => [id, balance]));
   const owedById = new Map(balances.cards.map((card) => [card.id, card.owed]));
 
-  const otherCurrencies = (totals: Map<string, number>) =>
-    [...totals]
-      .filter(([currency]) => currency !== mainCurrency)
-      .map(([currency, amount]) => (
+  const inMainCurrency = (totals: typeof balances.netWorth) =>
+    totals.find(({ currency }) => currency === mainCurrency)?.amount ?? 0;
+  const otherCurrencies = (totals: typeof balances.netWorth) =>
+    totals
+      .filter(({ currency }) => currency !== mainCurrency)
+      .map(({ currency, amount }) => (
         <span key={currency}>
           plus <Money amount={amount} currency={currency} /> in {currency}
         </span>
@@ -54,7 +59,7 @@ export default function AccountsPage() {
     parts.length > 0 ? <div className="flex flex-wrap gap-x-2">{parts}</div> : undefined;
 
   const creditCardCount = balances.cards.length;
-  const totalOwed = owed.get(mainCurrency) ?? 0;
+  const totalOwed = inMainCurrency(owed);
 
   return (
     <>
@@ -63,10 +68,17 @@ export default function AccountsPage() {
         description="Where your money sits, and what you owe on cards"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled>
-              <ArrowLeftRight aria-hidden />
-              Move money
-            </Button>
+            <TransactionDialog
+              options={transactionOptions}
+              title="Move money"
+              start={{ type: 'TRANSFER', description: 'Transfer' }}
+              trigger={
+                <Button variant="outline">
+                  <ArrowLeftRight aria-hidden />
+                  Move money
+                </Button>
+              }
+            />
             <CardDialog
               accounts={accounts}
               trigger={
@@ -88,14 +100,10 @@ export default function AccountsPage() {
         }
       />
 
-      <p className="text-muted-foreground -mt-2 mb-6 text-sm">
-        Sample data. Accounts and cards you add are saved, but don&apos;t show here yet.
-      </p>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="In accounts"
-          value={<Money amount={inAccounts.get(mainCurrency) ?? 0} currency={mainCurrency} />}
+          value={<Money amount={inMainCurrency(inAccounts)} currency={mainCurrency} />}
           subline={subline(otherCurrencies(inAccounts))}
         />
         <StatCard
@@ -107,17 +115,17 @@ export default function AccountsPage() {
           }
           subline={subline([
             <span key="count">{`${creditCardCount} credit ${creditCardCount === 1 ? 'card' : 'cards'}`}</span>,
-            ...otherCurrencies(new Map([...owed].filter(([, amount]) => amount !== 0))),
+            ...otherCurrencies(owed.filter(({ amount }) => amount !== 0)),
           ])}
         />
         <StatCard
           label="Net worth"
           value={
             <span className="text-primary">
-              <Money amount={netWorth.get(mainCurrency) ?? 0} currency={mainCurrency} />
+              <Money amount={inMainCurrency(balances.netWorth)} currency={mainCurrency} />
             </span>
           }
-          subline={subline(otherCurrencies(netWorth))}
+          subline={subline(otherCurrencies(balances.netWorth))}
         />
       </div>
 
@@ -134,7 +142,13 @@ export default function AccountsPage() {
           {accounts.map((account) => {
             const balance = balanceById.get(account.id) ?? 0;
             const drawing = cards.filter((card) => card.account?.id === account.id).map(({ name }) => name);
-            const updated = account.lastActivity ? `updated ${formatDate(account.lastActivity)}` : 'No activity yet';
+            const updated = account.lastActivity ? (
+              <>
+                updated <FormattedDate date={account.lastActivity} variant="short" />
+              </>
+            ) : (
+              'No activity yet'
+            );
 
             return (
               <Card key={account.id} className={tile}>
@@ -142,9 +156,9 @@ export default function AccountsPage() {
                   <AccountDialog
                     account={account}
                     trigger={
-                      <button type="button" className={tileName} aria-label={`Edit ${account.name}`}>
+                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${account.name}`}>
                         {account.name}
-                      </button>
+                      </Button>
                     }
                   />
                   <Badge variant="secondary">{account.currency}</Badge>
@@ -153,9 +167,9 @@ export default function AccountsPage() {
                   <Money amount={balance} currency={account.currency} />
                 </div>
                 <p className="text-muted-foreground text-xs">
-                  {drawing.length > 0
-                    ? `${drawing.join(', ')} ${drawing.length === 1 ? 'draws' : 'draw'} from this · ${updated}`
-                    : updated}
+                  {drawing.length > 0 &&
+                    `${drawing.join(', ')} ${drawing.length === 1 ? 'draws' : 'draw'} from this · `}
+                  {updated}
                 </p>
                 <div className="mt-auto flex flex-wrap gap-1 border-t pt-3">
                   <Button asChild variant="ghost" size="sm">
@@ -164,10 +178,23 @@ export default function AccountsPage() {
                       Activity
                     </Link>
                   </Button>
-                  <Button variant="ghost" size="sm" disabled>
-                    <SlidersHorizontal aria-hidden />
-                    Fix balance
-                  </Button>
+                  <TransactionDialog
+                    options={transactionOptions}
+                    title={`Fix balance of ${account.name}`}
+                    start={{
+                      type: 'ADJUSTMENT',
+                      description: 'Balance fix',
+                      accountId: account.id,
+                      currency: account.currency,
+                      balance,
+                    }}
+                    trigger={
+                      <Button variant="ghost" size="sm">
+                        <SlidersHorizontal aria-hidden />
+                        Fix balance
+                      </Button>
+                    }
+                  />
                 </div>
               </Card>
             );
@@ -195,9 +222,9 @@ export default function AccountsPage() {
                     accounts={accounts}
                     card={card}
                     trigger={
-                      <button type="button" className={tileName} aria-label={`Edit ${card.name}`}>
+                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${card.name}`}>
                         {card.name}
-                      </button>
+                      </Button>
                     }
                   />
                   <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>
@@ -209,7 +236,14 @@ export default function AccountsPage() {
                       {cardOwed < 0 ? 'in credit' : 'owed'}
                     </div>
                     <p className="text-muted-foreground text-xs">
-                      {`${card.currency} · ${card.lastActivity ? `updated ${formatDate(card.lastActivity)}` : 'No activity yet'}`}
+                      {card.currency} ·{' '}
+                      {card.lastActivity ? (
+                        <>
+                          updated <FormattedDate date={card.lastActivity} variant="short" />
+                        </>
+                      ) : (
+                        'No activity yet'
+                      )}
                     </p>
                   </>
                 ) : (
@@ -230,10 +264,23 @@ export default function AccountsPage() {
                     </Link>
                   </Button>
                   {card.type === 'CREDIT' ? (
-                    <Button variant="ghost" size="sm" disabled>
-                      <ArrowRight aria-hidden />
-                      Pay off
-                    </Button>
+                    <TransactionDialog
+                      options={transactionOptions}
+                      title="Pay off card"
+                      start={{
+                        type: 'TRANSFER',
+                        description: 'Card payment',
+                        cardId: card.id,
+                        currency: card.currency,
+                        ...(cardOwed > 0 && { amount: cardOwed }),
+                      }}
+                      trigger={
+                        <Button variant="ghost" size="sm">
+                          <ArrowRight aria-hidden />
+                          Pay off
+                        </Button>
+                      }
+                    />
                   ) : (
                     <CardDialog
                       accounts={accounts}

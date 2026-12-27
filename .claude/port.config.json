@@ -4,6 +4,7 @@
   "tracker": "github",
   "repo": "b-at-neu/vaultx",
   "branches": { "integration": "dev", "production": "main" },
+  "docs": { "engineering": "docs/ENGINEERING.md" },
   "commands": {
     "bootstrap": ["npm i"],
     "checks": [

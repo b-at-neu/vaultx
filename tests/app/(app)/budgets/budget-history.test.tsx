@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { BudgetHistory } from '@/app/(app)/budgets/budget-history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { Dialog } from '@/components/ui/dialog';
+
+vi.mock('@/prisma/services/budget', () => ({}));
 
 const render = (limit: number, cycles: { status: 'frozen' | 'current' | 'override' | 'default'; spent: number }[]) =>
   renderToStaticMarkup(
@@ -42,6 +44,18 @@ it('shows the state of each cycle and leaves untouched future cycles blank', () 
     expect(html).toContain(text);
   expect(html.match(/—/g)).toHaveLength(2);
   expect(html).not.toContain('>0%<');
+});
+
+it('lets only current and future cycles be changed', () => {
+  const html = render(10000, [
+    { status: 'frozen', spent: 8400 },
+    { status: 'current', spent: 9200 },
+    { status: 'override', spent: 0 },
+    { status: 'default', spent: 0 },
+  ]);
+
+  expect(html.match(/>Set limit</g)).toHaveLength(3);
+  expect(html).toContain('Change default');
 });
 
 it('shows no percentage for a limit of 0', () => {

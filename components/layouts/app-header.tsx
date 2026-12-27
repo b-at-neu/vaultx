@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   PiggyBank,
+  Plus,
   Repeat,
   Settings,
   Store,
@@ -130,7 +131,15 @@ export function AppHeader({
 
         <div className="flex-1" />
 
-        <TransactionDialog options={transactionOptions} />
+        <TransactionDialog
+          options={transactionOptions}
+          trigger={
+            <Button size="sm" aria-label="New transaction">
+              <Plus />
+              <span className="hidden sm:inline">New transaction</span>
+            </Button>
+          }
+        />
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>

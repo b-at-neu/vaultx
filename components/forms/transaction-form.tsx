@@ -12,8 +12,9 @@ import { createRecurringPayment } from '@/prisma/services/recurring-payment';
 import { createTransaction } from '@/prisma/services/transaction';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, isSplitEvenly, splitEvenly } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, isSplitEvenly, splitEvenly } from '@/lib/money';
 import { toastResult } from '@/lib/toast';
+import { cn } from '@/lib/utils';
 import {
   type RecurringPaymentInput,
   type TransactionFormInput,
@@ -50,20 +51,36 @@ const typeLabels = {
 
 const smallAmount = 'h-9 text-base font-normal md:text-sm';
 
+const monthly = { interval: 1, unit: 'MONTH', endDate: null } as const;
+
 const digitsOf = (currency: string) => currencies.find(({ code }) => code === currency)!.digits;
 
 /** Transfers and adjustments move money between your own cards and accounts, with no payer or splits. */
 const isMove = (type: TransactionInput['type']) => type === 'TRANSFER' || type === 'ADJUSTMENT';
 
-export function TransactionForm({ options, onClose }: { options: TransactionOptions; onClose: () => void }) {
+export function TransactionForm({
+  options,
+  onClose,
+  repeating = false,
+  start,
+}: {
+  options: TransactionOptions;
+  onClose: () => void;
+  repeating?: boolean;
+  start?: Partial<TransactionInput> & { balance?: number };
+}) {
+  // With a `balance`, the amount field holds the correct balance and the adjustment is the difference.
+  const { balance, ...initial } = start ?? {};
   const { selfId, people, cards, accounts, categories, vendors } = options;
   const creditCards = cards.filter((card) => card.type === 'CREDIT');
 
   // The optional extras are on a second page, so that neither page needs to scroll.
-  const [more, setMore] = useState(false);
-  const [section, setSection] = useState('');
+  const [more, setMore] = useState(repeating);
+  const [section, setSection] = useState(repeating ? 'repeats' : '');
   const [vendorPicked, setVendorPicked] = useState(false);
-  const [lower, setLower] = useState(false);
+  // Takes money off the balance, or with a correct balance, means it is overdrawn.
+  const [lower, setLower] = useState((balance ?? 0) < 0);
+  const difference = (entered: number) => (lower ? -entered : entered) - balance!;
 
   const destinationCurrency = ({ toAccountId, cardId }: TransactionInput) =>
     [...accounts, ...creditCards].find(({ id }) => id === (toAccountId ?? cardId))?.currency;
@@ -83,6 +100,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
           repeats: type === 'ADJUSTMENT' ? null : repeats,
           transaction: {
             ...transaction,
+            ...(balance !== undefined && { amount: difference(transaction.amount) }),
             ...(isMove(type) && { splits: [] }),
             ...(type !== 'EXPENSE' && type !== 'REFUND' && { merchantAmount: null, merchantCurrency: null }),
             toAmount: converts(transaction) ? (transaction.toAmount ?? NaN) : null,
@@ -109,9 +127,10 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
         merchantAmount: null,
         merchantCurrency: null,
         splits: [{ personId: selfId, amount: NaN, description: null, categoryIds: [] }],
+        ...initial,
       },
-      paidWithChosen: false,
-      repeats: null,
+      paidWithChosen: !!start,
+      repeats: repeating ? monthly : null,
     },
   });
   const [transaction, paidWithChosen, repeats] = useWatch({
@@ -176,9 +195,21 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
   };
 
   const changeFrom = (id: string) => {
+    const from = accounts.find((account) => account.id === id)!.currency;
     set('transaction.accountId', id);
     if (id === toAccountId) set('transaction.toAccountId', null);
-    changeCurrency(accounts.find((account) => account.id === id)!.currency);
+    changeCurrency(from);
+
+    // Paying a card keeps the amount that reaches it, whichever currency it is paid from.
+    const card = creditCards.find((card) => card.id === cardId);
+    if (!card) return;
+    if (currency === card.currency && from !== card.currency) {
+      set('transaction.toAmount', amount);
+      changeAmount(NaN);
+    } else if (currency !== card.currency && from === card.currency) {
+      if (transaction.toAmount) changeAmount(transaction.toAmount);
+      set('transaction.toAmount', null);
+    }
   };
 
   const changeDestination = (id: string) => {
@@ -212,7 +243,11 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
     async ({ transaction, repeats }) => {
       const result = await createTransaction({
         ...transaction,
-        amount: transaction.type === 'ADJUSTMENT' && lower ? -transaction.amount : transaction.amount,
+        // A correct balance has already become a signed difference.
+        amount:
+          transaction.type === 'ADJUSTMENT' && lower && balance === undefined
+            ? -transaction.amount
+            : transaction.amount,
       });
       if (!toastResult(result, { success: 'Transaction saved' })) return;
 
@@ -254,31 +289,60 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
     />
   );
 
+  const directionField = (
+    <div className={cn('grid gap-2', balance === undefined ? 'sm:col-span-2' : 'col-span-full')}>
+      <Label>Direction</Label>
+      <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
+        {[false, true].map((option) => (
+          <Button
+            key={String(option)}
+            type="button"
+            variant={lower === option ? 'default' : 'outline'}
+            aria-pressed={lower === option}
+            className="h-auto min-h-9 whitespace-normal"
+            onClick={() => setLower(option)}
+          >
+            {balance !== undefined
+              ? option
+                ? 'Overdrawn'
+                : 'Money in it'
+              : cardId
+                ? `${option ? 'Raise' : 'Lower'} what you owe`
+                : `${option ? 'Lower' : 'Raise'} the balance`}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <Form {...form}>
       {/* One grid for every field, so the columns line up row by row. */}
       <form onSubmit={submit} noValidate className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-3">
         {!more && (
           <>
-            <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  variant={type === option ? 'default' : 'outline'}
-                  aria-pressed={type === option}
-                  onClick={() => changeType(option)}
-                >
-                  {typeLabels[option]}
-                </Button>
-              ))}
-            </div>
+            {!start && (
+              <div role="group" aria-label="Type" className="col-span-full grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {(['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'ADJUSTMENT'] as const).map((option) => (
+                  <Button
+                    key={option}
+                    type="button"
+                    variant={type === option ? 'default' : 'outline'}
+                    aria-pressed={type === option}
+                    onClick={() => changeType(option)}
+                  >
+                    {typeLabels[option]}
+                  </Button>
+                ))}
+              </div>
+            )}
 
             <FormField
               control={form.control}
               name="transaction.amount"
               render={({ field }) => (
                 <FormItem className="col-span-full">
+                  {balance !== undefined && <FormLabel>Correct balance</FormLabel>}
                   <FormControl>
                     <AmountInput
                       ref={field.ref}
@@ -288,34 +352,23 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                       onBlur={field.onBlur}
                       currency={currency}
                       className="py-4"
+                      {...(balance !== undefined && { 'aria-label': `Correct balance in ${currency}` })}
                     />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="transaction.description"
-              render={({ field }) => (
-                <FormItem className="sm:col-span-2">
-                  <FormLabel>What was it for?</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Dinner at Nopa"
-                      {...field}
-                      onChange={(event) => {
-                        field.onChange(event);
-                        if (!vendorPicked)
-                          set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
-                      }}
-                    />
-                  </FormControl>
-                  {purchase && !vendorPicked && vendor && (
-                    <p className="text-muted-foreground flex items-center gap-1 text-sm">
-                      <Check aria-hidden className="size-4" />
-                      Vendor matched: {vendor.name}
+                  {balance !== undefined && (
+                    <p className="text-muted-foreground text-sm">
+                      {Number.isNaN(amount) ? (
+                        <>
+                          VaultX shows <Money amount={balance} currency={currency} />
+                        </>
+                      ) : difference(amount) === 0 ? (
+                        'This is already the balance'
+                      ) : (
+                        <>
+                          {difference(amount) > 0 ? 'Adds' : 'Takes off'}{' '}
+                          <Money amount={Math.abs(difference(amount))} currency={currency} />
+                        </>
+                      )}
                     </p>
                   )}
                   <FormMessage />
@@ -323,12 +376,44 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               )}
             />
 
+            {balance !== undefined && directionField}
+
+            {balance === undefined && (
+              <FormField
+                control={form.control}
+                name="transaction.description"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel>What was it for?</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Dinner at Nopa"
+                        {...field}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          if (!vendorPicked)
+                            set('transaction.vendorId', matchVendor(event.target.value, vendors)?.id ?? null);
+                        }}
+                      />
+                    </FormControl>
+                    {purchase && !vendorPicked && vendor && (
+                      <p className="text-muted-foreground flex items-center gap-1 text-sm">
+                        <Check aria-hidden className="size-4" />
+                        Vendor matched: {vendor.name}
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
               name="transaction.transactionDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel className="cursor-pointer">Date</FormLabel>
                   <FormControl>
                     <DatePicker
                       value={parseISO(field.value)}
@@ -468,6 +553,9 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                           placeholder="Choose one"
                         />
                       </FormControl>
+                      {accounts.length === 1 && !creditCards.length && (
+                        <p className="text-muted-foreground text-sm">Add another account first.</p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
@@ -475,7 +563,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               </>
             )}
 
-            {type === 'ADJUSTMENT' && (
+            {type === 'ADJUSTMENT' && balance === undefined && (
               <>
                 <FormField
                   control={form.control}
@@ -497,25 +585,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                     </FormItem>
                   )}
                 />
-                <div className="grid gap-2 sm:col-span-2">
-                  <Label>Direction</Label>
-                  <div role="group" aria-label="Direction" className="grid grid-cols-2 gap-2">
-                    {[false, true].map((option) => (
-                      <Button
-                        key={String(option)}
-                        type="button"
-                        variant={lower === option ? 'default' : 'outline'}
-                        aria-pressed={lower === option}
-                        className="h-auto min-h-9 whitespace-normal"
-                        onClick={() => setLower(option)}
-                      >
-                        {cardId
-                          ? `${option ? 'Raise' : 'Lower'} what you owe`
-                          : `${option ? 'Lower' : 'Raise'} the balance`}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+                {directionField}
               </>
             )}
 
@@ -600,14 +670,9 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
             <AccordionItem value="repeats">
               {sectionTrigger(<Repeat aria-hidden className="size-4" />, 'Repeats', repeats ? 'On' : undefined)}
               <AccordionContent className="grid items-start gap-4 sm:grid-cols-2">
-                <Label className="col-span-full justify-between">
+                <Label className="col-span-full cursor-pointer justify-between">
                   Repeat this transaction
-                  <Switch
-                    checked={!!repeats}
-                    onCheckedChange={(next) =>
-                      set('repeats', next ? { interval: 1, unit: 'MONTH', endDate: null } : null)
-                    }
-                  />
+                  <Switch checked={!!repeats} onCheckedChange={(next) => set('repeats', next ? monthly : null)} />
                 </Label>
 
                 {repeats && (
@@ -656,7 +721,7 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
                       name="repeats.endDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>End date (optional)</FormLabel>
+                          <FormLabel className="cursor-pointer">End date (optional)</FormLabel>
                           <div className="flex gap-2">
                             <FormControl>
                               <DatePicker
@@ -803,7 +868,12 @@ export function TransactionForm({ options, onClose }: { options: TransactionOpti
               Cancel
             </Button>
           </DialogClose>
-          <SubmitButton icon={Check} pendingLabel="Saving…" pending={form.formState.isSubmitting}>
+          <SubmitButton
+            icon={Check}
+            pendingLabel="Saving…"
+            pending={form.formState.isSubmitting}
+            disabled={balance !== undefined && difference(amount) === 0}
+          >
             Save
           </SubmitButton>
         </DialogFooter>

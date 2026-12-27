@@ -1,3 +1,4 @@
+import { BudgetMenu } from '@/app/(app)/budgets/budget-dialog';
 import { BudgetHistoryLink } from '@/app/(app)/budgets/budget-history-dialog';
 
 import type { listBudgets } from '@/prisma/data/budget';
@@ -12,9 +13,11 @@ import { Card } from '@/components/ui/card';
 
 export function BudgetCard({
   budget,
+  categories,
   month,
 }: {
   budget: Awaited<ReturnType<typeof listBudgets>>[number];
+  categories: { id: string; name: string }[];
   month: string;
 }) {
   const { id, name, category, period, currency, cycle } = budget;
@@ -30,13 +33,16 @@ export function BudgetCard({
             {category?.name ?? 'All spending'} · {period === 'DAY' ? 'daily' : `${period.toLowerCase()}ly`} · {currency}
           </p>
         </div>
-        {
+        <div className="flex items-center gap-1">
           {
-            'on-track': <Badge className="bg-success-muted text-success">On track</Badge>,
-            close: <Badge className="bg-warning-muted text-warning">Close</Badge>,
-            over: <Badge className="bg-destructive-muted text-destructive">Over</Badge>,
-          }[health]
-        }
+            {
+              'on-track': <Badge className="bg-success-muted text-success">On track</Badge>,
+              close: <Badge className="bg-warning-muted text-warning">Close</Badge>,
+              over: <Badge className="bg-destructive-muted text-destructive">Over</Badge>,
+            }[health]
+          }
+          <BudgetMenu budget={budget} categories={categories} />
+        </div>
       </div>
       <p className="text-muted-foreground text-sm">
         <span className={cn('text-2xl font-semibold', health === 'over' ? 'text-destructive' : 'text-foreground')}>

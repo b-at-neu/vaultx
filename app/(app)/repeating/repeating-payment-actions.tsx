@@ -159,7 +159,7 @@ function RepeatingPaymentForm({ schedule, name, onClose }: { schedule: Schedule;
           name="endDate"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>End date (optional)</FormLabel>
+              <FormLabel className="cursor-pointer">End date (optional)</FormLabel>
               <div className="flex gap-2">
                 <FormControl>
                   <DatePicker

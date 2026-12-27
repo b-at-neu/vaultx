@@ -20,7 +20,8 @@ import {
 import { Button } from '@/components/ui/button';
 
 type Props<T> = {
-  trigger: React.ReactNode;
+  trigger?: React.ReactNode;
+  onCloseAutoFocus?: React.ComponentProps<typeof AlertDialogContent>['onCloseAutoFocus'];
   title: string;
   description?: React.ReactNode;
   onConfirm: () => Promise<T | ErrorType>;
@@ -34,7 +35,8 @@ type Props<T> = {
 
 /**
  * Shared confirm dialog for destructive actions.
- * @param trigger - element that opens the dialog
+ * @param trigger - optional element that opens the dialog; leave out when `open` is controlled elsewhere
+ * @param onCloseAutoFocus - optional handler for where focus goes on close
  * @param title - dialog heading
  * @param description - optional body copy
  * @param onConfirm - async action; receives error toast on ErrorType, closes on success
@@ -50,6 +52,7 @@ type Props<T> = {
  */
 export function ConfirmDialog<T>({
   trigger,
+  onCloseAutoFocus,
   title,
   description,
   onConfirm,
@@ -86,8 +89,8 @@ export function ConfirmDialog<T>({
         if (!pending) setOpen(val);
       }}
     >
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent>
+      {trigger ? <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger> : null}
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}

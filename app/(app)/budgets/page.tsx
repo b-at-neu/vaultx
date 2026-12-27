@@ -1,9 +1,11 @@
 import { BudgetCard } from '@/app/(app)/budgets/budget-card';
+import { NewBudgetButton } from '@/app/(app)/budgets/budget-dialog';
 import { BudgetHistory } from '@/app/(app)/budgets/budget-history';
 import { BudgetHistoryDialog } from '@/app/(app)/budgets/budget-history-dialog';
 import { PiggyBank } from 'lucide-react';
 
 import { getBudgetHistory, listBudgets } from '@/prisma/data/budget';
+import { listCategories } from '@/prisma/data/category';
 import { requireUser } from '@/prisma/data/session';
 
 import { Money } from '@/lib/money';
@@ -26,10 +28,11 @@ export default async function BudgetsPage({
   const month = monthSchema.safeParse(params.month).data ?? currentMonth;
   const budgetId = typeof params.budget === 'string' ? params.budget : undefined;
   const user = await requireUser();
-  const [budgets, history] = await Promise.all([
+  const [budgets, history, categories] = await Promise.all([
     // The day decides which week a weekly budget shows.
     listBudgets(user.id, month === currentMonth ? today : `${month}-01`),
     budgetId ? getBudgetHistory(user.id, budgetId) : null,
+    listCategories(user.id).then((categories) => categories.map(({ id, name }) => ({ id, name }))),
   ]);
 
   const totals = new Map<string, { limit: number; spent: number }>();
@@ -44,7 +47,12 @@ export default async function BudgetsPage({
       <PageHeader
         title="Budgets"
         description="Your share of spending against each limit. Click a budget to see its history."
-        actions={<MonthSwitcher month={month} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthSwitcher month={month} />
+            <NewBudgetButton categories={categories} />
+          </div>
+        }
       />
       {totals.size > 0 && (
         <div className="mb-4 grid gap-4 sm:grid-cols-3">
@@ -78,7 +86,7 @@ export default async function BudgetsPage({
       {budgets.length ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {budgets.map((budget) => (
-            <BudgetCard key={budget.id} budget={budget} month={month} />
+            <BudgetCard key={budget.id} budget={budget} categories={categories} month={month} />
           ))}
         </div>
       ) : (
@@ -86,6 +94,7 @@ export default async function BudgetsPage({
           icon={PiggyBank}
           title="No budgets yet"
           description="Set a limit for a category or for all your spending, and it will show up here."
+          action={<NewBudgetButton categories={categories} />}
         />
       )}
       {history && (
