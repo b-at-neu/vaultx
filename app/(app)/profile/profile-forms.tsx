@@ -57,7 +57,7 @@ export function ProfileNameForm({ name }: { name: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} noValidate>
         <FormField
           control={form.control}
           name="name"
@@ -103,7 +103,7 @@ export function ProfileEmailForm({ email }: { email: string }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} noValidate>
         <FormField
           control={form.control}
           name="email"
