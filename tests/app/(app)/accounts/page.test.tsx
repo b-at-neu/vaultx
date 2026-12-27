@@ -107,6 +107,16 @@ describe('AccountsPage', () => {
     expect(page).toContain('Net worth $0.00');
   });
 
+  it('has one primary action, with data and without', async () => {
+    const primary = async () => (await render()).split('data-variant="default"').length - 1;
+    expect(await primary()).toBe(1);
+
+    listAccounts.mockResolvedValue([]);
+    listCards.mockResolvedValue([]);
+    getBalances.mockResolvedValue({ accounts: [], cards: [], netWorth: [] });
+    expect(await primary()).toBe(1);
+  });
+
   it('asks for an account on a debit card without one', async () => {
     listCards.mockResolvedValue([
       { id: 'c3', name: 'Old Debit', type: 'DEBIT', currency: 'USD', account: null, lastActivity: null },

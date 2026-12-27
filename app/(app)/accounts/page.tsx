@@ -23,7 +23,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 const tileGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
-const tile = 'gap-3 px-5 py-4';
 
 export default async function AccountsPage() {
   const user = await requireUser();
@@ -66,7 +65,7 @@ export default async function AccountsPage() {
         title="Accounts and cards"
         description="Where your money sits, and what you owe on cards"
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             <TransactionDialog
               options={transactionOptions}
               title="Move money"
@@ -82,7 +81,7 @@ export default async function AccountsPage() {
               accounts={accounts}
               trigger={
                 <Button variant="outline">
-                  <CreditCard aria-hidden />
+                  <Plus aria-hidden />
                   Add card
                 </Button>
               }
@@ -95,7 +94,7 @@ export default async function AccountsPage() {
                 </Button>
               }
             />
-          </div>
+          </>
         }
       />
 
@@ -128,188 +127,192 @@ export default async function AccountsPage() {
         />
       </div>
 
-      <h2 className="mt-8 mb-3 font-semibold">Accounts</h2>
-      {accounts.length === 0 ? (
-        <EmptyState
-          icon={Landmark}
-          title="No accounts yet"
-          description="Add the places your money sits, such as checking or savings."
-          action={
-            <AccountDialog
-              trigger={
-                <Button>
-                  <Plus aria-hidden />
-                  Add account
-                </Button>
-              }
-            />
-          }
-        />
-      ) : (
-        <div className={tileGrid}>
-          {accounts.map((account) => {
-            const balance = balanceById.get(account.id) ?? 0;
-            const drawing = cards.filter((card) => card.account?.id === account.id).map(({ name }) => name);
-            const updated = account.lastActivity ? (
-              <>
-                updated <FormattedDate date={account.lastActivity} variant="short" />
-              </>
-            ) : (
-              'No activity yet'
-            );
-
-            return (
-              <Card key={account.id} className={tile}>
-                <div className="flex items-center gap-2">
-                  <h3 className="min-w-0 flex-1 truncate font-semibold">{account.name}</h3>
-                  <Badge variant="secondary">{account.currency}</Badge>
-                  <AccountDialog
-                    account={account}
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${account.name}`}>
-                        <Pencil aria-hidden />
-                      </Button>
-                    }
-                  />
-                </div>
-                <div className={cn('text-2xl font-semibold', balance < 0 && 'text-destructive')}>
-                  <Money amount={balance} currency={account.currency} />
-                </div>
-                <p className="text-muted-foreground text-xs">
-                  {drawing.length > 0 &&
-                    `${drawing.join(', ')} ${drawing.length === 1 ? 'draws' : 'draw'} from this · `}
-                  {updated}
-                </p>
-                <div className="mt-auto flex flex-wrap gap-1 border-t pt-3">
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/transactions?month=all&account=${account.id}`}>
-                      <List aria-hidden />
-                      Activity
-                    </Link>
+      <section className="grid gap-3">
+        <h2 className="font-semibold">Accounts</h2>
+        {accounts.length === 0 ? (
+          <EmptyState
+            icon={Landmark}
+            title="No accounts yet"
+            description="Add the places your money sits, such as checking or savings."
+            action={
+              <AccountDialog
+                trigger={
+                  <Button variant="outline">
+                    <Plus aria-hidden />
+                    Add account
                   </Button>
-                  <TransactionDialog
-                    options={transactionOptions}
-                    title={`Fix balance of ${account.name}`}
-                    start={{
-                      type: 'ADJUSTMENT',
-                      description: 'Balance fix',
-                      accountId: account.id,
-                      currency: account.currency,
-                      balance,
-                    }}
-                    trigger={
-                      <Button variant="ghost" size="sm">
-                        <SlidersHorizontal aria-hidden />
-                        Fix balance
-                      </Button>
-                    }
-                  />
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                }
+              />
+            }
+          />
+        ) : (
+          <div className={tileGrid}>
+            {accounts.map((account) => {
+              const balance = balanceById.get(account.id) ?? 0;
+              const drawing = cards.filter((card) => card.account?.id === account.id).map(({ name }) => name);
+              const updated = account.lastActivity ? (
+                <>
+                  updated <FormattedDate date={account.lastActivity} variant="short" />
+                </>
+              ) : (
+                'No activity yet'
+              );
 
-      <h2 className="mt-8 mb-3 font-semibold">Cards</h2>
-      {cards.length === 0 ? (
-        <EmptyState
-          icon={CreditCard}
-          title="No cards yet"
-          description="Add the credit and debit cards you pay with."
-          action={
-            <CardDialog
-              accounts={accounts}
-              trigger={
-                <Button>
-                  <Plus aria-hidden />
-                  Add card
-                </Button>
-              }
-            />
-          }
-        />
-      ) : (
-        <div className={tileGrid}>
-          {cards.map((card) => {
-            const cardOwed = owedById.get(card.id) ?? 0;
-
-            return (
-              <Card key={card.id} className={tile}>
-                <div className="flex items-center gap-2">
-                  <h3 className="min-w-0 flex-1 truncate font-semibold">{card.name}</h3>
-                  <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>
-                  <CardDialog
-                    accounts={accounts}
-                    card={card}
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${card.name}`}>
-                        <Pencil aria-hidden />
-                      </Button>
-                    }
-                  />
-                </div>
-                {card.type === 'CREDIT' ? (
-                  <>
-                    <div className={cn('text-2xl font-semibold', cardOwed > 0 && 'text-destructive')}>
-                      <Money amount={Math.abs(cardOwed)} currency={card.currency} />{' '}
-                      {cardOwed < 0 ? 'in credit' : 'owed'}
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      {card.currency} ·{' '}
-                      {card.lastActivity ? (
-                        <>
-                          updated <FormattedDate date={card.lastActivity} variant="short" />
-                        </>
-                      ) : (
-                        'No activity yet'
-                      )}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-muted-foreground text-2xl font-semibold">
-                      {card.account ? `Uses ${card.account.name}` : 'No account linked'}
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      {`${card.currency} · ${card.account ? `purchases come out of ${card.account.name}` : 'edit this card to choose an account'}`}
-                    </p>
-                  </>
-                )}
-                <div className="mt-auto flex flex-wrap gap-1 border-t pt-3">
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/transactions?month=all&account=${card.id}`}>
-                      <List aria-hidden />
-                      Activity
-                    </Link>
-                  </Button>
-                  {card.type === 'CREDIT' && (
-                    <TransactionDialog
-                      options={transactionOptions}
-                      title="Pay off card"
-                      start={{
-                        type: 'TRANSFER',
-                        description: 'Card payment',
-                        cardId: card.id,
-                        currency: card.currency,
-                        ...(cardOwed > 0 && { amount: cardOwed }),
-                      }}
+              return (
+                <Card key={account.id}>
+                  <div className="flex items-center gap-2">
+                    <h3 className="min-w-0 flex-1 truncate font-semibold">{account.name}</h3>
+                    <Badge variant="secondary">{account.currency}</Badge>
+                    <AccountDialog
+                      account={account}
                       trigger={
-                        <Button variant="ghost" size="sm">
-                          <ArrowRight aria-hidden />
-                          Pay off
+                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${account.name}`}>
+                          <Pencil aria-hidden />
                         </Button>
                       }
                     />
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                  </div>
+                  <div className={cn('text-2xl font-semibold', balance < 0 && 'text-destructive')}>
+                    <Money amount={balance} currency={account.currency} />
+                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    {drawing.length > 0 &&
+                      `${drawing.join(', ')} ${drawing.length === 1 ? 'draws' : 'draw'} from this · `}
+                    {updated}
+                  </p>
+                  <div className="mt-auto flex flex-wrap gap-1 border-t pt-3">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/transactions?month=all&account=${account.id}`}>
+                        <List aria-hidden />
+                        Activity
+                      </Link>
+                    </Button>
+                    <TransactionDialog
+                      options={transactionOptions}
+                      title={`Fix balance of ${account.name}`}
+                      start={{
+                        type: 'ADJUSTMENT',
+                        description: 'Balance fix',
+                        accountId: account.id,
+                        currency: account.currency,
+                        balance,
+                      }}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          <SlidersHorizontal aria-hidden />
+                          Fix balance
+                        </Button>
+                      }
+                    />
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-      <p className="text-muted-foreground mt-6 text-sm">
+      <section className="grid gap-3">
+        <h2 className="font-semibold">Cards</h2>
+        {cards.length === 0 ? (
+          <EmptyState
+            icon={CreditCard}
+            title="No cards yet"
+            description="Add the credit and debit cards you pay with."
+            action={
+              <CardDialog
+                accounts={accounts}
+                trigger={
+                  <Button variant="outline">
+                    <Plus aria-hidden />
+                    Add card
+                  </Button>
+                }
+              />
+            }
+          />
+        ) : (
+          <div className={tileGrid}>
+            {cards.map((card) => {
+              const cardOwed = owedById.get(card.id) ?? 0;
+
+              return (
+                <Card key={card.id}>
+                  <div className="flex items-center gap-2">
+                    <h3 className="min-w-0 flex-1 truncate font-semibold">{card.name}</h3>
+                    <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>
+                    <CardDialog
+                      accounts={accounts}
+                      card={card}
+                      trigger={
+                        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${card.name}`}>
+                          <Pencil aria-hidden />
+                        </Button>
+                      }
+                    />
+                  </div>
+                  {card.type === 'CREDIT' ? (
+                    <>
+                      <div className={cn('text-2xl font-semibold', cardOwed > 0 && 'text-destructive')}>
+                        <Money amount={Math.abs(cardOwed)} currency={card.currency} />{' '}
+                        {cardOwed < 0 ? 'in credit' : 'owed'}
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {card.currency} ·{' '}
+                        {card.lastActivity ? (
+                          <>
+                            updated <FormattedDate date={card.lastActivity} variant="short" />
+                          </>
+                        ) : (
+                          'No activity yet'
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-muted-foreground text-2xl font-semibold">
+                        {card.account ? `Uses ${card.account.name}` : 'No account linked'}
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {`${card.currency} · ${card.account ? `purchases come out of ${card.account.name}` : 'edit this card to choose an account'}`}
+                      </p>
+                    </>
+                  )}
+                  <div className="mt-auto flex flex-wrap gap-1 border-t pt-3">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/transactions?month=all&account=${card.id}`}>
+                        <List aria-hidden />
+                        Activity
+                      </Link>
+                    </Button>
+                    {card.type === 'CREDIT' && (
+                      <TransactionDialog
+                        options={transactionOptions}
+                        title="Pay off card"
+                        start={{
+                          type: 'TRANSFER',
+                          description: 'Card payment',
+                          cardId: card.id,
+                          currency: card.currency,
+                          ...(cardOwed > 0 && { amount: cardOwed }),
+                        }}
+                        trigger={
+                          <Button variant="outline" size="sm">
+                            <ArrowRight aria-hidden />
+                            Pay off
+                          </Button>
+                        }
+                      />
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <p className="text-muted-foreground text-sm">
         “Fix balance” adds an adjustment with a note, for a starting balance, a missed fee or cash you took out.
       </p>
     </>

@@ -43,11 +43,11 @@ export default async function BudgetsPage({
     totals.set(currency, { limit: limit + cycle.limit, spent: spent + cycle.spent });
   }
 
-  const addButton = (
+  const addButton = (variant?: 'outline') => (
     <BudgetDialog
       categories={categories}
       trigger={
-        <Button>
+        <Button variant={variant}>
           <Plus aria-hidden />
           Add budget
         </Button>
@@ -61,14 +61,14 @@ export default async function BudgetsPage({
         title="Budgets"
         description="Your share of spending against each limit. Click a budget to see its history."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <MonthSwitcher month={month} />
-            {addButton}
-          </div>
+            {addButton()}
+          </>
         }
       />
       {totals.size > 0 && (
-        <div className="mb-4 grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           <StatCard
             label={month === currentMonth ? 'Budgeted this month' : 'Budgeted'}
             value={[...totals].map(([currency, { limit }]) => (
@@ -107,7 +107,7 @@ export default async function BudgetsPage({
           icon={PiggyBank}
           title="No budgets yet"
           description="Set a limit for a category or for all your spending, and it will show up here."
-          action={addButton}
+          action={addButton('outline')}
         />
       )}
       {history && (
