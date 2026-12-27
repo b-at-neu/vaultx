@@ -1,13 +1,16 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 
 import { z } from 'zod';
 
 import { requireUserDb } from '@/prisma/data/session';
+import type { Budget, BudgetHistory } from '@/prisma/generated/client';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
 import { getCycleStart } from '@/lib/budgets';
+import { checkCronAuthorization } from '@/lib/cron';
 import { db, dbAs } from '@/lib/db';
 import { type BudgetInput, budgetSchema } from '@/lib/validations';
 
@@ -15,9 +18,9 @@ import { type BudgetInput, budgetSchema } from '@/lib/validations';
  * Creates a budget for the signed-in user and saves the limit of the current cycle.
  *
  * @param input - Untrusted budget payload; `amount` is in minor units.
- * @returns The new budget's id, or an `ErrorType` for expected failures.
+ * @returns The new budget, or an `ErrorType` for expected failures.
  */
-export async function createBudget(input: Omit<BudgetInput, 'date'>): Promise<{ id: string } | ErrorType> {
+export async function createBudget(input: Omit<BudgetInput, 'date'>): Promise<Budget | ErrorType> {
   const { user, db } = await requireUserDb();
   const parsed = parseInput(budgetSchema.omit({ date: true }), input);
   if (isErrorType(parsed)) return parsed;
@@ -37,19 +40,19 @@ export async function createBudget(input: Omit<BudgetInput, 'date'>): Promise<{ 
       userId: user.id,
       history: { create: { cycleStart: getCycleStart(period, new Date()), amount, ...audit } },
     },
-    select: { id: true },
   });
   revalidatePath('/', 'layout');
-  return { id: budget.id };
+  return budget;
 }
 
 /**
- * Saves the limit of a budget's current cycle, unless that cycle already has one.
+ * Saves the limit of a budget's current cycle, unless that cycle already has one. Only the daily job may call it.
  *
  * @param id - The budget id.
  * @returns The current cycle's history row.
  */
 export async function createBudgetCycle(id: string) {
+  if (!checkCronAuthorization(await headers())) throw new Error('Unauthorized');
   z.uuid().parse(id);
   const budget = await db.budget.findFirstOrThrow({ where: { id } });
   const cycleStart = getCycleStart(budget.period, new Date());
@@ -68,12 +71,12 @@ export async function createBudgetCycle(id: string) {
  *
  * @param id - The budget id to update.
  * @param input - Untrusted name, category and default limit in minor units.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The updated budget, or an `ErrorType` for expected failures.
  */
 export async function updateBudget(
   id: string,
   input: Pick<BudgetInput, 'name' | 'categoryId' | 'amount'>,
-): Promise<ErrorType | void> {
+): Promise<Budget | ErrorType> {
   const { user, db } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That budget could not be found.' };
 
@@ -91,23 +94,27 @@ export async function updateBudget(
   )
     return { error: 'That category could not be found.' };
 
-  await db.budget.update({ where: { id }, data: { ...parsed, updatedById: user.id } });
+  const budget = await db.budget.update({ where: { id }, data: { ...parsed, updatedById: user.id } });
   revalidatePath('/', 'layout');
+  return budget;
 }
 
 /**
  * Soft-deletes a budget owned by the signed-in user.
  *
  * @param id - The budget id to delete.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The deleted budget, or an `ErrorType` for expected failures.
  */
-export async function deleteBudget(id: string): Promise<ErrorType | void> {
+export async function deleteBudget(id: string): Promise<Budget | ErrorType> {
   const { user, db } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That budget could not be found.' };
 
-  const { count } = await db.budget.deleteMany({ where: { id, userId: user.id } });
-  if (count === 0) return { error: 'That budget could not be found.' };
+  const existing = await db.budget.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+  if (!existing) return { error: 'That budget could not be found.' };
+
+  const budget = await db.budget.delete({ where: { id } });
   revalidatePath('/', 'layout');
+  return budget;
 }
 
 /**
@@ -115,12 +122,12 @@ export async function deleteBudget(id: string): Promise<ErrorType | void> {
  *
  * @param id - The budget id.
  * @param input - Untrusted day within the cycle (YYYY-MM-DD) and limit in minor units.
- * @returns Nothing on success, or an `ErrorType` for expected failures.
+ * @returns The cycle's history row, or an `ErrorType` for expected failures.
  */
 export async function setBudgetLimit(
   id: string,
   input: Pick<BudgetInput, 'date' | 'amount'>,
-): Promise<ErrorType | void> {
+): Promise<BudgetHistory | ErrorType> {
   const { user, db } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That budget could not be found.' };
 
@@ -138,13 +145,12 @@ export async function setBudgetLimit(
   if (cycleStart > latest) return { error: 'Choose a cycle within the next 5 years.' };
 
   const { amount } = parsed;
-  const { count } = await db.budgetHistory.updateMany({
-    where: { budgetId: id, cycleStart },
-    data: { amount, updatedById: user.id },
-  });
-  if (count === 0)
-    await db.budgetHistory.create({
-      data: { budgetId: id, cycleStart, amount, createdById: user.id, updatedById: user.id },
-    });
+  const existing = await db.budgetHistory.findFirst({ where: { budgetId: id, cycleStart }, select: { id: true } });
+  const cycle = existing
+    ? await db.budgetHistory.update({ where: { id: existing.id }, data: { amount, updatedById: user.id } })
+    : await db.budgetHistory.create({
+        data: { budgetId: id, cycleStart, amount, createdById: user.id, updatedById: user.id },
+      });
   revalidatePath('/', 'layout');
+  return cycle;
 }

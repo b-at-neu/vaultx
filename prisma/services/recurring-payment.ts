@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 
 import { z } from 'zod';
 
@@ -8,6 +9,7 @@ import { requireUserDb } from '@/prisma/data/session';
 import type { RecurringPayment } from '@/prisma/generated/client';
 
 import { type ErrorType, isErrorType, parseInput } from '@/lib/action';
+import { checkCronAuthorization } from '@/lib/cron';
 import { db, dbAs } from '@/lib/db';
 import { getNextDueDate } from '@/lib/recurring-payments';
 import { type RecurringPaymentInput, recurringPaymentSchema } from '@/lib/validations';
@@ -136,12 +138,13 @@ export async function deleteRecurringPayment(id: string): Promise<RecurringPayme
 }
 
 /**
- * Creates every payment that is due on a schedule, copying the newest one in the series.
+ * Creates every payment that is due on a schedule, copying the newest one in the series. Only the daily job may call it.
  *
  * @param id - The id of the repeating payment.
  * @returns The created transactions, oldest first.
  */
 export async function createDuePayments(id: string) {
+  if (!checkCronAuthorization(await headers())) throw new Error('Unauthorized');
   z.uuid().parse(id);
   const schedule = await db.recurringPayment.findFirst({ where: { id, active: true } });
   if (!schedule) return [];

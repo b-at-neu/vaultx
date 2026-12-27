@@ -18,9 +18,11 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   create: vi.fn(),
   dbAs: vi.fn(),
+  headers: vi.fn(),
 }));
 vi.mock('@/prisma/data/session', () => ({ requireUserDb: m.requireUserDb }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/headers', () => ({ headers: m.headers }));
 vi.mock('@/lib/db', () => ({
   db: { recurringPayment: { findFirst: m.findSchedule }, transaction: { findFirst: m.findLatest } },
   dbAs: m.dbAs,
@@ -48,6 +50,8 @@ beforeEach(() => {
     user: { id: 'u1' },
     db: { transaction: m.transaction, recurringPayment: m.recurringPayment },
   });
+  vi.stubEnv('CRON_SECRET', 'secret');
+  m.headers.mockResolvedValue(new Headers({ authorization: 'Bearer secret' }));
   m.findSchedule.mockResolvedValue(schedule);
   m.findLatest.mockResolvedValue(latest);
   m.dbAs.mockReturnValue({
@@ -56,7 +60,10 @@ beforeEach(() => {
     $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const input = { interval: 1, unit: 'MONTH' as const, endDate: null };
 const transaction = { transactionDate: new Date('2026-01-10'), recurringPayment: null };
@@ -149,6 +156,13 @@ it('creates nothing after the end date', async () => {
   m.findSchedule.mockResolvedValue({ ...schedule, endDate: new Date('2026-02-01') });
 
   expect(await createDuePayments(id)).toHaveLength(2);
+});
+
+it('refuses to create payments without the cron secret', async () => {
+  m.headers.mockResolvedValue(new Headers());
+
+  await expect(createDuePayments(id)).rejects.toThrow('Unauthorized');
+  expect(m.findSchedule).not.toHaveBeenCalled();
 });
 
 it('skips a series with no transaction left', async () => {
