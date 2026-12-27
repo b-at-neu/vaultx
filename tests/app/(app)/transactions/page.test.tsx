@@ -4,11 +4,7 @@ import TransactionsPage from '@/app/(app)/transactions/page';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const listTransactions = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({}),
-  usePathname: () => '/transactions',
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock('next/navigation', () => ({ useRouter: () => ({}), usePathname: () => '/transactions' }));
 vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1' }) }));
 vi.mock('@/prisma/data/account', () => ({ listAccounts: async () => [] }));
 vi.mock('@/prisma/data/card', () => ({ listCards: async () => [] }));
@@ -35,6 +31,16 @@ it('passes no month for all time', async () => {
   expect(listTransactions).toHaveBeenCalledWith('u1', expect.objectContaining({ month: undefined }));
   expect(html).toContain('No transactions yet');
 });
+
+it.each([{ month: '2026-13' }, { q: ['a', 'b'] }, { type: 'nope' }, { account: ['a', 'b'] }])(
+  'ignores the invalid filter %o',
+  async (params) => {
+    const html = await render(params);
+
+    expect(listTransactions).toHaveBeenCalledWith('u1', { month: '2026-12' });
+    expect(html).toContain('Nothing in December 2026');
+  },
+);
 
 it('passes the filters to the query and offers to clear them, keeping the month', async () => {
   const html = await render({ q: 'cafe', type: 'shared', month: '2026-03', account: 'c1' });

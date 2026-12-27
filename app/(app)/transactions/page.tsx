@@ -9,6 +9,8 @@ import { listCards } from '@/prisma/data/card';
 import { requireUser } from '@/prisma/data/session';
 import { listTransactions } from '@/prisma/data/transaction';
 
+import { monthSchema } from '@/lib/validations';
+
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { PageHeader } from '@/components/layouts/page-header';
@@ -62,21 +64,28 @@ export default async function TransactionsPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    q?: string;
-    type?: 'spending' | 'income' | 'transfers' | 'shared';
-    month?: string;
-    account?: string;
+    q?: string | string[];
+    type?: string | string[];
+    month?: string | string[];
+    account?: string | string[];
   }>;
 }) {
   const currentMonth = new Date().toISOString().slice(0, 7);
-  const { q, type, month = currentMonth, account } = await searchParams;
+  const params = await searchParams;
+  const filters = {
+    q: typeof params.q === 'string' ? params.q : undefined,
+    type: (['spending', 'income', 'transfers', 'shared'] as const).find((type) => type === params.type),
+    month: params.month === 'all' ? 'all' : monthSchema.safeParse(params.month).data,
+    account: typeof params.account === 'string' ? params.account : undefined,
+  };
+  const month = filters.month ?? currentMonth;
   const user = await requireUser();
   const [transactions, accounts, cards] = await Promise.all([
     listTransactions(user.id, {
-      search: q,
-      type,
+      search: filters.q,
+      type: filters.type,
       month: month === 'all' ? undefined : month,
-      cardOrAccountId: account,
+      cardOrAccountId: filters.account,
     }),
     listAccounts(user.id),
     listCards(user.id),
@@ -89,6 +98,7 @@ export default async function TransactionsPage({
         description="Everything you paid, received or moved, plus bills others paid for you. Click a row for details."
       />
       <TransactionFilters
+        filters={filters}
         currentMonth={currentMonth}
         cards={cards.map(({ id, name }) => ({ id, name }))}
         accounts={accounts.map(({ id, name }) => ({ id, name }))}
@@ -96,7 +106,7 @@ export default async function TransactionsPage({
       {transactions.length ? (
         <TransactionTable transactions={transactions} />
       ) : (
-        <NoTransactions month={month} filtered={!!(q || type || account)} />
+        <NoTransactions month={month} filtered={!!(filters.q || filters.type || filters.account)} />
       )}
     </>
   );
