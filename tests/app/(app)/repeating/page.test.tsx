@@ -92,7 +92,7 @@ it('says nothing is scheduled when nothing is active', async () => {
 
 it('has an enabled create button in the header, and another in the empty state', async () => {
   const buttons = (html: string) =>
-    html.split('<button').filter((button) => button.split('</button>')[0].includes('New repeating payment'));
+    html.split('<button').filter((button) => button.split('</button>')[0].includes('Add repeating payment'));
 
   const filled = buttons(await render([schedule('1', 'active', '2026-12-20', 'Netflix')]));
   const empty = buttons(await render([]));
