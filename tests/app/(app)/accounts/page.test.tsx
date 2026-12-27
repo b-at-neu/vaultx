@@ -18,6 +18,9 @@ vi.mock('@/prisma/services/account', () => ({
   deleteAccount: vi.fn(),
 }));
 vi.mock('@/prisma/services/card', () => ({ createCard: vi.fn(), updateCard: vi.fn(), deleteCard: vi.fn() }));
+vi.mock('@/prisma/data/transaction', () => ({ getTransactionOptions: vi.fn() }));
+vi.mock('@/prisma/services/transaction', () => ({ createTransaction: vi.fn() }));
+vi.mock('@/prisma/services/recurring-payment', () => ({ createRecurringPayment: vi.fn() }));
 
 const checking = { id: 'a1', name: 'Checking', currency: 'USD' };
 const eurSavings = { id: 'a2', name: 'EUR Savings', currency: 'EUR' };
@@ -74,8 +77,8 @@ describe('AccountsPage', () => {
     expect(page).toContain('No activity yet');
   });
 
-  it('disables the actions that need transfers and adjustments', async () => {
-    const buttons = (await render()).match(/<button[^>]*\sdisabled=""[^>]*>.*?<\/button>/g)!.map(text);
+  it('enables the actions that open transfers and adjustments', async () => {
+    const buttons = (await render()).match(/<button(?![^>]*\sdisabled="")[^>]*>.*?<\/button>/g)!.map(text);
     expect(buttons.filter((button) => button.includes('Move money'))).toHaveLength(1);
     expect(buttons.filter((button) => button.includes('Fix balance'))).toHaveLength(2);
     expect(buttons.filter((button) => button.includes('Pay off'))).toHaveLength(1);

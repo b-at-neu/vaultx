@@ -8,6 +8,7 @@ import { listAccounts } from '@/prisma/data/account';
 import { getBalances } from '@/prisma/data/balances';
 import { listCards } from '@/prisma/data/card';
 import { requireUser } from '@/prisma/data/session';
+import { getTransactionOptions } from '@/prisma/data/transaction';
 
 import { DEFAULT_CURRENCY, Money, totalByCurrency } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/features/empty-state';
 import { FormattedDate } from '@/components/features/formatted-date';
 import { StatCard } from '@/components/features/stat-card';
+import { TransactionDialog } from '@/components/features/transaction-dialog';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,6 +28,7 @@ const tileName = 'truncate text-left font-semibold underline-offset-4 hover:unde
 
 export default async function AccountsPage() {
   const user = await requireUser();
+  const transactionOptions = getTransactionOptions(user.id);
   const [accounts, cards, balances] = await Promise.all([
     listAccounts(user.id),
     listCards(user.id),
@@ -65,10 +68,17 @@ export default async function AccountsPage() {
         description="Where your money sits, and what you owe on cards"
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled>
-              <ArrowLeftRight aria-hidden />
-              Move money
-            </Button>
+            <TransactionDialog
+              options={transactionOptions}
+              title="Move money"
+              start={{ type: 'TRANSFER', description: 'Transfer' }}
+              trigger={
+                <Button variant="outline">
+                  <ArrowLeftRight aria-hidden />
+                  Move money
+                </Button>
+              }
+            />
             <CardDialog
               accounts={accounts}
               trigger={
@@ -168,10 +178,23 @@ export default async function AccountsPage() {
                       Activity
                     </Link>
                   </Button>
-                  <Button variant="ghost" size="sm" disabled>
-                    <SlidersHorizontal aria-hidden />
-                    Fix balance
-                  </Button>
+                  <TransactionDialog
+                    options={transactionOptions}
+                    title={`Fix balance of ${account.name}`}
+                    start={{
+                      type: 'ADJUSTMENT',
+                      description: 'Balance fix',
+                      accountId: account.id,
+                      currency: account.currency,
+                      balance,
+                    }}
+                    trigger={
+                      <Button variant="ghost" size="sm">
+                        <SlidersHorizontal aria-hidden />
+                        Fix balance
+                      </Button>
+                    }
+                  />
                 </div>
               </Card>
             );
@@ -241,10 +264,23 @@ export default async function AccountsPage() {
                     </Link>
                   </Button>
                   {card.type === 'CREDIT' ? (
-                    <Button variant="ghost" size="sm" disabled>
-                      <ArrowRight aria-hidden />
-                      Pay off
-                    </Button>
+                    <TransactionDialog
+                      options={transactionOptions}
+                      title="Pay off card"
+                      start={{
+                        type: 'TRANSFER',
+                        description: 'Card payment',
+                        cardId: card.id,
+                        currency: card.currency,
+                        ...(cardOwed > 0 && { amount: cardOwed }),
+                      }}
+                      trigger={
+                        <Button variant="ghost" size="sm">
+                          <ArrowRight aria-hidden />
+                          Pay off
+                        </Button>
+                      }
+                    />
                   ) : (
                     <CardDialog
                       accounts={accounts}
