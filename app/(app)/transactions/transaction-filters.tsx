@@ -6,6 +6,8 @@ import { useEffect, useOptimistic, useState, useTransition } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react';
 
 import { FormattedDate } from '@/components/features/formatted-date';
+import { MonthSwitcher } from '@/components/features/month-switcher';
+import { ToggleGroup } from '@/components/forms/toggle-group';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -45,7 +47,7 @@ function MonthPicker({
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline">
+        <Button variant="ghost" size="sm" className="w-full font-semibold">
           <CalendarDays aria-hidden />
           {month === 'all' ? 'All time' : <FormattedDate date={month} variant="long-month" />}
         </Button>
@@ -107,6 +109,7 @@ export function TransactionFilters({
   );
   const params = new URLSearchParams(query);
   const q = params.get('q') ?? '';
+  const month = params.get('month') ?? currentMonth;
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(query);
@@ -156,31 +159,23 @@ export function TransactionFilters({
           />
         </div>
 
-        <div role="group" aria-label="Type" className="flex flex-wrap gap-1">
-          {[
-            ['', 'All'],
-            ['spending', 'Spending'],
-            ['income', 'Income'],
-            ['transfers', 'Transfers'],
-            ['shared', 'Shared'],
-          ].map(([value, label]) => (
-            <Button
-              key={label}
-              size="sm"
-              variant={(params.get('type') ?? '') === value ? 'default' : 'outline'}
-              aria-pressed={(params.get('type') ?? '') === value}
-              onClick={() => update('type', value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-
-        <MonthPicker
-          month={params.get('month') ?? currentMonth}
-          currentMonth={currentMonth}
-          onPick={(month) => update('month', month)}
+        <ToggleGroup
+          label="Type"
+          size="sm"
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'spending', label: 'Spending' },
+            { value: 'income', label: 'Income' },
+            { value: 'transfers', label: 'Transfers' },
+            { value: 'shared', label: 'Shared' },
+          ]}
+          value={params.get('type') ?? 'all'}
+          onChange={(value) => update('type', value === 'all' ? '' : value)}
         />
+
+        <MonthSwitcher month={month} onChange={(month) => update('month', month)}>
+          <MonthPicker month={month} currentMonth={currentMonth} onPick={(month) => update('month', month)} />
+        </MonthSwitcher>
 
         <Select
           value={params.get('account') ?? 'all'}

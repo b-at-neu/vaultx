@@ -30,6 +30,7 @@ it('passes no month for all time', async () => {
 
   expect(listTransactions).toHaveBeenCalledWith('u1', expect.objectContaining({ month: undefined }));
   expect(html).toContain('No transactions yet');
+  expect(html).toMatch(/disabled=""[^>]*aria-label="Previous month"|aria-label="Previous month"[^>]*disabled=""/);
 });
 
 it.each([{ month: '2026-13' }, { q: ['a', 'b'] }, { type: 'nope' }, { account: ['a', 'b'] }])(

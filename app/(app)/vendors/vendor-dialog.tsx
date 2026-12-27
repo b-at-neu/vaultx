@@ -13,8 +13,8 @@ import { toastResult } from '@/lib/toast';
 import { vendorSchema } from '@/lib/validations';
 
 import { ConfirmDialog } from '@/components/features/confirm-dialog';
+import { RemovableTag } from '@/components/forms/removable-tag';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -100,22 +100,14 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
               {!!field.value?.length && (
                 <div className="flex flex-wrap gap-1">
                   {field.value.map((pattern) => (
-                    <Badge key={pattern} variant="outline" className="font-mono break-all whitespace-normal">
-                      {pattern}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="hover:text-destructive size-auto rounded-full hover:bg-transparent dark:hover:bg-transparent"
-                        aria-label={`Remove ${pattern}`}
-                        onClick={() => {
-                          setPatterns((field.value ?? []).filter((existing) => existing !== pattern));
-                          form.setFocus('matchPatterns');
-                        }}
-                      >
-                        <X className="size-3" aria-hidden />
-                      </Button>
-                    </Badge>
+                    <RemovableTag
+                      key={pattern}
+                      label={pattern}
+                      onRemove={() => {
+                        setPatterns((field.value ?? []).filter((existing) => existing !== pattern));
+                        form.setFocus('matchPatterns');
+                      }}
+                    />
                   ))}
                 </div>
               )}

@@ -1,18 +1,18 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 
 import { defaultFilter } from 'cmdk';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
-import { Badge } from '@/components/ui/badge';
+import { RemovableTag } from '@/components/forms/removable-tag';
 import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-/** Controlled multi-select: removable Badge chips + a Popover/Command picker. */
+/** Controlled multi-select: removable tags + a Popover/Command picker. */
 export function MultiSelect({
   options,
   value,
@@ -37,6 +37,7 @@ export function MultiSelect({
   'aria-invalid'?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 
@@ -45,26 +46,30 @@ export function MultiSelect({
   return (
     <div data-slot="multi-select" className={cn('flex flex-wrap items-center gap-2', className)}>
       {selected.map((o) => (
-        <Badge key={o.value} variant="secondary">
-          {o.icon}
-          {o.label}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Remove ${o.label}`}
-            disabled={disabled}
-            onClick={() => toggle(o.value)}
-            className="opacity-70 transition-opacity hover:opacity-100"
-          >
-            <X className="size-3" aria-hidden={true} />
-          </Button>
-        </Badge>
+        <RemovableTag
+          key={o.value}
+          label={o.label}
+          icon={o.icon}
+          disabled={disabled}
+          onRemove={() => {
+            toggle(o.value);
+            // The focused button goes away with its tag, so focus would otherwise leave the form.
+            addButton.current?.focus();
+          }}
+        />
       ))}
       {/* Modal, so the list can still scroll when the picker sits inside a dialog. */}
       <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button id={id} type="button" variant="outline" size="sm" disabled={disabled} aria-invalid={ariaInvalid}>
+          <Button
+            ref={addButton}
+            id={id}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            aria-invalid={ariaInvalid}
+          >
             <Plus aria-hidden={true} />
             {addLabel}
           </Button>
