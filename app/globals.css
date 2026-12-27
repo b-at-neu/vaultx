@@ -144,7 +144,4 @@
   body {
     @apply bg-background text-foreground;
   }
-  :is(button, [role='button']):not(:disabled, [aria-disabled='true']) {
-    @apply cursor-pointer;
-  }
 }

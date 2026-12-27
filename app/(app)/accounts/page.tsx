@@ -24,7 +24,7 @@ import { Card } from '@/components/ui/card';
 
 const tileGrid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
 const tile = 'gap-3 px-5 py-4';
-const tileName = 'truncate text-left font-semibold underline-offset-4 hover:underline';
+const tileName = 'text-foreground block h-auto min-w-0 shrink truncate p-0 text-left text-base font-semibold';
 
 export default async function AccountsPage() {
   const user = await requireUser();
@@ -156,9 +156,9 @@ export default async function AccountsPage() {
                   <AccountDialog
                     account={account}
                     trigger={
-                      <button type="button" className={tileName} aria-label={`Edit ${account.name}`}>
+                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${account.name}`}>
                         {account.name}
-                      </button>
+                      </Button>
                     }
                   />
                   <Badge variant="secondary">{account.currency}</Badge>
@@ -222,9 +222,9 @@ export default async function AccountsPage() {
                     accounts={accounts}
                     card={card}
                     trigger={
-                      <button type="button" className={tileName} aria-label={`Edit ${card.name}`}>
+                      <Button type="button" variant="link" className={tileName} aria-label={`Edit ${card.name}`}>
                         {card.name}
-                      </button>
+                      </Button>
                     }
                   />
                   <Badge variant="secondary">{card.type === 'CREDIT' ? 'Credit' : 'Debit'}</Badge>

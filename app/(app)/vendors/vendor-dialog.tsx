@@ -102,9 +102,11 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
                   {field.value.map((pattern) => (
                     <Badge key={pattern} variant="outline" className="font-mono break-all whitespace-normal">
                       {pattern}
-                      <button
+                      <Button
                         type="button"
-                        className="hover:text-destructive rounded-full"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="hover:text-destructive size-auto rounded-full hover:bg-transparent dark:hover:bg-transparent"
                         aria-label={`Remove ${pattern}`}
                         onClick={() => {
                           setPatterns((field.value ?? []).filter((existing) => existing !== pattern));
@@ -112,7 +114,7 @@ function VendorForm({ vendor, onClose }: { vendor?: Vendor; onClose: () => void 
                         }}
                       >
                         <X className="size-3" aria-hidden />
-                      </button>
+                      </Button>
                     </Badge>
                   ))}
                 </div>
