@@ -7,10 +7,10 @@ import { totalByCurrency } from '@/lib/money';
  * Lists a user's people with their link status, what each owes them per currency and the transactions behind it.
  *
  * @param userId - The id of the viewing user.
- * @param email - The viewing user's own email, which open link requests are sent to.
+ * @param userEmail - The viewing user's own email, which open link requests are sent to.
  * @returns The people ordered by name, with status, balances and history (newest first) in minor units, positive when they owe the user.
  */
-export async function listPeople(userId: string, email: string) {
+export async function listPeople(userId: string, userEmail: string) {
   const me = { linkedUserId: userId, unlinkedAt: null };
   const [people, transactions, requests] = await Promise.all([
     db.person.findMany({
@@ -26,7 +26,7 @@ export async function listPeople(userId: string, email: string) {
       include: { paidBy: true, recurringPayment: true, splits: { include: { person: true } } },
       orderBy: [{ transactionDate: 'asc' }, { id: 'asc' }],
     }),
-    listLinkRequests({ id: userId, email }),
+    listLinkRequests({ id: userId, email: userEmail }),
   ]);
 
   const debts = transactions.flatMap((transaction) => {
