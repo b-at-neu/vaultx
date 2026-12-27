@@ -8,6 +8,8 @@ const getBudgetHistory = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/prisma/data/session', () => ({ requireUser: async () => ({ id: 'u1' }) }));
 vi.mock('@/prisma/data/budget', () => ({ listBudgets, getBudgetHistory }));
+vi.mock('@/prisma/data/category', () => ({ listCategories: async () => [] }));
+vi.mock('@/prisma/services/budget', () => ({}));
 
 beforeAll(() => vi.useFakeTimers({ now: new Date('2026-12-18'), toFake: ['Date'] }));
 afterAll(() => vi.useRealTimers());
@@ -68,6 +70,18 @@ it.each([
   listBudgets.mockResolvedValue([budget('Dining', 1000, { health })]);
 
   expect(await render()).toContain(`>${label}</span>`);
+});
+
+it('offers a new budget from the empty state', async () => {
+  const empty = (await render()).split('No budgets yet')[1];
+
+  expect(empty).toContain('New budget');
+});
+
+it('gives each card a menu', async () => {
+  listBudgets.mockResolvedValue([budget('Dining', 1000)]);
+
+  expect(await render()).toContain('aria-label="Actions for Dining"');
 });
 
 it('loads a history only when a budget is chosen', async () => {
