@@ -10,6 +10,7 @@ describe('AmountInput', () => {
     [1500, 'JPY', ['value="1500"', '>¥<']],
     [1234, 'KWD', ['value="1.234"', '>KWD<']],
     [null, 'USD', ['value=""', 'placeholder="0.00"']],
+    [NaN, 'USD', ['value=""']],
   ])('renders %s %s', (value, currency, expected) => {
     const markup = renderToStaticMarkup(<AmountInput value={value} currency={currency} onChange={() => {}} />);
 

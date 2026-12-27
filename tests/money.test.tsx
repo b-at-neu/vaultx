@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import currencies from '@/lib/currencies.json';
-import { DEFAULT_CURRENCY, Money, isSplitEvenly, parseCurrency, splitEvenly } from '@/lib/money';
+import { DEFAULT_CURRENCY, Money, digitsOf, isSplitEvenly, parseCurrency, splitEvenly } from '@/lib/money';
 
 describe('money', () => {
   it('has a well-formed currency table', () => {
@@ -56,6 +56,16 @@ describe('money', () => {
     const splits = amounts.map((amount) => ({ amount }));
 
     expect(isSplitEvenly(splits, total)).toBe(expected);
+  });
+
+  it('looks up the digits of a currency', () => {
+    expect(['USD', 'JPY', 'KWD'].map(digitsOf)).toEqual([2, 0, 3]);
+    expect(() => digitsOf('XXY')).toThrow(RangeError);
+  });
+
+  it('has a name for every currency', () => {
+    const names = new Intl.DisplayNames('en', { type: 'currency' });
+    for (const { code } of currencies) expect(names.of(code)).not.toBe(code);
   });
 
   it('rejects non-integer amounts and unknown currencies', () => {
