@@ -250,11 +250,12 @@ Most names come in pairs: `bg-X` is the surface and `text-X-foreground` is the t
 | `info`, `info-muted`                                         | transfers                                            |
 | `border`, `input`, `ring`                                    | borders, field borders, focus outline                |
 | `overlay`                                                    | the dimmed page behind a dialog                      |
+| `logo`, `logo-foreground`                                    | the VaultX logo, the same in light and dark          |
 
 `chart-1` to `chart-5` and the `sidebar` tokens come with shadcn/ui and are not used yet.
 
 - Status text: `text-success`. Badge: `bg-success-muted text-success`. The same shape works for all four status colors.
-- Tokens carry their own dark value, so don't add `dark:` for color. Use `dark:` for anything else that depends on the theme.
+- Tokens carry their own dark value (`logo` is the same in both modes), so don't add `dark:` for color. Use `dark:` for anything else that depends on the theme.
 - Every text and background pair needs a contrast of at least 4.5:1.
 - Exception: `app/icon.svg` and `public/logo.svg` can't read CSS variables and hold the brand hex values.
 

@@ -28,6 +28,8 @@
   --color-info: var(--info);
   --color-info-muted: var(--info-muted);
   --color-overlay: var(--overlay);
+  --color-logo: var(--logo);
+  --color-logo-foreground: var(--logo-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -76,6 +78,8 @@
   --info: oklch(0.424 0.199 265.638);
   --info-muted: oklch(0.932 0.032 255.585);
   --overlay: oklch(0 0 0 / 50%);
+  --logo: #2c606d;
+  --logo-foreground: #edf6f8;
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: #2c606d;
