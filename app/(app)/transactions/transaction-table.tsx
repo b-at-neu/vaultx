@@ -21,9 +21,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 export function TransactionTable({
   transactions,
   options,
+  categories,
+  accounts,
 }: {
   transactions: ViewerTransaction[];
   options: Promise<TransactionOptions>;
+  categories: { id: string; name: string }[];
+  accounts: { id: string; name: string; currency: string }[];
 }) {
   return (
     <Card className="py-2">
@@ -43,7 +47,14 @@ export function TransactionTable({
           {transactions.map((transaction) => (
             <TransactionRow
               key={transaction.id}
-              details={<TransactionDetails transaction={transaction} options={options} />}
+              details={
+                <TransactionDetails
+                  transaction={transaction}
+                  options={options}
+                  categories={categories}
+                  accounts={accounts}
+                />
+              }
             >
               <TableCell>
                 <FormattedDate date={transaction.transactionDate} variant="short" />

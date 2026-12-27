@@ -10,7 +10,12 @@ import { Dialog } from '@/components/ui/dialog';
 vi.mock('@/prisma/services/transaction', () => ({ deleteTransaction: vi.fn() }));
 vi.mock('@/prisma/services/recurring-payment', () => ({}));
 
-const render = (values: { isOwner: boolean; paidBy: { name: string; isYou: boolean; isLinked: boolean } }) => {
+const render = (values: {
+  isOwner: boolean;
+  paidBy: { name: string; isYou: boolean; isLinked: boolean };
+  type?: 'SETTLEMENT';
+  splits?: object[];
+}) => {
   const transaction = {
     id: 't1',
     type: 'EXPENSE',
@@ -24,7 +29,12 @@ const render = (values: { isOwner: boolean; paidBy: { name: string; isYou: boole
 
   return renderToStaticMarkup(
     <Dialog>
-      <TransactionDetails transaction={transaction} options={new Promise(() => {})} />
+      <TransactionDetails
+        transaction={transaction}
+        options={new Promise(() => {})}
+        categories={[]}
+        accounts={[{ id: 'a1', name: 'Checking', currency: 'USD' }]}
+      />
     </Dialog>,
   );
 };
@@ -47,4 +57,17 @@ it('has no actions on someone else’s transaction', () => {
   const markup = render({ isOwner: false, paidBy: { name: 'Alex', isYou: false, isLinked: true } });
 
   expect(markup).not.toContain('Delete');
+});
+
+it('lets you categorize your part of someone else’s transaction', () => {
+  const part = { id: 's1', amount: 100, isYou: true, person: { name: 'Me' }, categories: [] };
+  const markup = render({ isOwner: false, paidBy: { name: 'Alex', isYou: false, isLinked: true }, splits: [part] });
+
+  expect(markup).toContain('Only you can see your categories.');
+});
+
+it('lets you choose the account for a payback you received', () => {
+  const markup = render({ type: 'SETTLEMENT', isOwner: false, paidBy: { name: 'Alex', isYou: false, isLinked: true } });
+
+  expect(markup).toContain('Received into');
 });

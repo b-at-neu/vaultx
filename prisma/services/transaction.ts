@@ -184,7 +184,10 @@ export async function createTransaction(input: TransactionInput): Promise<Transa
  * @param input - Untrusted transaction payload.
  * @returns The updated transaction, or an `ErrorType` for expected failures.
  */
-export async function updateTransaction(id: string, input: TransactionInput): Promise<Transaction | ErrorType> {
+export async function updateTransaction(
+  id: string,
+  input: TransactionInput,
+): Promise<Omit<Transaction, 'toAccountId'> | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That transaction could not be found.' };
 
@@ -207,6 +210,8 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
 
   const transaction = await userDb.transaction.update({
     where: { id, userId: user.id },
+    // The receiver's account is not the recorder's to see.
+    omit: { toAccountId: true },
     data: {
       ...checked.data,
       updatedById: user.id,
@@ -258,14 +263,14 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
  * @param id - The transaction id to delete.
  * @returns The deleted transaction, or an `ErrorType` for expected failures.
  */
-export async function deleteTransaction(id: string): Promise<Transaction | ErrorType> {
+export async function deleteTransaction(id: string): Promise<Omit<Transaction, 'toAccountId'> | ErrorType> {
   const { user, db: userDb } = await requireUserDb();
   if (!z.uuid().safeParse(id).success) return { error: 'That transaction could not be found.' };
 
   const existing = await userDb.transaction.findFirst({ where: { id, userId: user.id } });
   if (!existing) return { error: 'That transaction could not be found.' };
 
-  const transaction = await userDb.transaction.delete({ where: { id } });
+  const transaction = await userDb.transaction.delete({ where: { id }, omit: { toAccountId: true } });
   revalidatePath('/', 'layout');
   return transaction;
 }

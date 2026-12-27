@@ -1,3 +1,4 @@
+import { SettlementAccountForm, SplitCategoriesForm } from '@/app/(app)/transactions/linked-person-forms';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 
 import type { TransactionOptions, ViewerTransaction } from '@/prisma/data/transaction';
@@ -60,7 +61,8 @@ function Facts({ transaction }: { transaction: ViewerTransaction }) {
           value={splits[0] && (splits[0].isYou ? 'You' : splits[0].person.name)}
           isOwner={isOwner}
         />
-        <Fact label="Account" value={(paidBy.isYou ? account : toAccount)?.name} isOwner={isOwner} />
+        {/* On someone else's payback the account is chosen in the form below. */}
+        {isOwner && <Fact label="Account" value={(paidBy.isYou ? account : toAccount)?.name} isOwner={isOwner} />}
       </>
     );
   return (
@@ -81,51 +83,66 @@ function Facts({ transaction }: { transaction: ViewerTransaction }) {
 
 function SplitPart({
   part,
-  transaction: { type, paidBy, currency },
+  transaction: { type, isOwner, paidBy, currency },
+  categories,
 }: {
   part: ViewerTransaction['splits'][number];
   transaction: ViewerTransaction;
+  categories: { id: string; name: string }[];
 }) {
   const isMoneyIn = type === 'REFUND' || type === 'INCOME';
+  const picksCategories = !isOwner && part.isYou;
 
   return (
-    <div className="flex items-start gap-3 rounded-md border p-3 text-sm">
-      <span
-        aria-hidden
-        className="bg-primary/20 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase"
-      >
-        {part.person.name
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((word) => [...word][0])}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{part.person.name}</p>
-        <p className="text-muted-foreground text-xs">
-          {part.categories.map(({ name }) => name).join(', ') ||
-            (part.isLinked && !part.isYou ? `${part.person.name} picks their own category` : 'No category')}
-        </p>
-        {part.description && <p className="text-xs break-words">{part.description}</p>}
+    <div className="flex flex-col gap-3 rounded-md border p-3 text-sm">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="bg-primary/20 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase"
+        >
+          {part.person.name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((word) => [...word][0])}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{part.person.name}</p>
+          {!picksCategories && (
+            <p className="text-muted-foreground text-xs">
+              {part.categories.map(({ name }) => name).join(', ') ||
+                (part.isLinked && !part.isYou ? `${part.person.name} picks their own category` : 'No category')}
+            </p>
+          )}
+          {part.description && <p className="text-xs break-words">{part.description}</p>}
+        </div>
+        <div className="text-right">
+          <p className="font-medium">
+            <Money amount={part.amount} currency={currency} />
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {part.isYou
+              ? paidBy.isYou
+                ? 'your part'
+                : isMoneyIn
+                  ? `${paidBy.name} owes you`
+                  : `you owe ${paidBy.name}`
+              : paidBy.isYou
+                ? isMoneyIn
+                  ? `you owe ${part.person.name}`
+                  : 'owes you'
+                : 'their part'}
+          </p>
+        </div>
       </div>
-      <div className="text-right">
-        <p className="font-medium">
-          <Money amount={part.amount} currency={currency} />
-        </p>
-        <p className="text-muted-foreground text-xs">
-          {part.isYou
-            ? paidBy.isYou
-              ? 'your part'
-              : isMoneyIn
-                ? `${paidBy.name} owes you`
-                : `you owe ${paidBy.name}`
-            : paidBy.isYou
-              ? isMoneyIn
-                ? `you owe ${part.person.name}`
-                : 'owes you'
-              : 'their part'}
-        </p>
-      </div>
+
+      {picksCategories && (
+        <SplitCategoriesForm
+          splitId={part.id}
+          selected={part.categories.map(({ id, name }) => ({ id, name }))}
+          categories={categories}
+        />
+      )}
     </div>
   );
 }
@@ -197,9 +214,13 @@ function Actions({ transaction, options }: { transaction: ViewerTransaction; opt
 export function TransactionDetails({
   transaction,
   options,
+  categories,
+  accounts,
 }: {
   transaction: ViewerTransaction;
   options: Promise<TransactionOptions>;
+  categories: { id: string; name: string }[];
+  accounts: { id: string; name: string; currency: string }[];
 }) {
   return (
     <>
@@ -231,11 +252,20 @@ export function TransactionDetails({
           <Facts transaction={transaction} />
         </dl>
 
+        {!transaction.isOwner && transaction.type === 'SETTLEMENT' && (
+          <SettlementAccountForm
+            transactionId={transaction.id}
+            currency={transaction.currency}
+            selected={transaction.toAccount && { id: transaction.toAccount.id, name: transaction.toAccount.name }}
+            accounts={accounts}
+          />
+        )}
+
         {transaction.splits.length > 0 && ['EXPENSE', 'REFUND', 'INCOME'].includes(transaction.type) && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold">Who it was for</h3>
             {transaction.splits.map((part) => (
-              <SplitPart key={part.id} part={part} transaction={transaction} />
+              <SplitPart key={part.id} part={part} transaction={transaction} categories={categories} />
             ))}
           </section>
         )}
