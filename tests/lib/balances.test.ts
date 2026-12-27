@@ -50,7 +50,7 @@ it('nets cards against accounts per currency and ignores unlisted ids', () => {
     cards,
   );
   expect(result.netWorth).toEqual([
-    { currency: 'EUR', amount: 300 },
     { currency: 'USD', amount: 300 },
+    { currency: 'EUR', amount: 300 },
   ]);
 });

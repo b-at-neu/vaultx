@@ -5,7 +5,7 @@ import { Check, Equal } from 'lucide-react';
 import { Money, isSplitEvenly, splitEvenly } from '@/lib/money';
 import type { TransactionInput } from '@/lib/validations';
 
-import { PersonAvatar } from '@/components/features/person-avatar';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { AmountInput } from '@/components/forms/amount-input';
 import { PersonPicker } from '@/components/forms/person-picker';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,7 @@ export function SplitEditor({
         <>
           {value.map((split, index) => (
             <div key={split.id ?? split.personId} className="flex items-center gap-2">
-              <PersonAvatar name={nameOf(split.personId)} className="size-7" />
+              <InitialsAvatar name={nameOf(split.personId)} className="size-7" />
               <span className="min-w-0 flex-1 truncate text-sm">{nameOf(split.personId)}</span>
               <div className="w-36 shrink-0 [&_span]:text-sm">
                 <AmountInput

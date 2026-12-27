@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react';
 
-import { PersonAvatar } from '@/components/features/person-avatar';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { MultiSelect } from '@/components/forms/multi-select';
 
 /** Controlled picker for one or more Persons, shown with their initials. */
@@ -22,7 +22,7 @@ export function PersonPicker({
       options={persons.map(({ id, name }) => ({
         value: id,
         label: name,
-        icon: <PersonAvatar name={name} className="size-5 text-[10px]" />,
+        icon: <InitialsAvatar name={name} className="size-5 text-[10px]" />,
       }))}
     />
   );

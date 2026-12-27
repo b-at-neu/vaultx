@@ -40,14 +40,18 @@ export function parseCurrency(input: string, currency: string): number | null {
  * Sums amounts separately for each currency.
  *
  * @param amounts - Amounts in minor units, each with its ISO 4217 code.
- * @returns One total per currency, ordered by currency.
+ * @returns One total per currency, the default currency first and the rest ordered by code.
  */
 export function totalByCurrency(amounts: { currency: string; amount: number }[]) {
   const totals = new Map<string, number>();
   for (const { currency, amount } of amounts) totals.set(currency, (totals.get(currency) ?? 0) + amount);
   return [...totals]
     .map(([currency, amount]) => ({ currency, amount }))
-    .sort((a, b) => a.currency.localeCompare(b.currency));
+    .sort(
+      (a, b) =>
+        Number(b.currency === DEFAULT_CURRENCY) - Number(a.currency === DEFAULT_CURRENCY) ||
+        a.currency.localeCompare(b.currency),
+    );
 }
 
 /**

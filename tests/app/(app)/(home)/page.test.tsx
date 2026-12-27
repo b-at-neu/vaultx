@@ -58,6 +58,12 @@ it.each([
   expect(await render()).toContain(subline);
 });
 
+it('shows the same budget status badge as Budgets', async () => {
+  getDashboard.mockResolvedValue({ ...empty, spendingBudget: budget('All', 231400) });
+
+  expect(await render()).toContain('On track');
+});
+
 it('leaves out weekly budgets and lists people with open balances first', async () => {
   const person = (name: string, balances: { currency: string; amount: number }[]) => ({
     id: name,

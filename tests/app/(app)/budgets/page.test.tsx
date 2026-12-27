@@ -49,17 +49,22 @@ it.each([
   expect(listBudgets).toHaveBeenCalledWith('u1', date);
 });
 
-it('totals only monthly budgets, one line per currency', async () => {
+it('totals only monthly budgets, the default currency above the others', async () => {
   listBudgets.mockResolvedValue([
+    budget('c', 500, { currency: 'EUR' }),
     budget('a', 1000),
     budget('b', 2000),
-    budget('c', 500, { currency: 'EUR' }),
     budget('d', 7000, { period: 'WEEK' }),
     budget('e', 8000, { period: 'YEAR' }),
   ]);
-  const totals = (await render()).split('<h2')[0];
+  const totals = (await render())
+    .split('<h2')[0]
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
 
-  for (const amount of ['$200.00', '$30.00', '$170.00', '€100.00', '€5.00', '€95.00']) expect(totals).toContain(amount);
+  expect(totals).toContain('$200.00 plus €100.00 in EUR');
+  expect(totals).toContain('$30.00 plus €5.00 in EUR');
+  expect(totals).toContain('$170.00 plus €95.00 in EUR');
 });
 
 it.each([

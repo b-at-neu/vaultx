@@ -7,6 +7,7 @@ import { Money } from '@/lib/money';
 
 import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { FormattedDate } from '@/components/features/formatted-date';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { TransactionAmount } from '@/components/features/transaction-amount';
 import { TransactionDialog } from '@/components/features/transaction-dialog';
 import { TransactionBadge, repeatLabel, transactionTitle } from '@/components/features/transaction-fields';
@@ -90,16 +91,7 @@ function SplitPart({
 
   return (
     <div className="flex items-start gap-3 rounded-md border p-3 text-sm">
-      <span
-        aria-hidden
-        className="bg-primary/20 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold uppercase"
-      >
-        {part.person.name
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((word) => [...word][0])}
-      </span>
+      <InitialsAvatar name={part.person.name} />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{part.person.name}</p>
         <p className="text-muted-foreground text-xs">
@@ -204,12 +196,7 @@ export function TransactionDetails({
   return (
     <>
       <DialogHeader className="flex-row items-center gap-3 p-6 pr-12 pb-4 text-left">
-        <span
-          aria-hidden
-          className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-full font-semibold uppercase"
-        >
-          {[...transactionTitle(transaction)][0]}
-        </span>
+        <InitialsAvatar name={transactionTitle(transaction) ?? ''} square />
         <div className="min-w-0 flex-1">
           <DialogTitle className="leading-snug break-words">{transactionTitle(transaction)}</DialogTitle>
           <DialogDescription>

@@ -29,8 +29,8 @@ it('totals spending and income per currency', async () => {
     {
       id: 'c1',
       spent: [
-        { currency: 'EUR', amount: 500 },
         { currency: 'USD', amount: 5000 },
+        { currency: 'EUR', amount: 500 },
       ],
       income: [{ currency: 'USD', amount: 3000 }],
       splitCount: 4,

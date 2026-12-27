@@ -11,12 +11,12 @@ import { getSelfPerson, listLinkRequests, listPeople } from '@/prisma/data/perso
 import { requireUser } from '@/prisma/data/session';
 import { unlinkPerson } from '@/prisma/services/person';
 
-import { DEFAULT_CURRENCY, Money } from '@/lib/money';
+import { Money } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import { ConfirmDialog } from '@/components/features/confirm-dialog';
 import { EmptyState } from '@/components/features/empty-state';
-import { PersonAvatar } from '@/components/features/person-avatar';
+import { InitialsAvatar } from '@/components/features/initials-avatar';
 import { PageHeader } from '@/components/layouts/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,20 +24,12 @@ import { Card, CardContent } from '@/components/ui/card';
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ person?: string | string[] }> }) {
   const { person: personId } = await searchParams;
   const user = await requireUser();
-  const [allPeople, requests, self, accounts] = await Promise.all([
+  const [people, requests, self, accounts] = await Promise.all([
     listPeople(user.id, user.email),
     listLinkRequests(user),
     getSelfPerson(user.id),
     listAccounts(user.id),
   ]);
-
-  // The default currency comes first, so it is the headline.
-  const people = allPeople.map((person) => ({
-    ...person,
-    balances: person.balances.toSorted(
-      (a, b) => Number(b.currency === DEFAULT_CURRENCY) - Number(a.currency === DEFAULT_CURRENCY),
-    ),
-  }));
 
   const chosen = people.find(({ id }) => id === personId);
   const selected = chosen ?? people.at(0);
@@ -72,7 +64,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           action={addPerson('outline')}
         />
       ) : (
-        <div className="grid items-start gap-4 md:grid-cols-[18rem_1fr]">
+        <div className="grid items-start gap-4 md:grid-cols-[20rem_1fr]">
           <Card className={cn('px-3 py-2', chosen && 'hidden md:flex')}>
             <CardContent className="grid gap-1">
               {people.map(({ id, name, status, balances }) => (
@@ -80,9 +72,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   key={id}
                   href={`/people?person=${id}`}
                   aria-current={id === selected.id ? 'page' : undefined}
-                  className="hover:bg-accent md:aria-[current]:bg-accent flex items-center gap-3 rounded-md p-2"
+                  className="hover:border-input md:aria-[current]:border-primary flex items-center gap-3 rounded-md border border-transparent p-2"
                 >
-                  <PersonAvatar name={name} />
+                  <InitialsAvatar name={name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{name}</p>
                     <p className="text-muted-foreground text-xs">
@@ -96,10 +88,10 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                       }
                     </p>
                   </div>
-                  <div className="text-right text-sm">
+                  <div className="shrink-0 text-right text-sm font-medium whitespace-nowrap">
                     {balances.map(({ currency, amount }) => (
                       <p key={currency} className={amount > 0 ? 'text-success' : 'text-destructive'}>
-                        <Money amount={amount} currency={currency} showSign />
+                        {amount > 0 ? 'owes you' : 'you owe'} <Money amount={Math.abs(amount)} currency={currency} />
                       </p>
                     ))}
                     {!balances.length && <p className="text-muted-foreground">Settled</p>}
@@ -118,7 +110,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <Card>
               <CardContent className="grid gap-4">
                 <div className="flex items-start gap-3">
-                  <PersonAvatar name={selected.name} className="size-12 text-sm" />
+                  <InitialsAvatar name={selected.name} className="size-12 text-sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
                       <h2 className="truncate font-semibold">{selected.name}</h2>

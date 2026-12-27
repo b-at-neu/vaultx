@@ -46,8 +46,8 @@ beforeEach(() => {
     ],
     cards: [{ ...sapphire, owed: 156000 }],
     netWorth: [
-      { currency: 'EUR', amount: 92000 },
       { currency: 'USD', amount: 828020 },
+      { currency: 'EUR', amount: 92000 },
     ],
   });
 });
@@ -62,7 +62,7 @@ describe('AccountsPage', () => {
     expect(getBalances).toHaveBeenCalledWith('u1');
   });
 
-  it('totals the main currency and puts other currencies in the subline', async () => {
+  it('totals the main currency and puts other currencies below it', async () => {
     const page = text(await render());
     expect(page).toContain('In accounts $9,840.20 plus €920.00 in EUR');
     expect(page).toContain('Owed on credit cards $1,560.00 1 credit card');
