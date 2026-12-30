@@ -28,10 +28,10 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.24",
+    "@hookform/resolvers": "^7.0.36",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
